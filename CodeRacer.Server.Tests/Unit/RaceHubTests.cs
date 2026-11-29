@@ -246,14 +246,46 @@ public class RaceHubTests
         await Assert.ThrowsAsync<HubException>(() => guestHub.JoinLobby("NOPE00", "Bob"));
 
         await _groups.DidNotReceive().RemoveFromGroupAsync("guest-1", first.Id, Arg.Any<CancellationToken>());
+        await _groups.Received(1).RemoveFromGroupAsync("guest-1", "NOPE00", CancellationToken.None);
         Assert.Equal(2, _lobbyManager.GetLobby(first.Id)!.Players.Count);
     }
 
-    private RaceHub CreateHub(string connectionId)
+    [Fact]
+    public async Task UpdateProgress_WhenCallerConnectionAborted_StillBroadcastsWithNoneToken()
+    {
+        using var cts = new CancellationTokenSource();
+        using var hostHub = CreateHub("host-1", cts.Token);
+        var created = await hostHub.CreateLobby("Alice");
+        var snippet = new CodeSnippet
+        {
+            Id = Guid.NewGuid(),
+            CodeText = "print(1)",
+            Language = ProgrammingLanguage.Python,
+            Difficulty = Difficulty.Easy,
+            ProgrammingConcept = "Basics"
+        };
+        _snippetProvider.GetRandomAsync(Arg.Any<ProgrammingLanguage?>(), Arg.Any<Difficulty?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns(snippet);
+        await hostHub.StartGame(created.Id, ProgrammingLanguage.Python, Difficulty.Easy, null);
+
+        cts.Cancel();
+        await hostHub.UpdateProgress(100, 95.5);
+
+        await _groupProxy.Received(1).SendCoreAsync(
+            RaceHubEvents.PlayerProgressUpdated,
+            Arg.Is<object?[]>(args => args.Length == 1 && args[0] is PlayerProgressDto),
+            CancellationToken.None);
+        await _groupProxy.Received(1).SendCoreAsync(
+            RaceHubEvents.GameFinished,
+            Arg.Is<object?[]>(args => args.Length == 1 && args[0] is LobbyRoomDto),
+            CancellationToken.None);
+    }
+
+    private RaceHub CreateHub(string connectionId, CancellationToken connectionAborted = default)
     {
         var context = Substitute.For<HubCallerContext>();
         context.ConnectionId.Returns(connectionId);
-        context.ConnectionAborted.Returns(CancellationToken.None);
+        context.ConnectionAborted.Returns(connectionAborted);
 
         return new RaceHub(_lobbyManager, _snippetProvider)
         {

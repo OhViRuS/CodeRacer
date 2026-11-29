@@ -44,13 +44,16 @@ public sealed class LobbyManager(TimeProvider timeProvider) : ILobbyManager
                 HostConnectionId = hostConnectionId
             };
 
-            room.Players[hostConnectionId] = CreatePlayer(room, hostConnectionId, hostUserName, isHost: true);
-
-            // TryAdd instead of a separate "contains" check, so two lobbies can never get the same code.
-            if (_lobbies.TryAdd(room.Id, room))
+            lock (room.SyncRoot)
             {
-                _connectionToLobbyId[hostConnectionId] = room.Id;
-                return room;
+                room.Players[hostConnectionId] = CreatePlayer(room, hostConnectionId, hostUserName, isHost: true);
+
+                // TryAdd instead of a separate "contains" check, so two lobbies can never get the same code.
+                if (_lobbies.TryAdd(room.Id, room))
+                {
+                    _connectionToLobbyId[hostConnectionId] = room.Id;
+                    return room;
+                }
             }
         }
     }
@@ -78,6 +81,7 @@ public sealed class LobbyManager(TimeProvider timeProvider) : ILobbyManager
             return JoinLobbyResult.NotFound;
         }
 
+        string? previousLobbyId;
         lock (room.SyncRoot)
         {
             if (room.IsClosed)
@@ -105,17 +109,18 @@ public sealed class LobbyManager(TimeProvider timeProvider) : ILobbyManager
             }
 
             room.Players[connectionId] = CreatePlayer(room, connectionId, userName, isHost: false);
+            _connectionToLobbyId.TryGetValue(connectionId, out previousLobbyId);
+            _connectionToLobbyId[connectionId] = room.Id;
         }
 
-        // Only leave the previous lobby after the new spot is reserved, and outside room.SyncRoot
-        // so two room locks are never nested.
-        if (_connectionToLobbyId.TryGetValue(connectionId, out var previousLobbyId)
+        // Only leave the previous lobby after the new spot and connection mapping are committed,
+        // and outside room.SyncRoot so two room locks are never nested.
+        if (previousLobbyId is not null
             && !string.Equals(previousLobbyId, room.Id, StringComparison.OrdinalIgnoreCase))
         {
             leftPreviousLobby = RemoveFromLobby(previousLobbyId, connectionId);
         }
 
-        _connectionToLobbyId[connectionId] = room.Id;
         return JoinLobbyResult.Joined;
     }
 

@@ -27,10 +27,10 @@ public class RaceHub(ILobbyManager lobbyManager, ICodeSnippetProvider snippetPro
         var normalizedUserName = NormalizeUserName(userName);
 
         // Leave any previous lobby first so its remaining players and SignalR group are updated.
-        await HandleLeaveAsync(Context.ConnectionAborted);
+        await HandleLeaveAsync();
 
         var room = _lobbyManager.CreateLobby(Context.ConnectionId, normalizedUserName);
-        await Groups.AddToGroupAsync(Context.ConnectionId, room.Id, Context.ConnectionAborted);
+        await Groups.AddToGroupAsync(Context.ConnectionId, room.Id, CancellationToken.None);
 
         return room.ToDto();
     }
@@ -40,6 +40,16 @@ public class RaceHub(ILobbyManager lobbyManager, ICodeSnippetProvider snippetPro
     {
         var normalizedLobbyId = NormalizeLobbyId(lobbyId);
         var normalizedUserName = NormalizeUserName(userName);
+
+        var alreadyInTargetGroup = !string.IsNullOrEmpty(normalizedLobbyId)
+            && string.Equals(_lobbyManager.GetLobbyByConnectionId(Context.ConnectionId)?.Id, normalizedLobbyId, StringComparison.OrdinalIgnoreCase);
+
+        // Join the SignalR group before entering the lobby so a concurrent StartGame broadcast is never missed.
+        if (!alreadyInTargetGroup && !string.IsNullOrEmpty(normalizedLobbyId))
+        {
+            await Groups.AddToGroupAsync(Context.ConnectionId, normalizedLobbyId, CancellationToken.None);
+        }
+
         var result = _lobbyManager.JoinLobby(
             normalizedLobbyId,
             Context.ConnectionId,
@@ -49,6 +59,11 @@ public class RaceHub(ILobbyManager lobbyManager, ICodeSnippetProvider snippetPro
 
         if (result != JoinLobbyResult.Joined || room is null)
         {
+            if (!alreadyInTargetGroup && !string.IsNullOrEmpty(normalizedLobbyId))
+            {
+                await Groups.RemoveFromGroupAsync(Context.ConnectionId, normalizedLobbyId, CancellationToken.None);
+            }
+
             throw new HubException(result switch
             {
                 JoinLobbyResult.AlreadyStarted => "This race has already started.",
@@ -59,13 +74,11 @@ public class RaceHub(ILobbyManager lobbyManager, ICodeSnippetProvider snippetPro
 
         if (leftPreviousLobby is not null)
         {
-            await NotifyLeaveAsync(leftPreviousLobby, Context.ConnectionAborted);
+            await NotifyLeaveAsync(leftPreviousLobby);
         }
 
-        await Groups.AddToGroupAsync(Context.ConnectionId, room.Id, Context.ConnectionAborted);
-
         var lobby = room.ToDto();
-        await Clients.OthersInGroup(room.Id).SendAsync(RaceHubEvents.LobbyUpdated, lobby, Context.ConnectionAborted);
+        await Clients.OthersInGroup(room.Id).SendAsync(RaceHubEvents.LobbyUpdated, lobby, CancellationToken.None);
 
         return lobby;
     }
@@ -96,10 +109,11 @@ public class RaceHub(ILobbyManager lobbyManager, ICodeSnippetProvider snippetPro
             });
         }
 
+        // Once lobby state has changed, notify all players even if the caller's own connection drops.
         await Clients.Group(room.Id).SendAsync(
             RaceHubEvents.GameStarted,
             new GameStartedDto(snippet, room.ToDto()),
-            Context.ConnectionAborted);
+            CancellationToken.None);
     }
 
     /// <summary>Shares the caller's typing progress with the lobby and ends the race when everyone has finished.</summary>
@@ -117,16 +131,16 @@ public class RaceHub(ILobbyManager lobbyManager, ICodeSnippetProvider snippetPro
             result.Player.Wpm,
             result.Player.IsFinished);
 
-        await Clients.Group(result.Room.Id).SendAsync(RaceHubEvents.PlayerProgressUpdated, progress, Context.ConnectionAborted);
+        await Clients.Group(result.Room.Id).SendAsync(RaceHubEvents.PlayerProgressUpdated, progress, CancellationToken.None);
 
         if (result.RaceFinished)
         {
-            await Clients.Group(result.Room.Id).SendAsync(RaceHubEvents.GameFinished, result.Room.ToDto(), Context.ConnectionAborted);
+            await Clients.Group(result.Room.Id).SendAsync(RaceHubEvents.GameFinished, result.Room.ToDto(), CancellationToken.None);
         }
     }
 
     /// <summary>Leaves the caller's current lobby.</summary>
-    public Task LeaveLobby() => HandleLeaveAsync(Context.ConnectionAborted);
+    public Task LeaveLobby() => HandleLeaveAsync();
 
     /// <summary>Closes the lobby for everyone. Host only.</summary>
     public async Task CloseLobby(string? lobbyId)
@@ -135,34 +149,33 @@ public class RaceHub(ILobbyManager lobbyManager, ICodeSnippetProvider snippetPro
         var connectionIds = _lobbyManager.CloseLobby(normalizedLobbyId, Context.ConnectionId)
             ?? throw new HubException("Only the host can close the lobby.");
 
-        await Clients.Group(normalizedLobbyId).SendAsync(RaceHubEvents.LobbyClosed, normalizedLobbyId, Context.ConnectionAborted);
+        await Clients.Group(normalizedLobbyId).SendAsync(RaceHubEvents.LobbyClosed, normalizedLobbyId, CancellationToken.None);
 
         foreach (var connectionId in connectionIds)
         {
-            await Groups.RemoveFromGroupAsync(connectionId, normalizedLobbyId, Context.ConnectionAborted);
+            await Groups.RemoveFromGroupAsync(connectionId, normalizedLobbyId, CancellationToken.None);
         }
     }
 
     /// <summary>Removes a player whose browser tab closed or whose connection dropped.</summary>
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
-        // The connection is already gone, so its ConnectionAborted token is cancelled; notify the others anyway.
-        await HandleLeaveAsync(CancellationToken.None);
+        await HandleLeaveAsync();
         await base.OnDisconnectedAsync(exception);
     }
 
-    private async Task HandleLeaveAsync(CancellationToken cancellationToken)
+    private async Task HandleLeaveAsync()
     {
         var result = _lobbyManager.LeaveLobby(Context.ConnectionId);
         if (result is not null)
         {
-            await NotifyLeaveAsync(result, cancellationToken);
+            await NotifyLeaveAsync(result);
         }
     }
 
-    private async Task NotifyLeaveAsync(LeaveLobbyResult result, CancellationToken cancellationToken)
+    private async Task NotifyLeaveAsync(LeaveLobbyResult result)
     {
-        await Groups.RemoveFromGroupAsync(Context.ConnectionId, result.Room.Id, cancellationToken);
+        await Groups.RemoveFromGroupAsync(Context.ConnectionId, result.Room.Id, CancellationToken.None);
 
         if (result.RoomClosed || result.Room.IsClosed)
         {
@@ -173,11 +186,11 @@ public class RaceHub(ILobbyManager lobbyManager, ICodeSnippetProvider snippetPro
         await Clients.Group(result.Room.Id).SendAsync(
             RaceHubEvents.PlayerLeft,
             new PlayerLeftDto(Context.ConnectionId, result.Player.UserName, lobby),
-            cancellationToken);
+            CancellationToken.None);
 
         if (result.RaceFinished)
         {
-            await Clients.Group(result.Room.Id).SendAsync(RaceHubEvents.GameFinished, lobby, cancellationToken);
+            await Clients.Group(result.Room.Id).SendAsync(RaceHubEvents.GameFinished, lobby, CancellationToken.None);
         }
     }
 

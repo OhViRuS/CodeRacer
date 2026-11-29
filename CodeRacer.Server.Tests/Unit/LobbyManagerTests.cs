@@ -368,6 +368,30 @@ public class LobbyManagerTests
         Assert.Null(_lobbyManager.LeaveLobby("guest"));
     }
 
+    [Fact]
+    public async Task JoinLobby_ConcurrentWithCloseLobby_NeverLeavesClosedLobbyMapped()
+    {
+        for (var i = 0; i < 500; i++)
+        {
+            var oldRoom = _lobbyManager.CreateLobby("guest", "Bob");
+            var targetRoom = _lobbyManager.CreateLobby("host", "Alice");
+
+            var joinTask = Task.Run(() => _lobbyManager.JoinLobby(targetRoom.Id, "guest", "Bob", out _, out _));
+            var closeTask = Task.Run(() => _lobbyManager.CloseLobby(targetRoom.Id, "host"));
+            await Task.WhenAll(joinTask, closeTask);
+
+            var currentRoom = _lobbyManager.GetLobbyByConnectionId("guest");
+            if (await joinTask == JoinLobbyResult.NotFound)
+            {
+                Assert.Same(oldRoom, currentRoom);
+            }
+            else
+            {
+                Assert.Null(currentRoom);
+            }
+        }
+    }
+
     private static CodeSnippet CreateSnippet() => new()
     {
         Id = Guid.NewGuid(),
