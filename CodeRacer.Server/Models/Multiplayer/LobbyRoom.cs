@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using CodeRacer.Server.Dtos;
 
 namespace CodeRacer.Server.Models.Multiplayer;
@@ -53,21 +54,45 @@ public sealed class LobbyRoom
     {
         lock (SyncRoot)
         {
-            var players = Players.Values
-                .OrderBy(player => player.JoinOrder)
-                .Select(player => new LobbyPlayerDto(
-                    player.ConnectionId,
-                    player.UserName,
-                    player.IsHost,
-                    player.ProgressPercentage,
-                    player.Wpm,
-                    player.IsFinished,
-                    player.FinishedAt))
-                .ToList();
-
-            var hostUserName = Players.TryGetValue(HostConnectionId, out var host) ? host.UserName : string.Empty;
-
-            return new LobbyRoomDto(Id, HostConnectionId, hostUserName, Status.ToString(), players, CreatedAt);
+            return BuildDto();
         }
+    }
+
+    /// <summary>
+    /// Takes a consistent snapshot of the lobby if it is still open; returns false when the lobby has been closed.
+    /// </summary>
+    public bool TryToDto([NotNullWhen(true)] out LobbyRoomDto? dto)
+    {
+        lock (SyncRoot)
+        {
+            if (IsClosed)
+            {
+                dto = null;
+                return false;
+            }
+
+            dto = BuildDto();
+            return true;
+        }
+    }
+
+    // Must be called while SyncRoot is held.
+    private LobbyRoomDto BuildDto()
+    {
+        var players = Players.Values
+            .OrderBy(player => player.JoinOrder)
+            .Select(player => new LobbyPlayerDto(
+                player.ConnectionId,
+                player.UserName,
+                player.IsHost,
+                player.ProgressPercentage,
+                player.Wpm,
+                player.IsFinished,
+                player.FinishedAt))
+            .ToList();
+
+        var hostUserName = Players.TryGetValue(HostConnectionId, out var host) ? host.UserName : string.Empty;
+
+        return new LobbyRoomDto(Id, HostConnectionId, hostUserName, Status.ToString(), players, CreatedAt);
     }
 }

@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using CodeRacer.Server.Dtos;
 using CodeRacer.Server.Interfaces;
 using CodeRacer.Server.Models;
@@ -11,26 +12,36 @@ namespace CodeRacer.Server.Hubs;
 /// Lobby state lives in <see cref="ILobbyManager"/>; this hub validates input, calls the manager
 /// and tells the players in the lobby's SignalR group what changed.
 /// </summary>
-public class RaceHub(ILobbyManager lobbyManager, ICodeSnippetProvider snippetProvider) : Hub
+public class RaceHub(
+    ILobbyManager lobbyManager,
+    ICodeSnippetProvider snippetProvider,
+    IUserRepository userRepository) : Hub
 {
     /// <summary>Same limit as a registered user name (see User).</summary>
     public const int MaxUserNameLength = 50;
 
-    private const string DefaultUserName = "Guest";
+    private const string DefaultUserName = GuestAccount.UserName;
 
     private readonly ILobbyManager _lobbyManager = lobbyManager;
     private readonly ICodeSnippetProvider _snippetProvider = snippetProvider;
+    private readonly IUserRepository _userRepository = userRepository;
 
     /// <summary>Creates a lobby with the caller as host and returns it.</summary>
     public async Task<LobbyRoomDto> CreateLobby(string? userName)
     {
-        var normalizedUserName = NormalizeUserName(userName);
+        var resolvedUserName = await ResolveUserNameAsync(userName);
 
         // Leave any previous lobby first so its remaining players and SignalR group are updated.
         await HandleLeaveAsync();
 
-        var room = _lobbyManager.CreateLobby(Context.ConnectionId, normalizedUserName);
+        var room = _lobbyManager.CreateLobby(Context.ConnectionId, resolvedUserName);
         await Groups.AddToGroupAsync(Context.ConnectionId, room.Id, CancellationToken.None);
+
+        if (Context.ConnectionAborted.IsCancellationRequested)
+        {
+            await HandleLeaveAsync();
+            throw new OperationCanceledException(Context.ConnectionAborted);
+        }
 
         return room.ToDto();
     }
@@ -39,7 +50,7 @@ public class RaceHub(ILobbyManager lobbyManager, ICodeSnippetProvider snippetPro
     public async Task<LobbyRoomDto> JoinLobby(string? lobbyId, string? userName)
     {
         var normalizedLobbyId = NormalizeLobbyId(lobbyId);
-        var normalizedUserName = NormalizeUserName(userName);
+        var resolvedUserName = await ResolveUserNameAsync(userName);
 
         var alreadyInTargetGroup = !string.IsNullOrEmpty(normalizedLobbyId)
             && string.Equals(_lobbyManager.GetLobbyByConnectionId(Context.ConnectionId)?.Id, normalizedLobbyId, StringComparison.OrdinalIgnoreCase);
@@ -53,7 +64,7 @@ public class RaceHub(ILobbyManager lobbyManager, ICodeSnippetProvider snippetPro
         var result = _lobbyManager.JoinLobby(
             normalizedLobbyId,
             Context.ConnectionId,
-            normalizedUserName,
+            resolvedUserName,
             out var room,
             out var leftPreviousLobby);
 
@@ -77,7 +88,18 @@ public class RaceHub(ILobbyManager lobbyManager, ICodeSnippetProvider snippetPro
             await NotifyLeaveAsync(leftPreviousLobby);
         }
 
-        var lobby = room.ToDto();
+        if (Context.ConnectionAborted.IsCancellationRequested)
+        {
+            await HandleLeaveAsync();
+            throw new OperationCanceledException(Context.ConnectionAborted);
+        }
+
+        if (!room.TryToDto(out var lobby))
+        {
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, room.Id, CancellationToken.None);
+            throw new HubException($"Lobby '{normalizedLobbyId}' was not found.");
+        }
+
         await Clients.OthersInGroup(room.Id).SendAsync(RaceHubEvents.LobbyUpdated, lobby, CancellationToken.None);
 
         return lobby;
@@ -177,12 +199,11 @@ public class RaceHub(ILobbyManager lobbyManager, ICodeSnippetProvider snippetPro
     {
         await Groups.RemoveFromGroupAsync(Context.ConnectionId, result.Room.Id, CancellationToken.None);
 
-        if (result.RoomClosed || result.Room.IsClosed)
+        if (result.RoomClosed || !result.Room.TryToDto(out var lobby))
         {
             return;
         }
 
-        var lobby = result.Room.ToDto();
         await Clients.Group(result.Room.Id).SendAsync(
             RaceHubEvents.PlayerLeft,
             new PlayerLeftDto(Context.ConnectionId, result.Player.UserName, lobby),
@@ -197,10 +218,19 @@ public class RaceHub(ILobbyManager lobbyManager, ICodeSnippetProvider snippetPro
     private static string NormalizeLobbyId(string? lobbyId) =>
         lobbyId?.Trim().ToUpperInvariant() ?? string.Empty;
 
-    private static string NormalizeUserName(string? userName)
+    private async Task<string> ResolveUserNameAsync(string? userName)
     {
+        if (Context.User?.Identity?.IsAuthenticated == true)
+        {
+            var tokenName = Context.User.FindFirst(ClaimTypes.Name)?.Value?.Trim();
+            if (!string.IsNullOrEmpty(tokenName))
+            {
+                return tokenName;
+            }
+        }
+
         var trimmed = userName?.Trim();
-        if (string.IsNullOrEmpty(trimmed))
+        if (string.IsNullOrEmpty(trimmed) || GuestAccount.IsReservedUserName(trimmed))
         {
             return DefaultUserName;
         }
@@ -208,6 +238,11 @@ public class RaceHub(ILobbyManager lobbyManager, ICodeSnippetProvider snippetPro
         if (trimmed.Length > MaxUserNameLength)
         {
             throw new HubException($"User name must be at most {MaxUserNameLength} characters.");
+        }
+
+        if (await _userRepository.UserNameExistsAsync(trimmed, Context.ConnectionAborted))
+        {
+            throw new HubException($"User name '{trimmed}' belongs to a registered user. Please sign in to use it.");
         }
 
         return trimmed;

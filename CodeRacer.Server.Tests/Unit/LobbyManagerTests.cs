@@ -359,35 +359,83 @@ public class LobbyManagerTests
     }
 
     [Fact]
-    public void LeaveLobby_AfterCloseLobby_ReturnsNull()
+    public async Task LeaveLobby_ConcurrentWithCloseLobby_NeverReportsLeaveAfterClose()
     {
-        var room = _lobbyManager.CreateLobby("host", "Alice");
-        _lobbyManager.JoinLobby(room.Id, "guest", "Bob", out _);
-        _lobbyManager.CloseLobby(room.Id, "host");
+        for (var i = 0; i < 2000; i++)
+        {
+            var room = _lobbyManager.CreateLobby("host", "Alice");
+            _lobbyManager.JoinLobby(room.Id, "guest", "Bob", out _);
 
-        Assert.Null(_lobbyManager.LeaveLobby("guest"));
+            using var barrier = new Barrier(2);
+            var leaveTask = Task.Run(() =>
+            {
+                barrier.SignalAndWait();
+                return _lobbyManager.LeaveLobby("guest");
+            });
+            var closeTask = Task.Run(() =>
+            {
+                barrier.SignalAndWait();
+                return _lobbyManager.CloseLobby(room.Id, "host");
+            });
+
+            await Task.WhenAll(leaveTask, closeTask);
+
+            var leaveResult = await leaveTask;
+            var closedConnections = await closeTask;
+
+            Assert.NotNull(closedConnections);
+            if (closedConnections.Contains("guest"))
+            {
+                Assert.Null(leaveResult);
+            }
+            else
+            {
+                Assert.NotNull(leaveResult);
+                Assert.False(leaveResult.RoomClosed);
+            }
+        }
     }
 
     [Fact]
     public async Task JoinLobby_ConcurrentWithCloseLobby_NeverLeavesClosedLobbyMapped()
     {
-        for (var i = 0; i < 500; i++)
+        for (var i = 0; i < 2000; i++)
         {
             var oldRoom = _lobbyManager.CreateLobby("guest", "Bob");
             var targetRoom = _lobbyManager.CreateLobby("host", "Alice");
 
-            var joinTask = Task.Run(() => _lobbyManager.JoinLobby(targetRoom.Id, "guest", "Bob", out _, out _));
-            var closeTask = Task.Run(() => _lobbyManager.CloseLobby(targetRoom.Id, "host"));
+            using var barrier = new Barrier(2);
+            var joinTask = Task.Run(() =>
+            {
+                barrier.SignalAndWait();
+                return _lobbyManager.JoinLobby(targetRoom.Id, "guest", "Bob", out _, out _);
+            });
+            var closeTask = Task.Run(() =>
+            {
+                barrier.SignalAndWait();
+                var closedConnections = _lobbyManager.CloseLobby(targetRoom.Id, "host");
+                var mappedRoomAfterClose = _lobbyManager.GetLobbyByConnectionId("guest");
+                return (closedConnections, mappedRoomAfterClose);
+            });
+
             await Task.WhenAll(joinTask, closeTask);
 
-            var currentRoom = _lobbyManager.GetLobbyByConnectionId("guest");
-            if (await joinTask == JoinLobbyResult.NotFound)
+            var joinResult = await joinTask;
+            var (closedConnections, mappedRoomAfterClose) = await closeTask;
+
+            Assert.NotNull(closedConnections);
+            if (joinResult == JoinLobbyResult.NotFound)
             {
-                Assert.Same(oldRoom, currentRoom);
+                Assert.DoesNotContain("guest", closedConnections);
+                Assert.Same(oldRoom, _lobbyManager.GetLobbyByConnectionId("guest"));
             }
             else
             {
-                Assert.Null(currentRoom);
+                Assert.Equal(JoinLobbyResult.Joined, joinResult);
+                Assert.Contains("guest", closedConnections);
+                Assert.Null(mappedRoomAfterClose);
+                Assert.Null(_lobbyManager.GetLobbyByConnectionId("guest"));
+                Assert.Null(_lobbyManager.GetLobby(oldRoom.Id));
             }
         }
     }

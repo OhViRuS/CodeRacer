@@ -1,8 +1,8 @@
+using System.Security.Claims;
 using CodeRacer.Server.Dtos;
 using CodeRacer.Server.Hubs;
 using CodeRacer.Server.Interfaces;
 using CodeRacer.Server.Models;
-using CodeRacer.Server.Models.Multiplayer;
 using CodeRacer.Server.Services;
 using CodeRacer.Server.Tests.TestDoubles;
 using Microsoft.AspNetCore.SignalR;
@@ -15,6 +15,7 @@ public class RaceHubTests
     private readonly FixedTimeProvider _clock = new();
     private readonly ILobbyManager _lobbyManager;
     private readonly ICodeSnippetProvider _snippetProvider = Substitute.For<ICodeSnippetProvider>();
+    private readonly IUserRepository _userRepository = Substitute.For<IUserRepository>();
     private readonly IHubCallerClients _clients = Substitute.For<IHubCallerClients>();
     private readonly IClientProxy _groupProxy = Substitute.For<IClientProxy>();
     private readonly IClientProxy _othersInGroupProxy = Substitute.For<IClientProxy>();
@@ -59,6 +60,41 @@ public class RaceHubTests
     }
 
     [Fact]
+    public async Task CreateLobby_AuthenticatedUser_UsesNameFromTokenInsteadOfArgument()
+    {
+        var principal = CreateAuthenticatedPrincipal("RealAlice");
+        using var hub = CreateHub("host-1", user: principal);
+
+        var lobby = await hub.CreateLobby("FakeBob");
+
+        Assert.Equal("RealAlice", lobby.HostUserName);
+        await _userRepository.DidNotReceiveWithAnyArgs().UserNameExistsAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task CreateLobby_GuestUsingRegisteredUserName_ThrowsHubException()
+    {
+        _userRepository.UserNameExistsAsync("Alice", Arg.Any<CancellationToken>()).Returns(true);
+        using var hub = CreateHub("host-1");
+
+        await Assert.ThrowsAsync<HubException>(() => hub.CreateLobby("Alice"));
+        Assert.Null(_lobbyManager.GetLobbyByConnectionId("host-1"));
+    }
+
+    [Fact]
+    public async Task CreateLobby_WhenCallerDisconnectsMidCall_CleansUpGhostPlayer()
+    {
+        using var cts = new CancellationTokenSource();
+        _groups.When(g => g.AddToGroupAsync("host-1", Arg.Any<string>(), Arg.Any<CancellationToken>()))
+            .Do(_ => cts.Cancel());
+        using var hub = CreateHub("host-1", cts.Token);
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => hub.CreateLobby("Alice"));
+
+        Assert.Null(_lobbyManager.GetLobbyByConnectionId("host-1"));
+    }
+
+    [Fact]
     public async Task JoinLobby_ExistingWaitingLobby_AddsToGroupAndNotifiesOthers()
     {
         using var hostHub = CreateHub("host-1");
@@ -82,6 +118,40 @@ public class RaceHubTests
 
         var ex = await Assert.ThrowsAsync<HubException>(() => guestHub.JoinLobby("NOPE00", "Bob"));
         Assert.Contains("not found", ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task JoinLobby_WhenCallerDisconnectsMidCall_CleansUpGhostPlayer()
+    {
+        using var hostHub = CreateHub("host-1");
+        var created = await hostHub.CreateLobby("Alice");
+
+        using var cts = new CancellationTokenSource();
+        _groups.When(g => g.AddToGroupAsync("guest-1", created.Id, Arg.Any<CancellationToken>()))
+            .Do(_ => cts.Cancel());
+        using var guestHub = CreateHub("guest-1", cts.Token);
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => guestHub.JoinLobby(created.Id, "Bob"));
+
+        Assert.Null(_lobbyManager.GetLobbyByConnectionId("guest-1"));
+        Assert.Single(_lobbyManager.GetLobby(created.Id)!.Players);
+    }
+
+    [Fact]
+    public async Task JoinLobby_WhenLobbyClosedBeforeResponseBuilt_ThrowsHubException()
+    {
+        using var host1Hub = CreateHub("host-1");
+        var first = await host1Hub.CreateLobby("Alice");
+        using var host2Hub = CreateHub("host-2");
+        var second = await host2Hub.CreateLobby("Carol");
+        using var guestHub = CreateHub("guest-1");
+        await guestHub.JoinLobby(first.Id, "Bob");
+
+        // When guest leaves the first lobby during the switch to the second, host-2 closes the second lobby.
+        _groups.When(g => g.RemoveFromGroupAsync("guest-1", first.Id, Arg.Any<CancellationToken>()))
+            .Do(_ => _lobbyManager.CloseLobby(second.Id, "host-2"));
+
+        await Assert.ThrowsAsync<HubException>(() => guestHub.JoinLobby(second.Id, "Bob"));
     }
 
     [Fact]
@@ -281,13 +351,25 @@ public class RaceHubTests
             CancellationToken.None);
     }
 
-    private RaceHub CreateHub(string connectionId, CancellationToken connectionAborted = default)
+    private static ClaimsPrincipal CreateAuthenticatedPrincipal(string userName) =>
+        new(new ClaimsIdentity(
+            [
+                new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()),
+                new Claim(ClaimTypes.Name, userName)
+            ],
+            "TestAuth"));
+
+    private RaceHub CreateHub(
+        string connectionId,
+        CancellationToken connectionAborted = default,
+        ClaimsPrincipal? user = null)
     {
         var context = Substitute.For<HubCallerContext>();
         context.ConnectionId.Returns(connectionId);
         context.ConnectionAborted.Returns(connectionAborted);
+        context.User.Returns(user);
 
-        return new RaceHub(_lobbyManager, _snippetProvider)
+        return new RaceHub(_lobbyManager, _snippetProvider, _userRepository)
         {
             Context = context,
             Clients = _clients,
