@@ -38,6 +38,8 @@ public sealed class LobbyRoom
 
     public CodeSnippet? Snippet { get; set; }
 
+    public DateTime? RaceStartedAt { get; set; }
+
     /// <summary>
     /// Set once the lobby is removed from the manager, so a connection that still holds a
     /// reference to it cannot join an orphaned lobby.

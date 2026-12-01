@@ -221,15 +221,50 @@ public class RaceHubTests
             .Returns(snippet);
         await hostHub.StartGame(created.Id, ProgrammingLanguage.Python, Difficulty.Easy, null);
 
-        await hostHub.UpdateProgress(100, 95.5);
+        await hostHub.UpdateProgress(snippet.CodeText);
 
         await _groupProxy.Received(1).SendCoreAsync(
             RaceHubEvents.PlayerProgressUpdated,
-            Arg.Is<object?[]>(args => args.Length == 1 && args[0] is PlayerProgressDto),
+            Arg.Is<object?[]>(args => args.Length == 1
+                && args[0] is PlayerProgressDto
+                && ((PlayerProgressDto)args[0]!).ProgressPercentage == 100
+                && ((PlayerProgressDto)args[0]!).IsFinished),
             Arg.Any<CancellationToken>());
         await _groupProxy.Received(1).SendCoreAsync(
             RaceHubEvents.GameFinished,
             Arg.Is<object?[]>(args => args.Length == 1 && args[0] is LobbyRoomDto),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task UpdateProgress_IncompleteText_BroadcastsPartialProgressWithoutFinishingRace()
+    {
+        using var hostHub = CreateHub("host-1");
+        var created = await hostHub.CreateLobby("Alice");
+        var snippet = new CodeSnippet
+        {
+            Id = Guid.NewGuid(),
+            CodeText = "print(1)",
+            Language = ProgrammingLanguage.Python,
+            Difficulty = Difficulty.Easy,
+            ProgrammingConcept = "Basics"
+        };
+        _snippetProvider.GetRandomAsync(Arg.Any<ProgrammingLanguage?>(), Arg.Any<Difficulty?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns(snippet);
+        await hostHub.StartGame(created.Id, ProgrammingLanguage.Python, Difficulty.Easy, null);
+
+        await hostHub.UpdateProgress("print(");
+
+        await _groupProxy.Received(1).SendCoreAsync(
+            RaceHubEvents.PlayerProgressUpdated,
+            Arg.Is<object?[]>(args => args.Length == 1
+                && args[0] is PlayerProgressDto
+                && ((PlayerProgressDto)args[0]!).ProgressPercentage == 75
+                && !((PlayerProgressDto)args[0]!).IsFinished),
+            Arg.Any<CancellationToken>());
+        await _groupProxy.DidNotReceive().SendCoreAsync(
+            RaceHubEvents.GameFinished,
+            Arg.Any<object?[]>(),
             Arg.Any<CancellationToken>());
     }
 
@@ -339,7 +374,7 @@ public class RaceHubTests
         await hostHub.StartGame(created.Id, ProgrammingLanguage.Python, Difficulty.Easy, null);
 
         cts.Cancel();
-        await hostHub.UpdateProgress(100, 95.5);
+        await hostHub.UpdateProgress(snippet.CodeText);
 
         await _groupProxy.Received(1).SendCoreAsync(
             RaceHubEvents.PlayerProgressUpdated,

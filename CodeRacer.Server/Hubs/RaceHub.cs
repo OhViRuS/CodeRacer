@@ -132,16 +132,22 @@ public class RaceHub(
         }
 
         // Once lobby state has changed, notify all players even if the caller's own connection drops.
-        await Clients.Group(room.Id).SendAsync(
-            RaceHubEvents.GameStarted,
-            new GameStartedDto(snippet, room.ToDto()),
-            CancellationToken.None);
+        if (room.TryToDto(out var startedLobby))
+        {
+            await Clients.Group(room.Id).SendAsync(
+                RaceHubEvents.GameStarted,
+                new GameStartedDto(snippet, startedLobby),
+                CancellationToken.None);
+        }
     }
 
-    /// <summary>Shares the caller's typing progress with the lobby and ends the race when everyone has finished.</summary>
-    public async Task UpdateProgress(double progressPercentage, double wpm)
+    /// <summary>
+    /// Validates the caller's typed text against the active snippet, broadcasts server-calculated progress,
+    /// and ends the race once every player has completed the snippet.
+    /// </summary>
+    public async Task UpdateProgress(string? typedText)
     {
-        var result = _lobbyManager.UpdateProgress(Context.ConnectionId, progressPercentage, wpm);
+        var result = _lobbyManager.UpdateProgress(Context.ConnectionId, typedText);
         if (result is null)
         {
             return;
@@ -149,15 +155,15 @@ public class RaceHub(
 
         var progress = new PlayerProgressDto(
             Context.ConnectionId,
-            result.Player.ProgressPercentage,
-            result.Player.Wpm,
-            result.Player.IsFinished);
+            result.ProgressPercentage,
+            result.Wpm,
+            result.IsFinished);
 
         await Clients.Group(result.Room.Id).SendAsync(RaceHubEvents.PlayerProgressUpdated, progress, CancellationToken.None);
 
-        if (result.RaceFinished)
+        if (result.RaceFinished && result.Room.TryToDto(out var finishedLobby))
         {
-            await Clients.Group(result.Room.Id).SendAsync(RaceHubEvents.GameFinished, result.Room.ToDto(), CancellationToken.None);
+            await Clients.Group(result.Room.Id).SendAsync(RaceHubEvents.GameFinished, finishedLobby, CancellationToken.None);
         }
     }
 

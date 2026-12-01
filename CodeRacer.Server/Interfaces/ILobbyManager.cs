@@ -39,10 +39,11 @@ public interface ILobbyManager
     StartRaceResult StartRace(string lobbyId, string hostConnectionId, CodeSnippet snippet, out LobbyRoom? room);
 
     /// <summary>
-    /// Records a player's typing progress during a race. Returns null when the update is ignored
-    /// (not in a lobby, no race running, player already finished or invalid values).
+    /// Validates a player's typed text against the active race snippet, calculates progress and WPM
+    /// server-side, and marks the player finished only when the full snippet matches. Returns null
+    /// when the update is ignored (not in a lobby, no race running, player already finished, or invalid input).
     /// </summary>
-    ProgressUpdateResult? UpdateProgress(string connectionId, double progressPercentage, double wpm);
+    ProgressUpdateResult? UpdateProgress(string connectionId, string? typedText);
 
     /// <summary>
     /// Removes a connection from its lobby, handing the host role to the earliest remaining player

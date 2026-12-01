@@ -21,4 +21,10 @@ public enum StartRaceResult
 public sealed record LeaveLobbyResult(LobbyRoom Room, LobbyPlayer Player, bool RoomClosed, bool RaceFinished);
 
 /// <param name="RaceFinished">True only for the update that made the last player finish.</param>
-public sealed record ProgressUpdateResult(LobbyRoom Room, LobbyPlayer Player, bool RaceFinished);
+public sealed record ProgressUpdateResult(
+    LobbyRoom Room,
+    LobbyPlayer Player,
+    double ProgressPercentage,
+    double Wpm,
+    bool IsFinished,
+    bool RaceFinished);

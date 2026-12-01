@@ -192,8 +192,9 @@ public class LobbyManagerTests
     public void StartRace_FinishedRace_CanBeRestartedWithProgressReset()
     {
         var room = _lobbyManager.CreateLobby("host", "Alice");
-        _lobbyManager.StartRace(room.Id, "host", CreateSnippet(), out _);
-        _lobbyManager.UpdateProgress("host", 100, 80);
+        var snippet = CreateSnippet();
+        _lobbyManager.StartRace(room.Id, "host", snippet, out _);
+        _lobbyManager.UpdateProgress("host", snippet.CodeText);
 
         var result = _lobbyManager.StartRace(room.Id, "host", CreateSnippet(), out _);
 
@@ -233,48 +234,89 @@ public class LobbyManagerTests
     }
 
     [Fact]
-    public void UpdateProgress_ClampsValues()
+    public void UpdateProgress_PartialTypedText_ComputesProgressAndWpmServerSide()
     {
-        var room = _lobbyManager.CreateLobby("host", "Alice");
-        _lobbyManager.JoinLobby(room.Id, "guest", "Bob", out _);
-        _lobbyManager.StartRace(room.Id, "host", CreateSnippet(), out _);
+        var clock = new ManualTimeProvider(FixedTimeProvider.DefaultNow);
+        var manager = new LobbyManager(clock);
+        var room = manager.CreateLobby("host", "Alice");
+        var snippet = CreateSnippet("01234567890123456789"); // 20 chars
+        manager.StartRace(room.Id, "host", snippet, out _);
 
-        var result = _lobbyManager.UpdateProgress("host", -10, -5);
+        clock.Advance(TimeSpan.FromSeconds(30)); // 0.5 minutes
+        var result = manager.UpdateProgress("host", "0123456789"); // 10 matching chars = 50%, (10/5)/0.5 = 4 WPM
 
         Assert.NotNull(result);
-        Assert.Equal(0, result.Player.ProgressPercentage);
-        Assert.Equal(0, result.Player.Wpm);
+        Assert.Equal(50.0, result.ProgressPercentage);
+        Assert.Equal(4.0, result.Wpm);
+        Assert.False(result.IsFinished);
         Assert.False(result.RaceFinished);
+        Assert.Equal(LobbyStatus.Racing, room.Status);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("wrong text")]
+    [InlineData("print('hello'")]
+    [InlineData("print('hello')extra")]
+    public void UpdateProgress_IncompleteOrMismatchedText_NeverMarksPlayerFinished(string typedText)
+    {
+        var room = _lobbyManager.CreateLobby("host", "Alice");
+        _lobbyManager.StartRace(room.Id, "host", CreateSnippet(), out _);
+
+        var result = _lobbyManager.UpdateProgress("host", typedText);
+
+        Assert.NotNull(result);
+        Assert.False(result.IsFinished);
+        Assert.True(result.ProgressPercentage < 100.0);
+        Assert.False(result.RaceFinished);
+        Assert.Equal(LobbyStatus.Racing, room.Status);
     }
 
     [Fact]
-    public void UpdateProgress_LastPlayerFinishes_FinishesRaceOnce()
+    public void UpdateProgress_LastPlayerMatchesSnippet_FinishesRaceOnce()
     {
         var room = _lobbyManager.CreateLobby("host", "Alice");
         _lobbyManager.JoinLobby(room.Id, "guest", "Bob", out _);
-        _lobbyManager.StartRace(room.Id, "host", CreateSnippet(), out _);
+        var snippet = CreateSnippet();
+        _lobbyManager.StartRace(room.Id, "host", snippet, out _);
 
-        var first = _lobbyManager.UpdateProgress("host", 100, 90);
-        var last = _lobbyManager.UpdateProgress("guest", 150, 70);
-        var afterFinish = _lobbyManager.UpdateProgress("guest", 100, 70);
+        var first = _lobbyManager.UpdateProgress("host", snippet.CodeText);
+        var last = _lobbyManager.UpdateProgress("guest", snippet.CodeText);
+        var afterFinish = _lobbyManager.UpdateProgress("guest", snippet.CodeText);
 
         Assert.False(first!.RaceFinished);
+        Assert.True(first.IsFinished);
         Assert.Equal(FixedTimeProvider.DefaultNow.UtcDateTime, first.Player.FinishedAt);
         Assert.True(last!.RaceFinished);
-        Assert.Equal(100, last.Player.ProgressPercentage);
+        Assert.True(last.IsFinished);
+        Assert.Equal(100, last.ProgressPercentage);
         Assert.Null(afterFinish);
         Assert.Equal(LobbyStatus.Finished, room.Status);
     }
 
-    [Theory]
-    [InlineData(double.NaN, 50)]
-    [InlineData(50, double.PositiveInfinity)]
-    public void UpdateProgress_NonFiniteValues_AreIgnored(double progress, double wpm)
+    [Fact]
+    public void UpdateProgress_WindowsLineEndings_MatchesSnippet()
+    {
+        var room = _lobbyManager.CreateLobby("host", "Alice");
+        var snippet = CreateSnippet("line1\r\nline2");
+        _lobbyManager.StartRace(room.Id, "host", snippet, out _);
+
+        var result = _lobbyManager.UpdateProgress("host", "line1\nline2");
+
+        Assert.NotNull(result);
+        Assert.True(result.IsFinished);
+        Assert.True(result.RaceFinished);
+        Assert.Equal(100, result.ProgressPercentage);
+    }
+
+    [Fact]
+    public void UpdateProgress_NullOrOversizedInput_IsIgnored()
     {
         var room = _lobbyManager.CreateLobby("host", "Alice");
         _lobbyManager.StartRace(room.Id, "host", CreateSnippet(), out _);
 
-        Assert.Null(_lobbyManager.UpdateProgress("host", progress, wpm));
+        Assert.Null(_lobbyManager.UpdateProgress("host", null));
+        Assert.Null(_lobbyManager.UpdateProgress("host", new string('a', CodeSnippet.MaxCodeTextLength + 1)));
     }
 
     [Fact]
@@ -282,8 +324,8 @@ public class LobbyManagerTests
     {
         _lobbyManager.CreateLobby("host", "Alice");
 
-        Assert.Null(_lobbyManager.UpdateProgress("host", 50, 60));
-        Assert.Null(_lobbyManager.UpdateProgress("stranger", 50, 60));
+        Assert.Null(_lobbyManager.UpdateProgress("host", "print('hello')"));
+        Assert.Null(_lobbyManager.UpdateProgress("stranger", "print('hello')"));
     }
 
     [Fact]
@@ -291,8 +333,9 @@ public class LobbyManagerTests
     {
         var room = _lobbyManager.CreateLobby("host", "Alice");
         _lobbyManager.JoinLobby(room.Id, "guest", "Bob", out _);
-        _lobbyManager.StartRace(room.Id, "host", CreateSnippet(), out _);
-        _lobbyManager.UpdateProgress("host", 100, 90);
+        var snippet = CreateSnippet();
+        _lobbyManager.StartRace(room.Id, "host", snippet, out _);
+        _lobbyManager.UpdateProgress("host", snippet.CodeText);
 
         var result = _lobbyManager.LeaveLobby("guest");
 
@@ -347,8 +390,9 @@ public class LobbyManagerTests
     public void JoinLobby_FinishedLobby_AllowsNewPlayerForRematch()
     {
         var room = _lobbyManager.CreateLobby("host", "Alice");
-        _lobbyManager.StartRace(room.Id, "host", CreateSnippet(), out _);
-        _lobbyManager.UpdateProgress("host", 100, 90);
+        var snippet = CreateSnippet();
+        _lobbyManager.StartRace(room.Id, "host", snippet, out _);
+        _lobbyManager.UpdateProgress("host", snippet.CodeText);
         Assert.Equal(LobbyStatus.Finished, room.Status);
 
         var result = _lobbyManager.JoinLobby(room.Id, "guest", "Bob", out var joined);
@@ -440,12 +484,21 @@ public class LobbyManagerTests
         }
     }
 
-    private static CodeSnippet CreateSnippet() => new()
+    private static CodeSnippet CreateSnippet(string codeText = "print('hello')") => new()
     {
         Id = Guid.NewGuid(),
-        CodeText = "print('hello')",
+        CodeText = codeText,
         Language = ProgrammingLanguage.Python,
         Difficulty = Difficulty.Easy,
         ProgrammingConcept = "Output"
     };
+
+    private sealed class ManualTimeProvider(DateTimeOffset start) : TimeProvider
+    {
+        private DateTimeOffset _now = start;
+
+        public override DateTimeOffset GetUtcNow() => _now;
+
+        public void Advance(TimeSpan delta) => _now += delta;
+    }
 }
