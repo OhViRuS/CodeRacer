@@ -5,13 +5,14 @@ function JoinLobbyModal({
     isOpen,
     onClose,
     onJoin,
-    userName
+    userName,
+    serverError
 }) {
     const [lobbyId, setLobbyId] = useState('');
     const [name, setName] = useState('');
     const [error, setError] = useState('');
 
-    function handleSubmit() {
+    async function handleSubmit() {
         const trimmedId = lobbyId.trim();
 
         if (!trimmedId) {
@@ -26,7 +27,13 @@ function JoinLobbyModal({
             return;
         }
 
-        onJoin(trimmedId, playerName);
+        setError('');
+
+        const joined = await onJoin(trimmedId, playerName);
+
+        if (!joined) {
+            return;
+        }
 
         setLobbyId('');
         setName('');
@@ -47,9 +54,9 @@ function JoinLobbyModal({
             title="Join Lobby"
             onClose={handleClose}
         >
-            {error && (
+            {(error || serverError) && (
                 <div className="modal-error">
-                    {error}
+                    {error || serverError}
                 </div>
             )}
 

@@ -4,12 +4,18 @@ import { fetchCodeSnippet } from '../api/codeSnippetsApi';
 import SaveStatus from './SaveStatus';
 import useSaveRaceResult from '../hooks/useSaveRaceResult';
 import useTypingChallenge from '../hooks/useTypingChallenge';
+import { updateProgress } from '../api/raceHubApi';
 
 function TypingChallenge({
     language,
     difficulty = null,
     topic = null,
     importedSnippet,
+    multiplayerSnippet,
+    multiplayerPlayers = [],
+    playerProgress = {},
+    raceConnection,
+    isMultiplayerRaceFinished = false,
     hasNextSnippet,
     onNextSnippet,
     onExit,
@@ -19,12 +25,14 @@ function TypingChallenge({
     const [fetchedSnippet, setFetchedSnippet] = useState(null);
     const [error, setError] = useState(null);
 
-    const snippet = importedSnippet
-        ? { codeText: importedSnippet.code }
-        : fetchedSnippet;
+    const snippet = multiplayerSnippet
+        ? multiplayerSnippet
+        : importedSnippet
+            ? { codeText: importedSnippet.code }
+            : fetchedSnippet;
 
     useEffect(() => {
-        if (importedSnippet) {
+        if (importedSnippet || multiplayerSnippet) {
             return;
         }
 
@@ -35,7 +43,13 @@ function TypingChallenge({
             .catch(error => {
                 setError(error.message);
             });
-    }, [language, difficulty, topic, importedSnippet]);
+    }, [
+        language,
+        difficulty,
+        topic,
+        importedSnippet,
+        multiplayerSnippet
+    ]);
 
     const {
         typedText,
@@ -49,6 +63,19 @@ function TypingChallenge({
         handleTyping,
         resetChallenge
     } = useTypingChallenge(snippet);
+
+    function handleChallengeTyping(event) {
+        handleTyping(event);
+
+        if (!multiplayerSnippet || !raceConnection) {
+            return;
+        }
+
+        void updateProgress(raceConnection, event.target.value)
+            .catch(() => {
+                // Progress updates are best-effort.
+            });
+    }
 
     const saveResult = useSaveRaceResult({
         isCompleted,
@@ -114,6 +141,10 @@ function TypingChallenge({
                     >
                         Next Snippet
                     </button>
+                ) : multiplayerSnippet && !isMultiplayerRaceFinished ? (
+                    <p className="challenge-placeholder">
+                        Waiting for other players to finish...
+                    </p>
                 ) : (
                     <button
                         className="primary-btn"
@@ -129,6 +160,33 @@ function TypingChallenge({
     return (
         <div key="challenge" className="typing-challenge">
             <h2 className="challenge-title">Typing Challenge</h2>
+
+            {multiplayerSnippet && (
+                <div className="multiplayer-progress">
+                    <h3>Players</h3>
+
+                    {multiplayerPlayers.map(player => {
+                        const progress =
+                            playerProgress[player.connectionId] ?? player;
+
+                        return (
+                            <div
+                                key={player.connectionId}
+                                className="multiplayer-player"
+                            >
+                                <span>{player.userName}</span>
+
+                                <span>
+                                    {Math.round(progress.progressPercentage)}%
+                                    {' · '}
+                                    {Math.round(progress.wpm)} WPM
+                                    {progress.isFinished ? ' · Finished' : ''}
+                                </span>
+                            </div>
+                        );
+                    })}
+                </div>
+            )}
 
             <div className="code-area">
                 <p className="section-label">CODE TO TYPE</p>
@@ -181,7 +239,7 @@ function TypingChallenge({
                 <textarea
                     className={`typing-input ${!isCorrectSoFar ? 'typing-input-error' : ''}`}
                     value={typedText}
-                    onChange={handleTyping}
+                    onChange={handleChallengeTyping}
                     onPaste={event => event.preventDefault()}
                     placeholder="Start typing here..."
                     rows={6}

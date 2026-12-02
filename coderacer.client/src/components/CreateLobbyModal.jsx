@@ -1,11 +1,16 @@
 import { useState } from 'react';
 import Modal from './Modal';
 
-function CreateLobbyModal({ isOpen, onClose, onCreate }) {
+function CreateLobbyModal({
+    isOpen,
+    onClose,
+    onCreate,
+    serverError
+}) {
     const [name, setName] = useState('');
     const [error, setError] = useState('');
 
-    function handleSubmit() {
+    async function handleSubmit() {
         const trimmed = name.trim();
 
         if (!trimmed) {
@@ -13,7 +18,13 @@ function CreateLobbyModal({ isOpen, onClose, onCreate }) {
             return;
         }
 
-        onCreate(trimmed);
+        setError('');
+
+        const created = await onCreate(trimmed);
+
+        if (!created) {
+            return;
+        }
 
         setName('');
         setError('');
@@ -32,9 +43,9 @@ function CreateLobbyModal({ isOpen, onClose, onCreate }) {
             title="Create Lobby"
             onClose={handleClose}
         >
-            {error && (
+            {(error || serverError) && (
                 <div className="modal-error">
-                    {error}
+                    {error || serverError}
                 </div>
             )}
 

@@ -3,6 +3,9 @@ import { useState } from 'react';
 import TypingChallenge from './components/TypingChallenge';
 import Lobby from './components/Lobby';
 import { useAuth } from './hooks/useAuth';
+import { useRaceHub } from './hooks/useRaceHub';
+import useRaceEvents from './hooks/useRaceEvents';
+import useLobby from './hooks/useLobby';
 
 function App() {
     const [gameLanguage, setGameLanguage] = useState(null);
@@ -21,11 +24,19 @@ function App() {
         logout
     } = useAuth();
 
-    function handleStartGame(language, difficulty = null, topic = null) {
-        setGameLanguage(language);
-        setGameDifficulty(difficulty);
-        setGameTopic(topic);
-    }
+    const {
+        connection: raceConnection,
+        isConnected: isRaceConnected
+    } = useRaceHub(token);
+
+    const lobbyState = useLobby(raceConnection);
+
+    const {
+        gameStarted,
+        gameFinished,
+        playerProgress,
+        clearGameStarted
+    } = useRaceEvents(raceConnection);
 
     function handleStartImportedChallenge(language, snippets) {
         setImportedSnippets(snippets);
@@ -44,6 +55,27 @@ function App() {
     const hasNextSnippet =
         importedSnippets.length > 0 &&
         currentSnippetIndex < importedSnippets.length - 1;
+
+    if (gameStarted) {
+        return (
+            <div className="center-container">
+                <h1 className="brand">CodeRacer</h1>
+
+                <TypingChallenge
+                    multiplayerSnippet={gameStarted.snippet}
+                    multiplayerPlayers={
+                        lobbyState.lobby?.players ?? gameStarted.lobby.players
+                    }
+                    playerProgress={playerProgress}
+                    raceConnection={raceConnection}
+                    isMultiplayerRaceFinished={Boolean(gameFinished)}
+                    token={token}
+                    onSessionExpired={logout}
+                    onExit={clearGameStarted}
+                />
+            </div>
+        );
+    }
 
     if (gameLanguage) {
         return (
@@ -85,7 +117,6 @@ function App() {
             </p>
 
             <Lobby
-                onStartGame={handleStartGame}
                 onStartImportedChallenge={handleStartImportedChallenge}
                 user={user}
                 token={token}
@@ -95,6 +126,9 @@ function App() {
                 onLogin={login}
                 onRegister={register}
                 onLogout={logout}
+                raceConnection={raceConnection}
+                isRaceConnected={isRaceConnected}
+                lobbyState={lobbyState}
             />
         </div>
     );
