@@ -55,19 +55,25 @@ public class CodeRacerWebApplicationFactory : WebApplicationFactory<Program>, IA
         }
     }
 
-    public async Task DisposeAsync()
+    public override async ValueTask DisposeAsync()
     {
         try
         {
             if (_postgres is not null)
             {
                 await _postgres.DisposeAsync();
+                _postgres = null;
             }
         }
         finally
         {
             await base.DisposeAsync();
         }
+    }
+
+    Task IAsyncLifetime.DisposeAsync()
+    {
+        return DisposeAsync().AsTask();
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

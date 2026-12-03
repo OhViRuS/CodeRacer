@@ -167,14 +167,16 @@ public class RaceHubTests
             Difficulty = Difficulty.Easy,
             ProgrammingConcept = "Basics"
         };
-        _snippetProvider.GetRandomAsync(ProgrammingLanguage.Python, Difficulty.Easy, "Basics", Arg.Any<CancellationToken>())
-            .Returns(snippet);
+        _snippetProvider.GetByIdAsync(snippet.Id, Arg.Any<CancellationToken>()).Returns(snippet);
 
-        await hostHub.StartGame(created.Id, ProgrammingLanguage.Python, Difficulty.Easy, "Basics");
+        await hostHub.StartGame(created.Id, snippet.Id);
 
         await _groupProxy.Received(1).SendCoreAsync(
             RaceHubEvents.GameStarted,
-            Arg.Is<object?[]>(args => args.Length == 1 && args[0] is GameStartedDto),
+            Arg.Is<object?[]>(args =>
+                args.Length == 1 &&
+                args[0] is GameStartedDto &&
+                ((GameStartedDto)args[0]!).Snippet.Id == snippet.Id),
             Arg.Any<CancellationToken>());
     }
 
@@ -183,25 +185,35 @@ public class RaceHubTests
     {
         using var hostHub = CreateHub("host-1");
         var created = await hostHub.CreateLobby("Alice");
+
         using var guestHub = CreateHub("guest-1");
         await guestHub.JoinLobby(created.Id, "Bob");
 
-        await Assert.ThrowsAsync<HubException>(() =>
-            guestHub.StartGame(created.Id, ProgrammingLanguage.Python, Difficulty.Easy, null));
+        var snippetId = Guid.NewGuid();
 
-        await _snippetProvider.DidNotReceiveWithAnyArgs().GetRandomAsync(default, default, default, default);
+        await Assert.ThrowsAsync<HubException>(() =>
+            guestHub.StartGame(created.Id, snippetId));
+
+        await _snippetProvider
+            .DidNotReceiveWithAnyArgs()
+            .GetByIdAsync(default, default);
     }
 
     [Fact]
-    public async Task StartGame_NoMatchingSnippet_ThrowsHubException()
+    public async Task StartGame_SnippetNotFound_ThrowsHubException()
     {
         using var hostHub = CreateHub("host-1");
         var created = await hostHub.CreateLobby("Alice");
-        _snippetProvider.GetRandomAsync(Arg.Any<ProgrammingLanguage?>(), Arg.Any<Difficulty?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+        var snippetId = Guid.NewGuid();
+
+        _snippetProvider
+            .GetByIdAsync(
+                snippetId,
+                Arg.Any<CancellationToken>())
             .Returns((CodeSnippet?)null);
 
         await Assert.ThrowsAsync<HubException>(() =>
-            hostHub.StartGame(created.Id, ProgrammingLanguage.Cpp, Difficulty.Hard, "Pointers"));
+            hostHub.StartGame(created.Id, snippetId));
     }
 
     [Fact]
@@ -217,9 +229,9 @@ public class RaceHubTests
             Difficulty = Difficulty.Easy,
             ProgrammingConcept = "Basics"
         };
-        _snippetProvider.GetRandomAsync(Arg.Any<ProgrammingLanguage?>(), Arg.Any<Difficulty?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
-            .Returns(snippet);
-        await hostHub.StartGame(created.Id, ProgrammingLanguage.Python, Difficulty.Easy, null);
+        _snippetProvider.GetByIdAsync(snippet.Id, Arg.Any<CancellationToken>()).Returns(snippet);
+
+        await hostHub.StartGame(created.Id, snippet.Id);
 
         await hostHub.UpdateProgress(snippet.CodeText);
 
@@ -249,9 +261,10 @@ public class RaceHubTests
             Difficulty = Difficulty.Easy,
             ProgrammingConcept = "Basics"
         };
-        _snippetProvider.GetRandomAsync(Arg.Any<ProgrammingLanguage?>(), Arg.Any<Difficulty?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
-            .Returns(snippet);
-        await hostHub.StartGame(created.Id, ProgrammingLanguage.Python, Difficulty.Easy, null);
+        _snippetProvider
+            .GetByIdAsync(snippet.Id, Arg.Any<CancellationToken>()).Returns(snippet);
+
+        await hostHub.StartGame(created.Id, snippet.Id);
 
         await hostHub.UpdateProgress("print(");
 
@@ -369,9 +382,9 @@ public class RaceHubTests
             Difficulty = Difficulty.Easy,
             ProgrammingConcept = "Basics"
         };
-        _snippetProvider.GetRandomAsync(Arg.Any<ProgrammingLanguage?>(), Arg.Any<Difficulty?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
-            .Returns(snippet);
-        await hostHub.StartGame(created.Id, ProgrammingLanguage.Python, Difficulty.Easy, null);
+        _snippetProvider.GetByIdAsync(snippet.Id, Arg.Any<CancellationToken>()).Returns(snippet);
+
+        await hostHub.StartGame(created.Id, snippet.Id);
 
         cts.Cancel();
         await hostHub.UpdateProgress(snippet.CodeText);
