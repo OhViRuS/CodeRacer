@@ -76,6 +76,7 @@ function App() {
                     playerProgress={playerProgress}
                     raceConnection={raceConnection}
                     multiplayerFinishedLobby={gameFinished}
+                    multiplayerError={lobbyState.error}
                     token={token}
                     onSessionExpired={logout}
                     onExit={clearGameStarted}

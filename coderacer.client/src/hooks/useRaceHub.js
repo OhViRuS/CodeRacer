@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { HubConnectionState } from '@microsoft/signalr';
 import { createRaceHubConnection } from '../api/raceHubApi';
 
 const RETRY_DELAYS = [
@@ -110,28 +111,23 @@ export function useRaceHub(token) {
             }
         }
 
-        async function reconnectImmediately() {
-            clearRetryTimeout();
-
-            const previousConnection = activeConnection;
-            activeConnection = null;
-
-            if (previousConnection) {
-                await previousConnection.stop();
-            }
-
-            if (cancelled) {
+        function handlePageShow(event) {
+            if (!event.persisted || cancelled) {
                 return;
             }
 
-            retryAttempt = 0;
-            void connect();
-        }
-
-        function handlePageShow(event) {
-            if (event.persisted) {
-                void reconnectImmediately();
+            if (
+                activeConnection &&
+                activeConnection.state !== HubConnectionState.Disconnected
+            ) {
+                return;
             }
+
+            activeConnection = null;
+            clearRetryTimeout();
+            retryAttempt = 0;
+
+            void connect();
         }
 
         window.addEventListener(

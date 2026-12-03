@@ -110,7 +110,7 @@ function JoinLobbyModal({
 
                 <button
                     className="btn-secondary"
-                    onClick={handleClose}   
+                    onClick={handleClose}
                     disabled={isSubmitting}
                 >
                     Cancel

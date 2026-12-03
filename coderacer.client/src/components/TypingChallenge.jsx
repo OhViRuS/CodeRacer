@@ -16,6 +16,7 @@ function TypingChallenge({
     playerProgress = {},
     raceConnection,
     multiplayerFinishedLobby = null,
+    multiplayerError = null,
     hasNextSnippet,
     onNextSnippet,
     onExit,
@@ -246,6 +247,12 @@ function TypingChallenge({
                             Waiting for other players to finish...
                         </p>
 
+                        {multiplayerError && (
+                            <p className="auth-error">
+                                {multiplayerError}
+                            </p>
+                        )}
+
                         <button
                             className="secondary-btn"
                             onClick={onLeaveMultiplayer}
@@ -371,15 +378,23 @@ function TypingChallenge({
             </p>
 
             {multiplayerSnippet && (
-                <div className="lobby-actions">
-                    <button
-                        type="button"
-                        className="secondary-btn"
-                        onClick={onLeaveMultiplayer}
-                    >
-                        Leave Race
-                    </button>
-                </div>
+                <>
+                    {multiplayerError && (
+                        <p className="auth-error">
+                            {multiplayerError}
+                        </p>
+                    )}
+
+                    <div className="lobby-actions">
+                        <button
+                            type="button"
+                            className="secondary-btn"
+                            onClick={onLeaveMultiplayer}
+                        >
+                            Leave Race
+                        </button>
+                    </div>
+                </>
             )}
         </div>
     );

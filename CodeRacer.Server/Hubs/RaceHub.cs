@@ -105,7 +105,6 @@ public class RaceHub(
         return lobby;
     }
 
-    /// <summary>Starts a race for everyone in the lobby with a snippet matching the filters. Host only.</summary>
     /// <summary>Starts a race for everyone in the lobby with the selected snippet. Host only.</summary>
     public async Task StartGame(string? lobbyId, Guid snippetId)
     {
