@@ -5,7 +5,8 @@ function useRaceEvents(connection) {
         connection: null,
         gameStarted: null,
         gameFinished: null,
-        playerProgress: {}
+        playerProgress: {},
+        raceVersion: 0
     });
 
     useEffect(() => {
@@ -25,12 +26,16 @@ function useRaceEvents(connection) {
                 };
             }
 
-            setState({
+            setState(current => ({
                 connection,
                 gameStarted,
                 gameFinished: null,
-                playerProgress
-            });
+                playerProgress,
+                raceVersion:
+                    current.connection === connection
+                        ? current.raceVersion + 1
+                        : 1
+            }));
         }
 
         function handlePlayerProgressUpdated(progress) {
@@ -116,6 +121,9 @@ function useRaceEvents(connection) {
         playerProgress: isCurrentConnection
             ? state.playerProgress
             : {},
+        raceVersion: isCurrentConnection
+            ? state.raceVersion
+            : 0,
         clearGameStarted
     };
 }

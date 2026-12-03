@@ -2,19 +2,6 @@ import { HubConnectionBuilder } from '@microsoft/signalr';
 
 const RACE_HUB_URL = '/hubs/race';
 
-const LANGUAGE_VALUES = {
-    CSharp: 0,
-    Cpp: 1,
-    Python: 2,
-    JavaScript: 3
-};
-
-const DIFFICULTY_VALUES = {
-    Easy: 0,
-    Medium: 1,
-    Hard: 2
-};
-
 export function createRaceHubConnection(token) {
     const builder = new HubConnectionBuilder();
 
@@ -50,22 +37,12 @@ export async function leaveLobby(connection) {
 export async function startGame(
     connection,
     lobbyId,
-    language,
-    difficulty,
-    topic
+    snippetId
 ) {
-    const languageValue =
-        language == null ? null : LANGUAGE_VALUES[language];
-
-    const difficultyValue =
-        difficulty == null ? null : DIFFICULTY_VALUES[difficulty];
-
     return connection.invoke(
         'StartGame',
         lobbyId,
-        languageValue,
-        difficultyValue,
-        topic
+        snippetId
     );
 }
 

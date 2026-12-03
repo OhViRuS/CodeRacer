@@ -40,11 +40,12 @@ function Lobby({
 
     const [selectedDifficulty, setSelectedDifficulty] = useState(null);
     const [selectedTopic, setSelectedTopic] = useState(null);
-    const [hasSnippet, setHasSnippet] = useState(false);
+    const [previewSnippetId, setPreviewSnippetId] = useState(null);
 
     const [createLobbyModalOpen, setCreateLobbyModalOpen] = useState(false);
     const [joinLobbyModalOpen, setJoinLobbyModalOpen] = useState(false);
     const [closeLobbyModalOpen, setCloseLobbyModalOpen] = useState(false);
+    const [isCreatingLobby, setIsCreatingLobby] = useState(false);
 
     if (lobby) {
         return (
@@ -86,7 +87,7 @@ function Lobby({
                             onDifficultySelected={setSelectedDifficulty}
                             selectedTopic={selectedTopic}
                             onTopicSelected={setSelectedTopic}
-                            onSnippetLoaded={setHasSnippet}
+                            onSnippetLoaded={setPreviewSnippetId}
                         />
                     )}
 
@@ -102,14 +103,8 @@ function Lobby({
 
                                 <button
                                     className="primary-btn"
-                                    onClick={() =>
-                                        startGame(
-                                            selectedLanguage,
-                                            selectedDifficulty,
-                                            selectedTopic
-                                        )
-                                    }
-                                    disabled={!selectedLanguage || !hasSnippet}
+                                    onClick={() => startGame(previewSnippetId)}
+                                    disabled={!previewSnippetId}
                                 >
                                     Start Game
                                 </button>
@@ -168,14 +163,28 @@ function Lobby({
                     disabled={
                         isSessionLoading ||
                         isAuthenticating ||
-                        !isRaceConnected
+                        !isRaceConnected ||
+                        isCreatingLobby
                     }
-                    onClick={() => {
+                    onClick={async () => {
                         if (user) {
-                            createLobby(user.userName);
+                            if (isCreatingLobby) {
+                                return;
+                            }
+
+                            clearError();
+                            setIsCreatingLobby(true);
+
+                            try {
+                                await createLobby(user.userName);
+                            } finally {
+                                setIsCreatingLobby(false);
+                            }
+
                             return;
                         }
 
+                        clearError();
                         setCreateLobbyModalOpen(true);
                     }}
                 >
@@ -189,7 +198,10 @@ function Lobby({
                         isAuthenticating ||
                         !isRaceConnected
                     }
-                    onClick={() => setJoinLobbyModalOpen(true)}
+                    onClick={() => {
+                        clearError();
+                        setJoinLobbyModalOpen(true);
+                    }}
                 >
                     Join Lobby
                 </button>

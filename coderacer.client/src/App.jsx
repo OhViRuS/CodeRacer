@@ -35,6 +35,7 @@ function App() {
         gameStarted,
         gameFinished,
         playerProgress,
+        raceVersion,
         clearGameStarted
     } = useRaceEvents(raceConnection);
 
@@ -50,6 +51,14 @@ function App() {
         setCurrentSnippetIndex(index => index + 1);
     }
 
+    async function handleLeaveMultiplayer() {
+        const left = await lobbyState.leaveLobby();
+
+        if (left) {
+            clearGameStarted();
+        }
+    }
+
     const importedSnippet =
         importedSnippets[currentSnippetIndex] ?? null;
     const hasNextSnippet =
@@ -62,6 +71,7 @@ function App() {
                 <h1 className="brand">CodeRacer</h1>
 
                 <TypingChallenge
+                    key={raceVersion}
                     multiplayerSnippet={gameStarted.snippet}
                     multiplayerPlayers={
                         lobbyState.lobby?.players ?? gameStarted.lobby.players
@@ -72,6 +82,7 @@ function App() {
                     token={token}
                     onSessionExpired={logout}
                     onExit={clearGameStarted}
+                    onLeaveMultiplayer={handleLeaveMultiplayer}
                 />
             </div>
         );

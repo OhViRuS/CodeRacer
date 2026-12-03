@@ -183,7 +183,7 @@ function useLobby(connection) {
 
     async function leaveLobby() {
         if (!connection || !lobby) {
-            return;
+            return false;
         }
 
         try {
@@ -194,16 +194,20 @@ function useLobby(connection) {
                 lobby: null,
                 error: null
             });
+
+            return true;
         } catch (error) {
             setState({
                 connection,
                 lobby,
                 error: error.message || 'Failed to leave lobby.'
             });
+
+            return false;
         }
     }
 
-    async function startGame(language, difficulty, topic) {
+    async function startGame(snippetId) {
         if (!connection || !lobby) {
             return false;
         }
@@ -212,9 +216,7 @@ function useLobby(connection) {
             await startGameRequest(
                 connection,
                 lobby.id,
-                language,
-                difficulty,
-                topic
+                snippetId
             );
 
             setState(current => {

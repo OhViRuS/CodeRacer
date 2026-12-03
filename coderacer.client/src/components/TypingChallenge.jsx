@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import RaceResults from './RaceResults';
 import { fetchCodeSnippet } from '../api/codeSnippetsApi';
 import SaveStatus from './SaveStatus';
@@ -19,11 +19,14 @@ function TypingChallenge({
     hasNextSnippet,
     onNextSnippet,
     onExit,
+    onLeaveMultiplayer,
     token,
     onSessionExpired
 }) {
     const [fetchedSnippet, setFetchedSnippet] = useState(null);
     const [error, setError] = useState(null);
+    const progressTimeoutRef = useRef(null);
+    const pendingProgressRef = useRef('');
 
     const snippet = multiplayerSnippet
         ? multiplayerSnippet
@@ -65,17 +68,54 @@ function TypingChallenge({
     } = useTypingChallenge(snippet);
 
     function handleChallengeTyping(event) {
+        const value = event.target.value;
+
         handleTyping(event);
 
         if (!multiplayerSnippet || !raceConnection) {
             return;
         }
 
-        void updateProgress(raceConnection, event.target.value)
-            .catch(() => {
+        pendingProgressRef.current = value;
+
+        if (value === snippet.codeText) {
+            if (progressTimeoutRef.current !== null) {
+                clearTimeout(progressTimeoutRef.current);
+                progressTimeoutRef.current = null;
+            }
+
+            void updateProgress(raceConnection, value)
+                .catch(() => {
+                    // Progress updates are best-effort.
+                });
+
+            return;
+        }
+
+        if (progressTimeoutRef.current !== null) {
+            return;
+        }
+
+        progressTimeoutRef.current = setTimeout(() => {
+            progressTimeoutRef.current = null;
+
+            void updateProgress(
+                raceConnection,
+                pendingProgressRef.current
+            ).catch(() => {
                 // Progress updates are best-effort.
             });
+        }, 150);
     }
+
+    useEffect(() => {
+        return () => {
+            if (progressTimeoutRef.current !== null) {
+                clearTimeout(progressTimeoutRef.current);
+                progressTimeoutRef.current = null;
+            }
+        };
+    }, []);
 
     const saveResult = useSaveRaceResult({
         isCompleted,
@@ -142,9 +182,18 @@ function TypingChallenge({
                         Next Snippet
                     </button>
                 ) : multiplayerSnippet && !isMultiplayerRaceFinished ? (
-                    <p className="challenge-placeholder">
-                        Waiting for other players to finish...
-                    </p>
+                    <>
+                        <p className="challenge-placeholder">
+                            Waiting for other players to finish...
+                        </p>
+
+                        <button
+                            className="secondary-btn"
+                            onClick={onLeaveMultiplayer}
+                        >
+                            Leave Lobby
+                        </button>
+                    </>
                 ) : (
                     <button
                         className="primary-btn"

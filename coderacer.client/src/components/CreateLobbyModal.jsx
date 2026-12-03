@@ -9,8 +9,13 @@ function CreateLobbyModal({
 }) {
     const [name, setName] = useState('');
     const [error, setError] = useState('');
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     async function handleSubmit() {
+        if (isSubmitting) {
+            return;
+        }
+
         const trimmed = name.trim();
 
         if (!trimmed) {
@@ -19,16 +24,21 @@ function CreateLobbyModal({
         }
 
         setError('');
+        setIsSubmitting(true);
 
-        const created = await onCreate(trimmed);
+        try {
+            const created = await onCreate(trimmed);
 
-        if (!created) {
-            return;
+            if (!created) {
+                return;
+            }
+
+            setName('');
+            setError('');
+            onClose();
+        } finally {
+            setIsSubmitting(false);
         }
-
-        setName('');
-        setError('');
-        onClose();
     }
 
     function handleClose() {
@@ -54,7 +64,12 @@ function CreateLobbyModal({
                 placeholder="Enter your name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && handleSubmit()}
+                onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !isSubmitting) {
+                        void handleSubmit();
+                    }
+                }}
+                disabled={isSubmitting}
                 autoFocus
             />
 
@@ -62,6 +77,7 @@ function CreateLobbyModal({
                 <button
                     className="btn-primary"
                     onClick={handleSubmit}
+                    disabled={isSubmitting}
                 >
                     Create
                 </button>
@@ -69,6 +85,7 @@ function CreateLobbyModal({
                 <button
                     className="btn-secondary"
                     onClick={handleClose}
+                    disabled={isSubmitting}
                 >
                     Cancel
                 </button>

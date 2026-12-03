@@ -106,21 +106,31 @@ public class RaceHub(
     }
 
     /// <summary>Starts a race for everyone in the lobby with a snippet matching the filters. Host only.</summary>
-    public async Task StartGame(string? lobbyId, ProgrammingLanguage? language, Difficulty? difficulty, string? topic)
+    /// <summary>Starts a race for everyone in the lobby with the selected snippet. Host only.</summary>
+    public async Task StartGame(string? lobbyId, Guid snippetId)
     {
         var normalizedLobbyId = NormalizeLobbyId(lobbyId);
 
         // Checked before the database call so non-hosts cannot trigger queries; checked again under the lock below.
-        var existing = _lobbyManager.GetLobby(normalizedLobbyId) ?? throw new HubException("Lobby not found.");
+        var existing = _lobbyManager.GetLobby(normalizedLobbyId)
+            ?? throw new HubException("Lobby not found.");
+
         if (existing.ToDto().HostConnectionId != Context.ConnectionId)
         {
             throw new HubException("Only the host can start the race.");
         }
 
-        var snippet = await _snippetProvider.GetRandomAsync(language, difficulty, topic, Context.ConnectionAborted)
-            ?? throw new HubException("No code snippets match the selected filters.");
+        var snippet = await _snippetProvider.GetByIdAsync(
+            snippetId,
+            Context.ConnectionAborted)
+            ?? throw new HubException("Code snippet not found.");
 
-        var result = _lobbyManager.StartRace(normalizedLobbyId, Context.ConnectionId, snippet, out var room);
+        var result = _lobbyManager.StartRace(
+            normalizedLobbyId,
+            Context.ConnectionId,
+            snippet,
+            out var room);
+
         if (result != StartRaceResult.Started || room is null)
         {
             throw new HubException(result switch
