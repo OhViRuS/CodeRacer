@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react';
 
+function normalizeLineEndings(text) {
+    return text
+        .replace(/\r\n/g, '\n')
+        .replace(/\r/g, '\n');
+}
+
 function useTypingChallenge(snippet) {
     const [typedText, setTypedText] = useState('');
     const [mistakes, setMistakes] = useState(0);
@@ -7,12 +13,16 @@ function useTypingChallenge(snippet) {
     const [startTime, setStartTime] = useState(null);
     const [elapsedTime, setElapsedTime] = useState(0);
 
+    const normalizedSnippetText = snippet
+        ? normalizeLineEndings(snippet.codeText)
+        : '';
+
     const isCorrectSoFar = snippet
-        ? snippet.codeText.startsWith(typedText)
+        ? normalizedSnippetText.startsWith(typedText)
         : true;
 
     const isCompleted = snippet
-        ? typedText === snippet.codeText
+        ? typedText === normalizedSnippetText
         : false;
 
     let correctCharacters = 0;
@@ -20,7 +30,7 @@ function useTypingChallenge(snippet) {
     if (snippet) {
         while (
             correctCharacters < typedText.length &&
-            typedText[correctCharacters] === snippet.codeText[correctCharacters]
+            typedText[correctCharacters] === normalizedSnippetText[correctCharacters]
         ) {
             correctCharacters++;
         }
@@ -53,7 +63,7 @@ function useTypingChallenge(snippet) {
             return;
         }
 
-        const newText = event.target.value;
+        const newText = normalizeLineEndings(event.target.value);
 
         let currentStartTime = startTime;
 
@@ -67,14 +77,17 @@ function useTypingChallenge(snippet) {
 
             const typedIndex = newText.length - 1;
             const typedCharacter = newText[typedIndex];
-            const expectedCharacter = snippet.codeText[typedIndex];
+            const expectedCharacter = normalizedSnippetText[typedIndex];
 
             if (typedCharacter !== expectedCharacter) {
                 setMistakes(count => count + 1);
             }
         }
 
-        if (newText === snippet.codeText && currentStartTime !== null) {
+        if (
+            newText === normalizedSnippetText &&
+            currentStartTime !== null
+        ) {
             const elapsedSeconds =
                 (Date.now() - currentStartTime) / 1000;
 
@@ -101,6 +114,7 @@ function useTypingChallenge(snippet) {
         isCorrectSoFar,
         isCompleted,
         correctCharacters,
+        normalizedSnippetText,
         handleTyping,
         resetChallenge
     };

@@ -63,12 +63,15 @@ function TypingChallenge({
         isCorrectSoFar,
         isCompleted,
         correctCharacters,
+        normalizedSnippetText,
         handleTyping,
         resetChallenge
     } = useTypingChallenge(snippet);
 
     function handleChallengeTyping(event) {
-        const value = event.target.value;
+        const value = event.target.value
+            .replace(/\r\n/g, '\n')
+            .replace(/\r/g, '\n');
 
         handleTyping(event);
 
@@ -78,7 +81,7 @@ function TypingChallenge({
 
         pendingProgressRef.current = value;
 
-        if (value === snippet.codeText) {
+        if (value === normalizedSnippetText) {
             if (progressTimeoutRef.current !== null) {
                 clearTimeout(progressTimeoutRef.current);
                 progressTimeoutRef.current = null;
@@ -254,14 +257,14 @@ function TypingChallenge({
                         <div
                             className="progress-fill"
                             style={{
-                                width: `${(correctCharacters / snippet.codeText.length) * 100}%`
+                                width: `${(correctCharacters / normalizedSnippetText.length) * 100}%`
                             }}
                         />
 
                         <span
                             className="progress-marker"
                             style={{
-                                left: `${(correctCharacters / snippet.codeText.length) * 100}%`
+                                left: `${(correctCharacters / normalizedSnippetText.length) * 100}%`
                             }}
                         >
                             &lt;/&gt;
@@ -270,7 +273,7 @@ function TypingChallenge({
 
                     <div className="progress-percentage">
                         {Math.round(
-                            (correctCharacters / snippet.codeText.length) * 100
+                            (correctCharacters / normalizedSnippetText.length) * 100
                         )}%
                     </div>
                 </div>
@@ -315,6 +318,18 @@ function TypingChallenge({
             <p>
                 Time: {elapsedTime.toFixed(1)} seconds
             </p>
+
+            {multiplayerSnippet && (
+                <div className="lobby-actions">
+                    <button
+                        type="button"
+                        className="secondary-btn"
+                        onClick={onLeaveMultiplayer}
+                    >
+                        Leave Race
+                    </button>
+                </div>
+            )}
         </div>
     );
 }
