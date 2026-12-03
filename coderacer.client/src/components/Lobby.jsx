@@ -21,6 +21,7 @@ function Lobby({
     onLogout,
     raceConnection,
     isRaceConnected,
+    connectionError,
     lobbyState
 }) {
     const {
@@ -150,6 +151,12 @@ function Lobby({
             {user && <StatisticsSection user={user} token={token} onSessionExpired={onSessionExpired} />}
 
             <LeaderboardSection />
+
+            {connectionError && (
+                <p className="auth-error">
+                    Unable to connect to the race server. Retrying...
+                </p>
+            )}
 
             {error && !createLobbyModalOpen && !joinLobbyModalOpen && (
                 <p className="auth-error">

@@ -73,6 +73,24 @@ function useRaceEvents(connection) {
             });
         }
 
+        function handleLobbyClosed(lobbyId) {
+            setState(current => {
+                if (
+                    current.connection !== connection ||
+                    current.gameStarted?.lobby.id !== lobbyId
+                ) {
+                    return current;
+                }
+
+                return {
+                    ...current,
+                    gameStarted: null,
+                    gameFinished: null,
+                    playerProgress: {}
+                };
+            });
+        }
+
         connection.on('GameStarted', handleGameStarted);
 
         connection.on(
@@ -81,6 +99,7 @@ function useRaceEvents(connection) {
         );
 
         connection.on('GameFinished', handleGameFinished);
+        connection.on('LobbyClosed', handleLobbyClosed);
 
         return () => {
             connection.off('GameStarted', handleGameStarted);
@@ -91,6 +110,7 @@ function useRaceEvents(connection) {
             );
 
             connection.off('GameFinished', handleGameFinished);
+            connection.off('LobbyClosed', handleLobbyClosed);
         };
     }, [connection]);
 

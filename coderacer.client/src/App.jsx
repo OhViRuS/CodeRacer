@@ -9,8 +9,6 @@ import useLobby from './hooks/useLobby';
 
 function App() {
     const [gameLanguage, setGameLanguage] = useState(null);
-    const [gameDifficulty, setGameDifficulty] = useState(null);
-    const [gameTopic, setGameTopic] = useState(null);
     const [importedSnippets, setImportedSnippets] = useState([]);
     const [currentSnippetIndex, setCurrentSnippetIndex] = useState(0);
 
@@ -26,7 +24,8 @@ function App() {
 
     const {
         connection: raceConnection,
-        isConnected: isRaceConnected
+        isConnected: isRaceConnected,
+        connectionError
     } = useRaceHub(token);
 
     const lobbyState = useLobby(raceConnection);
@@ -43,8 +42,6 @@ function App() {
         setImportedSnippets(snippets);
         setCurrentSnippetIndex(0);
         setGameLanguage(language);
-        setGameDifficulty(null);
-        setGameTopic(null);
     }
 
     function handleNextSnippet() {
@@ -78,7 +75,7 @@ function App() {
                     }
                     playerProgress={playerProgress}
                     raceConnection={raceConnection}
-                    isMultiplayerRaceFinished={Boolean(gameFinished)}
+                    multiplayerFinishedLobby={gameFinished}
                     token={token}
                     onSessionExpired={logout}
                     onExit={clearGameStarted}
@@ -95,8 +92,6 @@ function App() {
 
                 <TypingChallenge
                     language={gameLanguage}
-                    difficulty={gameDifficulty}
-                    topic={gameTopic}
                     importedSnippet={importedSnippet}
                     hasNextSnippet={hasNextSnippet}
                     onNextSnippet={handleNextSnippet}
@@ -104,8 +99,6 @@ function App() {
                     onSessionExpired={logout}
                     onExit={() => {
                         setGameLanguage(null);
-                        setGameDifficulty(null);
-                        setGameTopic(null);
                         setImportedSnippets([]);
                         setCurrentSnippetIndex(0);
                     }}
@@ -139,6 +132,7 @@ function App() {
                 onLogout={logout}
                 raceConnection={raceConnection}
                 isRaceConnected={isRaceConnected}
+                connectionError={connectionError}
                 lobbyState={lobbyState}
             />
         </div>

@@ -7,6 +7,24 @@ import {
     startGame as startGameRequest
 } from '../api/raceHubApi';
 
+function getHubErrorMessage(error, fallback) {
+    const message = error?.message;
+
+    if (!message) {
+        return fallback;
+    }
+
+    const hubExceptionPrefix = 'HubException: ';
+    const prefixIndex = message.indexOf(hubExceptionPrefix);
+
+    if (prefixIndex >= 0) {
+        return message.slice(
+            prefixIndex + hubExceptionPrefix.length
+        );
+    }
+
+    return message;
+}
 
 function useLobby(connection) {
     const [state, setState] = useState({
@@ -116,7 +134,7 @@ function useLobby(connection) {
             setState({
                 connection,
                 lobby: null,
-                error: error.message || 'Failed to create lobby.'
+                error: getHubErrorMessage(error, 'Failed to create lobby.')
             });
 
             return false;
@@ -152,7 +170,7 @@ function useLobby(connection) {
             setState({
                 connection,
                 lobby: null,
-                error: error.message || 'Failed to join lobby.'
+                error: getHubErrorMessage(error, 'Failed to join lobby.')
             });
 
             return false;
@@ -176,7 +194,7 @@ function useLobby(connection) {
             setState({
                 connection,
                 lobby,
-                error: error.message || 'Failed to close lobby.'
+                error: getHubErrorMessage(error, 'Failed to close lobby.')
             });
         }
     }
@@ -200,7 +218,7 @@ function useLobby(connection) {
             setState({
                 connection,
                 lobby,
-                error: error.message || 'Failed to leave lobby.'
+                error: getHubErrorMessage(error, 'Failed to leave lobby.')
             });
 
             return false;
@@ -239,7 +257,7 @@ function useLobby(connection) {
 
                 return {
                     ...current,
-                    error: error.message || 'Failed to start game.'
+                    error: getHubErrorMessage(error, 'Failed to start game.')
                 };
             });
 

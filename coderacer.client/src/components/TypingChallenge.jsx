@@ -15,7 +15,7 @@ function TypingChallenge({
     multiplayerPlayers = [],
     playerProgress = {},
     raceConnection,
-    isMultiplayerRaceFinished = false,
+    multiplayerFinishedLobby = null,
     hasNextSnippet,
     onNextSnippet,
     onExit,
@@ -137,6 +137,31 @@ function TypingChallenge({
         onNextSnippet();
     }
 
+    const displayedMultiplayerPlayers =
+        (multiplayerFinishedLobby?.players ?? multiplayerPlayers)
+            .map(player => {
+                if (multiplayerFinishedLobby) {
+                    return player;
+                }
+
+                const progress = playerProgress[player.connectionId];
+
+                return progress
+                    ? { ...player, ...progress }
+                    : player;
+            })
+            .slice()
+            .sort((a, b) => {
+                if (a.finishedAt && b.finishedAt) {
+                    return new Date(a.finishedAt) - new Date(b.finishedAt);
+                }
+
+                if (a.finishedAt) return -1;
+                if (b.finishedAt) return 1;
+
+                return b.progressPercentage - a.progressPercentage;
+            });
+
     if (error) {
         return (
             <div className="typing-challenge">
@@ -169,6 +194,37 @@ function TypingChallenge({
                     mistakes={mistakes}
                 />
 
+                {multiplayerSnippet && (
+                    <div className="multiplayer-progress">
+                        <h3>
+                            {multiplayerFinishedLobby
+                                ? 'Final Standings'
+                                : 'Players'}
+                        </h3>
+
+                        {displayedMultiplayerPlayers.map((player, index) => (
+                            <div
+                                key={player.connectionId}
+                                className="multiplayer-player"
+                            >
+                                <span>
+                                    {multiplayerFinishedLobby
+                                        ? `${index + 1}. `
+                                        : ''}
+                                    {player.userName}
+                                </span>
+
+                                <span>
+                                    {Math.round(player.progressPercentage)}%
+                                    {' · '}
+                                    {Math.round(player.wpm)} WPM
+                                    {player.isFinished ? ' · Finished' : ''}
+                                </span>
+                            </div>
+                        ))}
+                    </div>
+                )}
+
                 <SaveStatus
                     status={saveResult.status}
                     sessionExpired={saveResult.sessionExpired}
@@ -184,7 +240,7 @@ function TypingChallenge({
                     >
                         Next Snippet
                     </button>
-                ) : multiplayerSnippet && !isMultiplayerRaceFinished ? (
+                ) : multiplayerSnippet && !multiplayerFinishedLobby ? (
                     <>
                         <p className="challenge-placeholder">
                             Waiting for other players to finish...
@@ -217,26 +273,21 @@ function TypingChallenge({
                 <div className="multiplayer-progress">
                     <h3>Players</h3>
 
-                    {multiplayerPlayers.map(player => {
-                        const progress =
-                            playerProgress[player.connectionId] ?? player;
+                    {displayedMultiplayerPlayers.map(player => (
+                        <div
+                            key={player.connectionId}
+                            className="multiplayer-player"
+                        >
+                            <span>{player.userName}</span>
 
-                        return (
-                            <div
-                                key={player.connectionId}
-                                className="multiplayer-player"
-                            >
-                                <span>{player.userName}</span>
-
-                                <span>
-                                    {Math.round(progress.progressPercentage)}%
-                                    {' · '}
-                                    {Math.round(progress.wpm)} WPM
-                                    {progress.isFinished ? ' · Finished' : ''}
-                                </span>
-                            </div>
-                        );
-                    })}
+                            <span>
+                                {Math.round(player.progressPercentage)}%
+                                {' · '}
+                                {Math.round(player.wpm)} WPM
+                                {player.isFinished ? ' · Finished' : ''}
+                            </span>
+                        </div>
+                    ))}
                 </div>
             )}
 
