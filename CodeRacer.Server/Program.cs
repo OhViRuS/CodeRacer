@@ -106,10 +106,19 @@ builder.Services.AddHealthChecks()
     .AddDbContextCheck<CodeRacerDbContext>(
         tags: ["ready"],
         // By default the check only opens a connection. An empty or outdated database connects fine and
-        // then every request fails with "relation does not exist", so read one row from each table instead:
-        // a missing table or column throws and the check reports Unhealthy.
+        // then requests fail, so check the schema instead:
+        // - no pending migrations, which also covers indexes and constraints (two of our migrations only add
+        //   unique indexes, so reading the tables alone would call a partly migrated database ready);
+        // - one row read from each table, so a table or column missing despite the history also fails.
         customTestQuery: async (db, cancellationToken) =>
         {
+            // The in-memory provider used when Docker is unavailable has no migrations to check.
+            if (db.Database.IsRelational()
+                && (await db.Database.GetPendingMigrationsAsync(cancellationToken)).Any())
+            {
+                return false;
+            }
+
             await db.CodeSnippets.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
             await db.Users.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
             await db.RaceResults.AsNoTracking().FirstOrDefaultAsync(cancellationToken);

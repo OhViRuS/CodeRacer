@@ -1,12 +1,15 @@
 using System.Net;
 using CodeRacer.Server.Data;
 using CodeRacer.Server.Interfaces;
+using CodeRacer.Server.Migrations;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
 using NSubstitute;
 
 namespace CodeRacer.Server.Tests.Integration;
@@ -62,6 +65,43 @@ public class HealthCheckTests(CodeRacerWebApplicationFactory factory)
         // An empty SQLite database opens fine but has no tables: the same as a PostgreSQL
         // database that was never migrated. A plain connection check would call it healthy.
         await using var app = WithDatabase(options => options.UseSqlite("Data Source=:memory:"));
+
+        var ready = await app.CreateClient().GetAsync(ReadyPath);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, ready.StatusCode);
+    }
+
+    [Fact]
+    public async Task Ready_DatabaseMigratedOnlyToInitialCreate_ReturnsServiceUnavailable()
+    {
+        // Every table exists after InitialCreate, but the later migrations' unique indexes do not.
+        // Needs the PostgreSQL Testcontainer; CI always has it, so the test only returns early on a
+        // machine without Docker, where the in-memory fallback has no migrations at all.
+        string? testDatabase;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<CodeRacerDbContext>().Database;
+            if (!database.IsRelational())
+            {
+                return;
+            }
+
+            testDatabase = database.GetConnectionString();
+        }
+
+        var partlyMigrated = new NpgsqlConnectionStringBuilder(testDatabase)
+        {
+            Database = $"coderacer_partly_migrated_{Guid.NewGuid():N}"
+        }.ConnectionString;
+
+        var options = new DbContextOptionsBuilder<CodeRacerDbContext>().UseNpgsql(partlyMigrated).Options;
+        await using (var context = new CodeRacerDbContext(options))
+        {
+            // Creates the database and applies migrations up to and including InitialCreate only.
+            await context.GetService<IMigrator>().MigrateAsync(nameof(InitialCreate));
+        }
+
+        await using var app = WithDatabase(builder => builder.UseNpgsql(partlyMigrated));
 
         var ready = await app.CreateClient().GetAsync(ReadyPath);
 
