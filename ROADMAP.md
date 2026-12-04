@@ -86,6 +86,6 @@ settings such as programming language and difficulty.
 - [ ] At least 80% unit/integration test coverage.
 - [ ] CI pipeline gating pull requests.
 - [ ] Automated tests and an additional CI quality gate.
-- [ ] Live application metrics/monitoring.
+- [x] Live application metrics/monitoring.
 - [ ] Stable application.
 - [ ] 4-6 minute demonstration video.
