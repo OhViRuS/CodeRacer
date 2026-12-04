@@ -5,13 +5,19 @@ function JoinLobbyModal({
     isOpen,
     onClose,
     onJoin,
-    userName
+    userName,
+    serverError
 }) {
     const [lobbyId, setLobbyId] = useState('');
     const [name, setName] = useState('');
     const [error, setError] = useState('');
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
-    function handleSubmit() {
+    async function handleSubmit() {
+        if (isSubmitting) {
+            return;
+        }
+
         const trimmedId = lobbyId.trim();
 
         if (!trimmedId) {
@@ -26,12 +32,23 @@ function JoinLobbyModal({
             return;
         }
 
-        onJoin(trimmedId, playerName);
-
-        setLobbyId('');
-        setName('');
         setError('');
-        onClose();
+        setIsSubmitting(true);
+
+        try {
+            const joined = await onJoin(trimmedId, playerName);
+
+            if (!joined) {
+                return;
+            }
+
+            setLobbyId('');
+            setName('');
+            setError('');
+            onClose();
+        } finally {
+            setIsSubmitting(false);
+        }
     }
 
     function handleClose() {
@@ -47,9 +64,9 @@ function JoinLobbyModal({
             title="Join Lobby"
             onClose={handleClose}
         >
-            {error && (
+            {(error || serverError) && (
                 <div className="modal-error">
-                    {error}
+                    {error || serverError}
                 </div>
             )}
 
@@ -58,7 +75,12 @@ function JoinLobbyModal({
                 placeholder="Enter lobby ID"
                 value={lobbyId}
                 onChange={(e) => setLobbyId(e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && handleSubmit()}
+                onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !isSubmitting) {
+                        void handleSubmit();
+                    }
+                }}
+                disabled={isSubmitting}
                 autoFocus
             />
 
@@ -68,7 +90,12 @@ function JoinLobbyModal({
                     placeholder="Enter your name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    onKeyPress={(e) => e.key === 'Enter' && handleSubmit()}
+                    onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !isSubmitting) {
+                            void handleSubmit();
+                        }
+                    }}
+                    disabled={isSubmitting}
                 />
             )}
 
@@ -76,6 +103,7 @@ function JoinLobbyModal({
                 <button
                     className="btn-primary"
                     onClick={handleSubmit}
+                    disabled={isSubmitting}
                 >
                     Join
                 </button>
@@ -83,6 +111,7 @@ function JoinLobbyModal({
                 <button
                     className="btn-secondary"
                     onClick={handleClose}
+                    disabled={isSubmitting}
                 >
                     Cancel
                 </button>

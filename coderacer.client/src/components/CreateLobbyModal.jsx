@@ -1,11 +1,21 @@
 import { useState } from 'react';
 import Modal from './Modal';
 
-function CreateLobbyModal({ isOpen, onClose, onCreate }) {
+function CreateLobbyModal({
+    isOpen,
+    onClose,
+    onCreate,
+    serverError
+}) {
     const [name, setName] = useState('');
     const [error, setError] = useState('');
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
-    function handleSubmit() {
+    async function handleSubmit() {
+        if (isSubmitting) {
+            return;
+        }
+
         const trimmed = name.trim();
 
         if (!trimmed) {
@@ -13,11 +23,22 @@ function CreateLobbyModal({ isOpen, onClose, onCreate }) {
             return;
         }
 
-        onCreate(trimmed);
-
-        setName('');
         setError('');
-        onClose();
+        setIsSubmitting(true);
+
+        try {
+            const created = await onCreate(trimmed);
+
+            if (!created) {
+                return;
+            }
+
+            setName('');
+            setError('');
+            onClose();
+        } finally {
+            setIsSubmitting(false);
+        }
     }
 
     function handleClose() {
@@ -32,9 +53,9 @@ function CreateLobbyModal({ isOpen, onClose, onCreate }) {
             title="Create Lobby"
             onClose={handleClose}
         >
-            {error && (
+            {(error || serverError) && (
                 <div className="modal-error">
-                    {error}
+                    {error || serverError}
                 </div>
             )}
 
@@ -43,7 +64,12 @@ function CreateLobbyModal({ isOpen, onClose, onCreate }) {
                 placeholder="Enter your name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && handleSubmit()}
+                onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !isSubmitting) {
+                        void handleSubmit();
+                    }
+                }}
+                disabled={isSubmitting}
                 autoFocus
             />
 
@@ -51,6 +77,7 @@ function CreateLobbyModal({ isOpen, onClose, onCreate }) {
                 <button
                     className="btn-primary"
                     onClick={handleSubmit}
+                    disabled={isSubmitting}
                 >
                     Create
                 </button>
@@ -58,6 +85,7 @@ function CreateLobbyModal({ isOpen, onClose, onCreate }) {
                 <button
                     className="btn-secondary"
                     onClick={handleClose}
+                    disabled={isSubmitting}
                 >
                     Cancel
                 </button>

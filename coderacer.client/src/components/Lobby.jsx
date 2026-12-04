@@ -4,14 +4,12 @@ import CreateLobbyModal from './CreateLobbyModal';
 import JoinLobbyModal from './JoinLobbyModal';
 import CloseLobbyModal from './CloseLobbyModal';
 import SourceFileImport from './SourceFileImport';
-import useLobby from '../hooks/useLobby';
 import useLanguage from '../hooks/useLanguage';
 import AuthPanel from './AuthPanel';
 import StatisticsSection from './StatisticsSection';
 import LeaderboardSection from './LeaderboardSection';
 
 function Lobby({
-    onStartGame,
     onStartImportedChallenge,
     user,
     token,
@@ -20,24 +18,35 @@ function Lobby({
     isAuthenticating,
     onLogin,
     onRegister,
-    onLogout
+    onLogout,
+    raceConnection,
+    isRaceConnected,
+    connectionError,
+    lobbyState
 }) {
     const {
         lobby,
+        error,
         createLobby,
         joinLobby,
-        closeLobby
-    } = useLobby();
+        closeLobby,
+        leaveLobby,
+        startGame,
+        clearError
+    } = lobbyState;
 
+    const isHost =
+        lobby?.hostConnectionId === raceConnection?.connectionId;
     const { selectedLanguage, selectLanguage } = useLanguage();
 
     const [selectedDifficulty, setSelectedDifficulty] = useState(null);
     const [selectedTopic, setSelectedTopic] = useState(null);
-    const [hasSnippet, setHasSnippet] = useState(false);
+    const [previewSnippetId, setPreviewSnippetId] = useState(null);
 
     const [createLobbyModalOpen, setCreateLobbyModalOpen] = useState(false);
     const [joinLobbyModalOpen, setJoinLobbyModalOpen] = useState(false);
     const [closeLobbyModalOpen, setCloseLobbyModalOpen] = useState(false);
+    const [isCreatingLobby, setIsCreatingLobby] = useState(false);
 
     if (lobby) {
         return (
@@ -50,7 +59,7 @@ function Lobby({
                     </p>
 
                     <p>
-                        <strong>Host:</strong> {lobby.host}
+                        <strong>Host:</strong> {lobby.hostUserName}
                     </p>
 
                     <p>
@@ -58,43 +67,66 @@ function Lobby({
                     </p>
 
                     <ul>
-                        {lobby.players.map((player, index) => (
-                            <li key={index}>{player}</li>
+                        {lobby.players.map(player => (
+                            <li key={player.connectionId}>
+                                {player.userName}
+                            </li>
                         ))}
                     </ul>
 
-                    <CodeSnippetDisplay
-                        selectedLanguage={selectedLanguage}
-                        onLanguageSelected={selectLanguage}
-                        selectedDifficulty={selectedDifficulty}
-                        onDifficultySelected={setSelectedDifficulty}
-                        selectedTopic={selectedTopic}
-                        onTopicSelected={setSelectedTopic}
-                        onSnippetLoaded={setHasSnippet}
-                    />
+                    {error && (
+                        <p className="auth-error">
+                            {error}
+                        </p>
+                    )}
+
+                    {isHost && (
+                        <CodeSnippetDisplay
+                            selectedLanguage={selectedLanguage}
+                            onLanguageSelected={selectLanguage}
+                            selectedDifficulty={selectedDifficulty}
+                            onDifficultySelected={setSelectedDifficulty}
+                            selectedTopic={selectedTopic}
+                            onTopicSelected={setSelectedTopic}
+                            onSnippetLoaded={setPreviewSnippetId}
+                        />
+                    )}
 
                     <div className="lobby-actions">
-                        <button
-                            className="secondary-btn"
-                            onClick={() => setCloseLobbyModalOpen(true)}
-                        >
-                            Close Lobby
-                        </button>
+                        {isHost ? (
+                            <>
+                                <button
+                                    className="secondary-btn"
+                                    onClick={() => setCloseLobbyModalOpen(true)}
+                                >
+                                    Close Lobby
+                                </button>
 
-                        <button
-                            className="primary-btn"
-                            onClick={() => onStartGame(selectedLanguage, selectedDifficulty, selectedTopic)}
-                            disabled={!selectedLanguage || !hasSnippet}
-                        >
-                            Start Game
-                        </button>
+                                <button
+                                    className="primary-btn"
+                                    onClick={() => startGame(previewSnippetId)}
+                                    disabled={!previewSnippetId}
+                                >
+                                    Start Game
+                                </button>
+                            </>
+                        ) : (
+                            <button
+                                className="secondary-btn"
+                                onClick={leaveLobby}
+                            >
+                                Leave Lobby
+                            </button>
+                        )}
                     </div>
 
-                    <CloseLobbyModal
-                        isOpen={closeLobbyModalOpen}
-                        onClose={() => setCloseLobbyModalOpen(false)}
-                        onConfirm={closeLobby}
-                    />
+                    {isHost && (
+                        <CloseLobbyModal
+                            isOpen={closeLobbyModalOpen}
+                            onClose={() => setCloseLobbyModalOpen(false)}
+                            onConfirm={closeLobby}
+                        />
+                    )}
                 </div>
 
                 {user && <StatisticsSection user={user} token={token} onSessionExpired={onSessionExpired} />}
@@ -120,16 +152,46 @@ function Lobby({
 
             <LeaderboardSection />
 
+            {connectionError && (
+                <p className="auth-error">
+                    Unable to connect to the race server. Retrying...
+                </p>
+            )}
+
+            {error && !createLobbyModalOpen && !joinLobbyModalOpen && (
+                <p className="auth-error">
+                    {error}
+                </p>
+            )}
+
             <div className="button-container">
                 <button
                     className="primary-btn"
-                    disabled={isSessionLoading || isAuthenticating}
-                    onClick={() => {
+                    disabled={
+                        isSessionLoading ||
+                        isAuthenticating ||
+                        !isRaceConnected ||
+                        isCreatingLobby
+                    }
+                    onClick={async () => {
                         if (user) {
-                            createLobby(user.userName);
+                            if (isCreatingLobby) {
+                                return;
+                            }
+
+                            clearError();
+                            setIsCreatingLobby(true);
+
+                            try {
+                                await createLobby(user.userName);
+                            } finally {
+                                setIsCreatingLobby(false);
+                            }
+
                             return;
                         }
 
+                        clearError();
                         setCreateLobbyModalOpen(true);
                     }}
                 >
@@ -138,8 +200,15 @@ function Lobby({
 
                 <button
                     className="primary-btn"
-                    disabled={isSessionLoading || isAuthenticating}
-                    onClick={() => setJoinLobbyModalOpen(true)}
+                    disabled={
+                        isSessionLoading ||
+                        isAuthenticating ||
+                        !isRaceConnected
+                    }
+                    onClick={() => {
+                        clearError();
+                        setJoinLobbyModalOpen(true);
+                    }}
                 >
                     Join Lobby
                 </button>
@@ -147,15 +216,23 @@ function Lobby({
 
             <CreateLobbyModal
                 isOpen={createLobbyModalOpen}
-                onClose={() => setCreateLobbyModalOpen(false)}
+                onClose={() => {
+                    clearError();
+                    setCreateLobbyModalOpen(false);
+                }}
                 onCreate={createLobby}
+                serverError={error}
             />
 
             <JoinLobbyModal
                 isOpen={joinLobbyModalOpen}
-                onClose={() => setJoinLobbyModalOpen(false)}
+                onClose={() => {
+                    clearError();
+                    setJoinLobbyModalOpen(false);
+                }}
                 onJoin={joinLobby}
                 userName={user?.userName}
+                serverError={error}
             />
         </div>
     );

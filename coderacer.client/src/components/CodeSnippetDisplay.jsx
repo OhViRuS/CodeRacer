@@ -21,7 +21,12 @@ function CodeSnippetDisplay({
     );
 
     useEffect(() => {
-        onSnippetLoaded?.(Boolean(snippet && !loading && !error));
+        const snippetId =
+            snippet && !loading && !error
+                ? snippet.id
+                : null;
+
+        onSnippetLoaded?.(snippetId);
     }, [snippet, loading, error, onSnippetLoaded]);
 
     function handleLanguageChange(name) {
