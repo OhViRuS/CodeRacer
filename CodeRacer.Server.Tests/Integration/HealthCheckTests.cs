@@ -63,7 +63,8 @@ public class HealthCheckTests(CodeRacerWebApplicationFactory factory)
     public async Task Ready_DatabaseWithoutTables_ReturnsServiceUnavailable()
     {
         // An empty SQLite database opens fine but has no tables: the same as a PostgreSQL
-        // database that was never migrated. A plain connection check would call it healthy.
+        // database that was never migrated. A plain connection check would call it healthy;
+        // the ready check sees that every migration is pending.
         await using var app = WithDatabase(options => options.UseSqlite("Data Source=:memory:"));
 
         var ready = await app.CreateClient().GetAsync(ReadyPath);
@@ -75,30 +76,10 @@ public class HealthCheckTests(CodeRacerWebApplicationFactory factory)
     public async Task Ready_DatabaseMigratedOnlyToInitialCreate_ReturnsServiceUnavailable()
     {
         // Every table exists after InitialCreate, but the later migrations' unique indexes do not.
-        // Needs the PostgreSQL Testcontainer; CI always has it, so the test only returns early on a
-        // machine without Docker, where the in-memory fallback has no migrations at all.
-        string? testDatabase;
-        using (var scope = factory.Services.CreateScope())
+        var partlyMigrated = await CreateDatabaseAsync(nameof(InitialCreate));
+        if (partlyMigrated is null)
         {
-            var database = scope.ServiceProvider.GetRequiredService<CodeRacerDbContext>().Database;
-            if (!database.IsRelational())
-            {
-                return;
-            }
-
-            testDatabase = database.GetConnectionString();
-        }
-
-        var partlyMigrated = new NpgsqlConnectionStringBuilder(testDatabase)
-        {
-            Database = $"coderacer_partly_migrated_{Guid.NewGuid():N}"
-        }.ConnectionString;
-
-        var options = new DbContextOptionsBuilder<CodeRacerDbContext>().UseNpgsql(partlyMigrated).Options;
-        await using (var context = new CodeRacerDbContext(options))
-        {
-            // Creates the database and applies migrations up to and including InitialCreate only.
-            await context.GetService<IMigrator>().MigrateAsync(nameof(InitialCreate));
+            return;
         }
 
         await using var app = WithDatabase(builder => builder.UseNpgsql(partlyMigrated));
@@ -107,6 +88,62 @@ public class HealthCheckTests(CodeRacerWebApplicationFactory factory)
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, ready.StatusCode);
     }
+
+    [Fact]
+    public async Task Ready_TableMissingDespiteMigrationHistory_ReturnsServiceUnavailable()
+    {
+        // Every migration is recorded as applied, so the pending-migrations check passes;
+        // only reading from each table finds that RaceResults is gone.
+        var migratedThenDropped = await CreateDatabaseAsync(targetMigration: null);
+        if (migratedThenDropped is null)
+        {
+            return;
+        }
+
+        await using (var context = CreateContext(migratedThenDropped))
+        {
+            await context.Database.ExecuteSqlRawAsync("""DROP TABLE "RaceResults";""");
+        }
+
+        await using var app = WithDatabase(builder => builder.UseNpgsql(migratedThenDropped));
+
+        var ready = await app.CreateClient().GetAsync(ReadyPath);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, ready.StatusCode);
+    }
+
+    /// <summary>
+    /// Creates a new database on the test PostgreSQL server, migrated up to and including
+    /// <paramref name="targetMigration"/> (every migration when null), and returns its connection string.
+    /// Returns null on a machine without Docker, where the in-memory fallback has no migrations at all;
+    /// CI always has the PostgreSQL Testcontainer, so the tests using it always run there.
+    /// </summary>
+    private async Task<string?> CreateDatabaseAsync(string? targetMigration)
+    {
+        string? testDatabase;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var database = scope.ServiceProvider.GetRequiredService<CodeRacerDbContext>().Database;
+            if (!database.IsRelational())
+            {
+                return null;
+            }
+
+            testDatabase = database.GetConnectionString();
+        }
+
+        var connectionString = new NpgsqlConnectionStringBuilder(testDatabase)
+        {
+            Database = $"coderacer_health_{Guid.NewGuid():N}"
+        }.ConnectionString;
+
+        await using var context = CreateContext(connectionString);
+        await context.GetService<IMigrator>().MigrateAsync(targetMigration);
+        return connectionString;
+    }
+
+    private static CodeRacerDbContext CreateContext(string connectionString) =>
+        new(new DbContextOptionsBuilder<CodeRacerDbContext>().UseNpgsql(connectionString).Options);
 
     /// <summary>
     /// Starts a copy of the app on another database. Startup migrations and seeding are skipped,

@@ -11,7 +11,7 @@ namespace CodeRacer.Server.Tests.Unit;
 /// The decorator counts a saved result only when the wrapped service saved one,
 /// and passes every call and its answer through unchanged.
 /// </summary>
-public class RaceResultServiceMetricsDecoratorTests
+public class RaceResultServiceMetricsDecoratorTests : IDisposable
 {
     private static readonly Guid UserId = Guid.NewGuid();
     private static readonly Guid ResultId = Guid.NewGuid();
@@ -28,6 +28,8 @@ public class RaceResultServiceMetricsDecoratorTests
         _resultsSaved = new MetricCollector<long>(meterFactory, CodeRacerMetrics.MeterName, "coderacer.race_results.saved");
         _service = new RaceResultServiceMetricsDecorator(_inner, new CodeRacerMetrics(meterFactory));
     }
+
+    public void Dispose() => _resultsSaved.Dispose();
 
     [Fact]
     public async Task SaveRaceResult_Saved_ReturnsTheResultAndCountsIt()

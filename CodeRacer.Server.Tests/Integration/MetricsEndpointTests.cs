@@ -12,15 +12,26 @@ public class MetricsEndpointTests(CodeRacerWebApplicationFactory factory)
     public async Task Metrics_ExportsCodeRacerAndBuiltInMetrics()
     {
         var client = factory.CreateClient();
+        var lobbyManager = factory.Services.GetRequiredService<ILobbyManager>();
+        var connectionId = $"metrics-{Guid.NewGuid():N}";
+
         // A metric only appears once it has a value: open a lobby and send one HTTP request first.
-        factory.Services.GetRequiredService<ILobbyManager>().CreateLobby($"metrics-{Guid.NewGuid():N}", "Alice");
-        await client.GetAsync("/health/live");
+        lobbyManager.CreateLobby(connectionId, "Alice");
+        try
+        {
+            await client.GetAsync("/health/live");
 
-        var response = await client.GetAsync("/metrics");
-        var body = await response.Content.ReadAsStringAsync();
+            var response = await client.GetAsync("/metrics");
+            var body = await response.Content.ReadAsStringAsync();
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("coderacer_lobbies_active", body, StringComparison.Ordinal);
-        Assert.Contains("http_server_request_duration", body, StringComparison.Ordinal);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Contains("coderacer_lobbies_active", body, StringComparison.Ordinal);
+            Assert.Contains("http_server_request_duration", body, StringComparison.Ordinal);
+        }
+        finally
+        {
+            // The lobby manager is shared by every integration test: close the lobby again.
+            lobbyManager.LeaveLobby(connectionId);
+        }
     }
 }
