@@ -68,12 +68,12 @@ th, td {
     font-size: 15px;
     font-weight: 600;
     color: #fff;
-    background: #238636;
-    border: 1px solid #2ea043;
+    background: var(--primary);
+    border: 1px solid var(--primary-border);
 }
 
     .primary-btn:hover:not(:disabled) {
-        background: #2ea043;
+        background: var(--primary-hover);
     }
 
     .primary-btn:disabled {
@@ -85,12 +85,12 @@ th, td {
 
     /* Selected filter chips (language / difficulty / topic) */
     .primary-btn.selected {
-        background: #1f6feb;
+        background: var(--selected);
         border-color: var(--accent);
     }
 
         .primary-btn.selected:hover:not(:disabled) {
-            background: #388bfd;
+            background: var(--selected-hover);
         }
 
 .secondary-btn {
@@ -175,7 +175,7 @@ th, td {
             margin-right: 8px;
             border-radius: 50%;
             background: var(--green);
-            
+
         }
 
     .lobby-card h3 {
@@ -189,7 +189,7 @@ th, td {
         color: var(--text-h);
         padding: 14px;
         border: 1px solid var(--line);
-        border-radius: var(--radius-sm);
+        border-radius: var(--radius);
         overflow-x: auto;
         margin-top: 16px;
         font-family: var(--mono);
@@ -313,7 +313,7 @@ th, td {
     padding: 20px 24px;
     background: var(--bg);
     border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius);
     color: var(--text-h);
     font-family: var(--mono);
     font-size: 17px;
@@ -330,7 +330,7 @@ th, td {
     box-sizing: border-box;
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius);
     color: var(--text-h);
     font-family: var(--mono);
     font-size: 17px;
@@ -342,7 +342,7 @@ th, td {
     .typing-input:focus {
         outline: none;
         border-color: var(--accent);
-        box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.25);
+        box-shadow: var(--focus-ring);
     }
 
     .typing-input::placeholder {
@@ -418,7 +418,7 @@ th, td {
     padding: 8px 12px;
     background: rgba(248, 81, 73, 0.1);
     border: 1px solid rgba(248, 81, 73, 0.4);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius);
     color: var(--red);
     font-size: 14px;
     font-weight: 700;
@@ -566,7 +566,7 @@ th, td {
         box-sizing: border-box;
         background: var(--bg);
         border: 1px solid var(--line);
-        border-radius: var(--radius-sm);
+        border-radius: var(--radius);
         color: var(--text-h);
         font-family: var(--sans);
         font-size: 16px;
@@ -577,7 +577,7 @@ th, td {
         .auth-field input:focus {
             outline: none;
             border-color: var(--accent);
-            box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.25);
+            box-shadow: var(--focus-ring);
         }
 
 .auth-error {
@@ -585,7 +585,7 @@ th, td {
     padding: 10px 12px;
     background: rgba(248, 81, 73, 0.1);
     border: 1px solid rgba(248, 81, 73, 0.4);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius);
     color: var(--red);
     font-size: 14px;
 }

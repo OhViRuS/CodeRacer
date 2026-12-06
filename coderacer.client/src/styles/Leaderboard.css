@@ -3,7 +3,7 @@
     flex-direction: column;
     align-items: center;
     gap: 12px;
-    margin: 2px 0;
+    margin: 6px 0;
 }
 
 .leaderboard-section > .secondary-btn {
@@ -16,7 +16,7 @@
     padding: 24px;
     background: var(--surface);
     border: 1px solid var(--line);
-    
+
     border-radius: var(--radius);
     box-shadow: var(--shadow);
     text-align: left;
@@ -93,7 +93,7 @@
 }
 
 .leaderboard-btn.selected {
-    background: #1f6feb;
+    background: var(--selected);
     border-color: var(--accent);
     color: #fff;
     font-weight: 600;

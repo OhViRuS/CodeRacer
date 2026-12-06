@@ -11,11 +11,18 @@
   --text-dim: #8b949e;
 
   --accent: #58a6ff;
+  --focus-ring: 0 0 0 3px rgba(88, 166, 255, 0.25);
+
+  --primary: #238636;
+  --primary-border: #2ea043;
+  --primary-hover: #2ea043;
+
+  --selected: #1f6feb;
+  --selected-hover: #388bfd;
   --green: #3fb950;
   --red: #f85149;
 
   --radius: 6px;
-  --radius-sm: 6px;
 
   --shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
 
