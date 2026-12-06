@@ -24,12 +24,41 @@ th, td {
 }
 
 .center-container {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 24px;
     min-height: 85vh;
+}
+
+.top-right-actions {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.top-right-actions .leaderboard-section {
+    margin: 0;
+}
+
+.profile-menu-button {
+    padding: 10px 14px;
+    color: #fed7aa;
+    background: #1f2937;
+    border: 1px solid #d97706;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 600;
+}
+
+.profile-menu-button:hover {
+    background: #374151;
 }
 
 .brand {

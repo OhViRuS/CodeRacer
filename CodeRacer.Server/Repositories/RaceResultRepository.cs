@@ -27,6 +27,16 @@ public class RaceResultRepository(
             take: null,
             cancellationToken);
 
+    public async Task<IReadOnlyList<RaceResult>> GetProfileResultsByUserIdAsync(
+        Guid userId,
+        CancellationToken cancellationToken) =>
+        await DbSet
+            .AsNoTracking()
+            .Include(r => r.CodeSnippet)
+            .Where(r => r.UserId == userId)
+            .OrderByDescending(r => r.CreatedAt)
+            .ToListAsync(cancellationToken);
+
     public Task<IReadOnlyList<RaceResult>> GetByUserIdAndDateRangeAsync(
         Guid userId,
         DateTime from,
@@ -61,6 +71,7 @@ public class RaceResultRepository(
                 g.Average(r => r.TypingSpeed),
                 g.Average(r => r.Accuracy),
                 g.Max(r => r.TypingSpeed),
+                g.Max(r => r.Accuracy),
                 g.Min(r => r.CompletionTime),
                 g.Sum(r => (long)r.Mistakes), // 64-bit: many capped races must still not overflow
                 g.Min(r => r.CreatedAt),
@@ -74,6 +85,39 @@ public class RaceResultRepository(
     {
         cancellationToken.ThrowIfCancellationRequested();
 
+        var orderedQuery = BuildOrderedLeaderboardQuery(query);
+
+        return await orderedQuery
+            .Take(query.Limit)
+            .Select(result => new LeaderboardRow(
+                result.UserId,
+                result.UserName,
+                result.RaceResultId,
+                result.TypingSpeed,
+                result.Accuracy,
+                result.CompletionTime,
+                result.Mistakes,
+                result.CreatedAt))
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<int?> GetLeaderboardRankAsync(
+        LeaderboardQuery query,
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var orderedUserIds = await BuildOrderedLeaderboardQuery(query)
+            .Select(result => result.UserId)
+            .ToListAsync(cancellationToken);
+
+        var index = orderedUserIds.IndexOf(userId);
+        return index < 0 ? null : index + 1;
+    }
+
+    private IOrderedQueryable<LeaderboardCandidate> BuildOrderedLeaderboardQuery(LeaderboardQuery query)
+    {
         var normalizedTopic = query.Topic?.Trim().ToLowerInvariant();
         var filteredResults = DbSet
             .AsNoTracking()
@@ -103,20 +147,7 @@ public class RaceResultRepository(
                 CreatedAt = race.CreatedAt
             };
 
-        var orderedQuery = strategy.Order(orderedResults);
-
-        return await orderedQuery
-            .Take(query.Limit)
-            .Select(result => new LeaderboardRow(
-                result.UserId,
-                result.UserName,
-                result.RaceResultId,
-                result.TypingSpeed,
-                result.Accuracy,
-                result.CompletionTime,
-                result.Mistakes,
-                result.CreatedAt))
-            .ToListAsync(cancellationToken);
+        return strategy.Order(orderedResults);
     }
 
     private ILeaderboardSortStrategy GetStrategy(LeaderboardSortBy sortBy) =>

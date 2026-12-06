@@ -163,6 +163,13 @@ function TypingChallenge({
                 return b.progressPercentage - a.progressPercentage;
             });
 
+    const currentPlayer = displayedMultiplayerPlayers.find(
+        player => player.connectionId === raceConnection?.connectionId
+    );
+    const displayedWpm = multiplayerSnippet
+        ? currentPlayer?.wpm ?? wpm
+        : wpm;
+
     if (error) {
         return (
             <div className="typing-challenge">
@@ -190,7 +197,7 @@ function TypingChallenge({
 
                 <RaceResults
                     time={elapsedTime}
-                    wpm={wpm}
+                    wpm={displayedWpm}
                     accuracy={accuracy}
                     mistakes={mistakes}
                 />
@@ -216,7 +223,7 @@ function TypingChallenge({
                                 </span>
 
                                 <span>
-                                    {Math.round(player.progressPercentage)}%
+                                    Progress: {Math.round(player.progressPercentage)}%
                                     {' · '}
                                     {Math.round(player.wpm)} WPM
                                     {player.isFinished ? ' · Finished' : ''}

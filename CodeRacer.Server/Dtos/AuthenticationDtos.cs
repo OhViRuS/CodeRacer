@@ -90,6 +90,7 @@ public record UserStatisticsDto(
     double AverageTypingSpeed,
     double AverageAccuracy,
     double BestTypingSpeed,
+    double BestAccuracy,
     TimeSpan? BestCompletionTime,
     long TotalMistakes,
     DateTime? FirstRaceDate,

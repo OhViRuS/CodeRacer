@@ -13,4 +13,7 @@ public interface IUserStatisticsService
     /// Returns null if user not found.
     /// </summary>
     Task<UserStatisticsDto?> GetUserStatisticsAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>Gets the focused profile dashboard data for a user.</summary>
+    Task<UserProfileDto?> GetUserProfileAsync(Guid userId, CancellationToken cancellationToken);
 }
