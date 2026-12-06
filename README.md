@@ -92,6 +92,7 @@ Useful frontend commands can also be run directly:
 cd coderacer.client
 npm ci
 npm run lint
+npm test
 npm run build
 ```
 
