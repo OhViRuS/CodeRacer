@@ -165,7 +165,7 @@ public class UsersControllerTests
     {
         // Arrange
         var userId = Guid.NewGuid();
-        var stats = new UserStatisticsDto(userId, 0, 0, 0, 0, null, 0, null, null);
+        var stats = new UserStatisticsDto(userId, 0, 0, 0, 0, 0, null, 0, null, null);
         using var cts = new CancellationTokenSource();
         _statisticsService.GetUserStatisticsAsync(userId, cts.Token).Returns(stats);
 

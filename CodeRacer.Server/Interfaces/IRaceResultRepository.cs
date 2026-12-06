@@ -12,6 +12,9 @@ public interface IRaceResultRepository : IRepository<RaceResult>
     /// <summary>Gets all race results for a specific user, ordered by most recent first.</summary>
     Task<IReadOnlyList<RaceResult>> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken);
 
+    /// <summary>Gets a user's results with their snippets for profile breakdowns.</summary>
+    Task<IReadOnlyList<RaceResult>> GetProfileResultsByUserIdAsync(Guid userId, CancellationToken cancellationToken);
+
     /// <summary>Gets race results for a specific user within a date range.</summary>
     Task<IReadOnlyList<RaceResult>> GetByUserIdAndDateRangeAsync(
         Guid userId,
@@ -34,5 +37,11 @@ public interface IRaceResultRepository : IRepository<RaceResult>
     /// <summary>Gets one selected leaderboard race for each non-guest user.</summary>
     Task<IReadOnlyList<LeaderboardRow>> GetLeaderboardAsync(
         LeaderboardQuery query,
+        CancellationToken cancellationToken);
+
+    /// <summary>Gets a user's rank using the exact same context and ordering as the leaderboard.</summary>
+    Task<int?> GetLeaderboardRankAsync(
+        LeaderboardQuery query,
+        Guid userId,
         CancellationToken cancellationToken);
 }
