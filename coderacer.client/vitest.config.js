@@ -4,7 +4,9 @@ import { defineConfig } from 'vitest/config';
 import plugin from '@vitejs/plugin-react';
 
 // Kept separate from vite.config.js, which creates HTTPS dev certificates
-// when it loads. Tests do not need a dev server, so they skip that step.
+// whenever Vite runs in 'serve' mode. Vitest runs in that mode too, so with
+// the shared config every test run would create or read those certificates.
+// Tests do not need a dev server, so they use this config instead.
 export default defineConfig({
     plugins: [plugin()],
     resolve: {

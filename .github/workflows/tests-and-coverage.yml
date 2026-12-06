@@ -1,7 +1,10 @@
 name: Tests and coverage
 
+# Pull requests are checked on every push; main is checked again after each merge.
+# Limiting push to main stops a pull request's checks from running twice.
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
@@ -92,4 +95,7 @@ jobs:
 
       - name: Check for trailing whitespace in this pull request
         if: github.event_name == 'pull_request'
-        run: git diff --check origin/${{ github.base_ref }}...HEAD
+        # Passed through env instead of being pasted into the script, so it can never run as shell code.
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: git diff --check "origin/${BASE_REF}...HEAD"

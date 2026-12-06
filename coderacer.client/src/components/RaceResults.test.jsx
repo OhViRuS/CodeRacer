@@ -7,7 +7,7 @@ import RaceResults from './RaceResults';
 describe('RaceResults', () => {
     it('shows the race time, speed, accuracy and mistakes', () => {
         const { container } = render(
-            <RaceResults time={12.34} wpm={85} accuracy={92} mistakes={3} />
+            <RaceResults time={12.34} wpm={85} accuracy={92} mistakes={7} />
         );
 
         expect(screen.getByRole('heading', { name: 'Race Results' }))
@@ -22,7 +22,8 @@ describe('RaceResults', () => {
         expect(text).toMatch(/Accuracy/);
         expect(text).toMatch(/92%/);
         expect(text).toMatch(/Mistakes/);
-        expect(text).toMatch(/3/);
+        // 7 appears in no other value, so this fails if mistakes are missing.
+        expect(text).toMatch(/7/);
     });
 
     it('rounds the time to one decimal place', () => {
