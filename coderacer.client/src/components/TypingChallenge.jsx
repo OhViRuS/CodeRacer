@@ -6,6 +6,42 @@ import useSaveRaceResult from '../hooks/useSaveRaceResult';
 import useTypingChallenge from '../hooks/useTypingChallenge';
 import { updateProgress } from '../api/raceHubApi';
 
+function PlayerLane({ player, position = null }) {
+    const percent = Math.min(
+        100,
+        Math.max(0, Math.round(player.progressPercentage))
+    );
+
+    return (
+        <div className="multiplayer-player">
+            <div className="lane-head">
+                <span className="lane-name">
+                    {position ? `${position}. ` : ''}
+                    {player.userName}
+                </span>
+
+                <span className="lane-stats">
+                    {percent}% · {Math.round(player.wpm)} WPM
+                    {player.isFinished && (
+                        <span className="lane-finished"> · Finished</span>
+                    )}
+                </span>
+            </div>
+
+            <div className="lane-track">
+                <div
+                    className={
+                        player.isFinished
+                            ? 'lane-fill is-finished'
+                            : 'lane-fill'
+                    }
+                    style={{ width: `${percent}%` }}
+                />
+            </div>
+        </div>
+    );
+}
+
 function TypingChallenge({
     language,
     difficulty = null,
@@ -204,24 +240,15 @@ function TypingChallenge({
                         </h3>
 
                         {displayedMultiplayerPlayers.map((player, index) => (
-                            <div
+                            <PlayerLane
                                 key={player.connectionId}
-                                className="multiplayer-player"
-                            >
-                                <span>
-                                    {multiplayerFinishedLobby
-                                        ? `${index + 1}. `
-                                        : ''}
-                                    {player.userName}
-                                </span>
-
-                                <span>
-                                    {Math.round(player.progressPercentage)}%
-                                    {' · '}
-                                    {Math.round(player.wpm)} WPM
-                                    {player.isFinished ? ' · Finished' : ''}
-                                </span>
-                            </div>
+                                player={player}
+                                position={
+                                    multiplayerFinishedLobby
+                                        ? index + 1
+                                        : null
+                                }
+                            />
                         ))}
                     </div>
                 )}
@@ -281,19 +308,10 @@ function TypingChallenge({
                     <h3>Players</h3>
 
                     {displayedMultiplayerPlayers.map(player => (
-                        <div
+                        <PlayerLane
                             key={player.connectionId}
-                            className="multiplayer-player"
-                        >
-                            <span>{player.userName}</span>
-
-                            <span>
-                                {Math.round(player.progressPercentage)}%
-                                {' · '}
-                                {Math.round(player.wpm)} WPM
-                                {player.isFinished ? ' · Finished' : ''}
-                            </span>
-                        </div>
+                            player={player}
+                        />
                     ))}
                 </div>
             )}
@@ -361,21 +379,29 @@ function TypingChallenge({
                 />
             </div>
 
-            <p>
-                Mistakes: {mistakes}
-            </p>
+            <div className="race-hud">
+                <div className="stat-card">
+                    <span className="stat-value">{wpm}</span>
+                    <span className="stat-label">WPM</span>
+                </div>
 
-            <p>
-                Accuracy: {accuracy}%
-            </p>
+                <div className="stat-card">
+                    <span className="stat-value">{accuracy}%</span>
+                    <span className="stat-label">Accuracy</span>
+                </div>
 
-            <p>
-                WPM: {wpm}
-            </p>
+                <div className="stat-card">
+                    <span className="stat-value">{mistakes}</span>
+                    <span className="stat-label">Mistakes</span>
+                </div>
 
-            <p>
-                Time: {elapsedTime.toFixed(1)} seconds
-            </p>
+                <div className="stat-card">
+                    <span className="stat-value">
+                        {elapsedTime.toFixed(1)}s
+                    </span>
+                    <span className="stat-label">Time</span>
+                </div>
+            </div>
 
             {multiplayerSnippet && (
                 <>

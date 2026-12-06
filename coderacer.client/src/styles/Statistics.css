@@ -2,31 +2,33 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 16px;
-    margin: 16px 0;
+    gap: 12px;
+    margin: 2px 0;
+}
+
+.stats-section > .secondary-btn {
+    min-width: 190px;
 }
 
 .stats-panel {
     box-sizing: border-box;
-    width: min(640px, 92vw);
+    width: min(680px, 92vw);
     padding: 24px;
-    background: #1f2937;
-    border: 1px solid rgba(245, 158, 11, 0.55);
-    border-radius: 8px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
     text-align: left;
 }
 
     .stats-panel h2 {
         margin: 0 0 16px;
-        color: #f59e0b;
-        font-size: 24px;
+        color: var(--text-h);
     }
 
     .stats-panel h3 {
-        margin: 20px 0 8px;
-        color: #d1d5db;
-        font-size: 16px;
+        margin: 22px 0 8px;
     }
 
 .stats-grid {
@@ -39,26 +41,27 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
-    padding: 12px;
-    background: #111827;
-    border: 1px solid #4b5563;
-    border-radius: 6px;
+    padding: 14px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
 }
 
 .stat-value {
-    color: #f8fafc;
+    color: var(--text-h);
+    font-family: var(--mono);
     font-size: 22px;
     font-weight: 600;
 }
 
 .stat-label {
-    color: #9ca3af;
-    font-size: 13px;
+    color: var(--text-dim);
+    font-size: 12px;
 }
 
 .stats-dates {
     margin: 12px 0 0;
-    color: #9ca3af;
+    color: var(--text-dim);
     font-size: 13px;
 }
 
@@ -69,21 +72,22 @@
 .stats-table {
     width: 100%;
     border-collapse: collapse;
-    color: #d1d5db;
+    color: var(--text);
     font-size: 14px;
 }
 
     .stats-table th,
     .stats-table td {
-        padding: 8px 10px;
-        border-bottom: 1px solid #374151;
+        padding: 9px 10px;
+        border-bottom: 1px solid var(--line);
         text-align: left;
         white-space: nowrap;
     }
 
     .stats-table th {
-        color: #9ca3af;
-        font-weight: 500;
+        color: var(--text-dim);
+        font-size: 12px;
+        font-weight: 600;
     }
 
 .save-status-wrapper {
@@ -96,10 +100,10 @@
 
 .save-status {
     margin: 0;
-    color: #9ca3af;
+    color: var(--text);
     font-size: 14px;
 }
 
 .save-status-error {
-    color: #f87171;
+    color: var(--red);
 }
