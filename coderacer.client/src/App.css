@@ -107,6 +107,12 @@ th, td {
         border-color: var(--text-dim);
     }
 
+/* Keyboard focus must stay visible despite the transparent base outline */
+.primary-btn:focus-visible,
+.secondary-btn:focus-visible {
+    outline-color: var(--accent);
+}
+
 .primary-btn:active:not(:disabled),
 .secondary-btn:active:not(:disabled) {
     transform: translateY(1px);
