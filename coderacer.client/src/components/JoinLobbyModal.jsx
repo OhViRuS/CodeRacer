@@ -88,6 +88,7 @@ function JoinLobbyModal({
                 <input
                     type="text"
                     placeholder="Enter your name"
+                    maxLength={50}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     onKeyDown={(e) => {
