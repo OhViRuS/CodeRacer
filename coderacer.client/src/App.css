@@ -107,6 +107,12 @@ th, td {
         border-color: var(--text-dim);
     }
 
+    .secondary-btn:disabled {
+        color: var(--text-dim);
+        cursor: not-allowed;
+        opacity: 0.6;
+    }
+
 /* Keyboard focus must stay visible despite the transparent base outline */
 .primary-btn:focus-visible,
 .secondary-btn:focus-visible {
@@ -178,12 +184,6 @@ th, td {
 
         }
 
-    .lobby-card h3 {
-        margin: 18px 0 4px;
-        font-size: 13px;
-        color: var(--text);
-    }
-
     .lobby-card pre {
         background: var(--bg);
         color: var(--text-h);
@@ -203,7 +203,7 @@ th, td {
     padding-top: 20px;
 }
 
-.snippet-title {
+.lobby-card .snippet-title {
     font-size: 18px;
     color: var(--text-h);
 }
@@ -224,8 +224,18 @@ th, td {
     min-height: 44px;
 }
 
+.filter-group h3 {
+    margin: 0;
+    font-size: 13px;
+    color: var(--text);
+}
+
 .filter-group {
     margin-top: 16px;
+}
+
+.filter-group .button-container {
+    justify-content: flex-start;
 }
 
 .wrap-buttons {
