@@ -40,6 +40,7 @@ builder.Services.AddScoped<IRaceResultService>(services => new RaceResultService
     services.GetRequiredService<RaceResultService>(),
     services.GetRequiredService<ICodeRacerMetrics>()));
 builder.Services.AddScoped<ILeaderboardService, LeaderboardService>();
+builder.Services.AddScoped<IRecommendationService, RecommendationService>();
 builder.Services.AddSingleton<ILeaderboardCache, LeaderboardCache>(); // shared by all requests
 builder.Services.AddSingleton<ICodeRacerMetrics, CodeRacerMetrics>(); // shared counters, like the lobbies they count
 // Shared active multiplayer lobbies. Decorated: the wrapper records lobby and race metrics.
