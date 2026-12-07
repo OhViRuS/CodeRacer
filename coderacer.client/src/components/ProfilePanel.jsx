@@ -139,7 +139,9 @@ function ProfilePanel({ token, onClose, onSessionExpired, onLogout }) {
                                     <strong>{profile.leaderboardRank.rank ? `#${profile.leaderboardRank.rank}` : 'Not ranked yet'}</strong>
                                 </div>
                                 <p>
-                                    {profile.leaderboardRank.sortBy} · {profile.leaderboardRank.language} · {profile.leaderboardRank.difficulty} · {profile.leaderboardRank.topic ?? 'All topics'}
+                                    {profile.leaderboardRank.rank
+                                        ? `${profile.leaderboardRank.sortBy} · ${profile.leaderboardRank.language} · ${profile.leaderboardRank.difficulty} · ${profile.leaderboardRank.topic ?? 'All topics'}`
+                                        : 'Complete a race to appear on the leaderboard.'}
                                 </p>
                             </div>
                         </section>
