@@ -1,23 +1,4 @@
-body {
-    font-weight: 400;
-}
-
-button {
-    font-weight: 600;
-}
-
-#root {
-    width: 100%;
-    max-width: none;
-    margin: 0;
-    padding: 2rem;
-    box-sizing: border-box;
-    text-align: center;
-    background: linear-gradient(135deg, #0f172a 0%, #111827 100%);
-    min-height: 100vh;
-    min-height: 100svh;
-}
-
+/* ---------- Layout ---------- */
 th, td {
     padding-left: 1rem;
     padding-right: 1rem;
@@ -61,172 +42,229 @@ th, td {
     background: #374151;
 }
 
+/* ---------- Brand / hero ---------- */
 .brand {
-    font-size: 72px;
     margin: 0;
-    color: #f8fafc;
+    font-family: var(--mono);
+    font-size: 56px;
+    font-weight: 700;
+    color: var(--text-h);
+}
+
+    /* Blinking-cursor feel, without the blinking */
+    .brand::after {
+        content: '_';
+        color: var(--accent);
+    }
+
+.tagline {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 16px;
+    color: var(--green);
+}
+
+    .tagline::before {
+        content: '// ';
+        color: var(--text-dim);
+    }
+
+.hero-description {
+    max-width: 560px;
+    margin: 0;
+    line-height: 1.6;
+    color: var(--text);
+}
+
+@media (max-width: 600px) {
+    .brand { font-size: 36px; }
+}
+
+/* ---------- Buttons ---------- */
+.primary-btn,
+.secondary-btn {
+    cursor: pointer;
+    font-family: inherit;
+    border-radius: var(--radius);
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    transition: background-color 0.15s ease, border-color 0.15s ease,
+                outline-color 0.15s ease, transform 0.1s ease;
 }
 
 .primary-btn {
-    background: #D97706;
-    color: white;
-    border: none;
-    padding: 14px 24px;
-    font-size: 17px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-family: inherit;
-    box-shadow: 0 2px 4px rgba(217, 119, 6, 0.2);
+    padding: 10px 20px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
+    background: var(--primary);
+    border: 1px solid var(--primary-border);
 }
 
-    .primary-btn:hover {
-        background: #B45309;
-        box-shadow: 0 4px 8px rgba(217, 119, 6, 0.3);
+    .primary-btn:hover:not(:disabled) {
+        background: var(--primary-hover);
     }
 
     .primary-btn:disabled {
-        background: #D1D5DB;
+        background: var(--surface-2);
+        border-color: var(--line);
+        color: var(--text-dim);
         cursor: not-allowed;
-        box-shadow: none;
     }
 
+    /* Selected filter chips (language / difficulty / topic) */
     .primary-btn.selected {
-        outline: 2px solid #f59e0b;
-        outline-offset: 2px;
+        background: var(--selected);
+        border-color: var(--accent);
     }
+
+        .primary-btn.selected:hover:not(:disabled) {
+            background: var(--selected-hover);
+        }
 
 .secondary-btn {
-    background: #D97706;
-    color: #FFEDD5;
-    border: none;
-    padding: 10px 16px;
-    font-size: 16px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-family: inherit;
-    box-shadow: 0 2px 4px rgba(217, 119, 6, 0.2);
+    padding: 9px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-h);
+    background: var(--surface-2);
+    border: 1px solid var(--line);
 }
 
-    .secondary-btn:hover {
-        background: #B45309;
-        box-shadow: 0 4px 8px rgba(217, 119, 6, 0.3);
+    .secondary-btn:hover:not(:disabled) {
+        background: var(--surface-3);
+        border-color: var(--text-dim);
     }
 
-/* Button motion: hover shadow, selection outline and size changes ease instead of snapping */
-.primary-btn,
-.secondary-btn {
-    outline: 2px solid transparent;
-    outline-offset: 2px;
-    transition: background-color 0.2s ease, box-shadow 0.2s ease, outline-color 0.2s ease, padding 0.2s ease, font-size 0.2s ease, transform 0.1s ease;
+    .secondary-btn:disabled {
+        color: var(--text-dim);
+        cursor: not-allowed;
+        opacity: 0.6;
+    }
+
+/* Keyboard focus must stay visible despite the transparent base outline */
+.primary-btn:focus-visible,
+.secondary-btn:focus-visible {
+    outline-color: var(--accent);
 }
 
-    /* Press feedback */
-    .primary-btn:active:not(:disabled),
-    .secondary-btn:active:not(:disabled) {
-        transform: translateY(1px) scale(0.98);
-    }
+.primary-btn:active:not(:disabled),
+.secondary-btn:active:not(:disabled) {
+    transform: translateY(1px);
+}
 
+/* ---------- Cards ---------- */
 .lobby-card {
-    width: 420px;
-    background: #1f2937;
-    border: 2px solid #D97706;
-    border-radius: 8px;
-    box-shadow: 0 6px 18px rgba(9, 30, 66, 0.08);
-    padding: 20px 22px;
+    width: min(640px, 92vw);
+    box-sizing: border-box;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 24px 26px;
     text-align: left;
 }
 
     .lobby-card h2 {
-        margin: 0 0 12px 0;
-        font-size: 32px;
-        font-weight: 700;
-        color: #e69026;
+        margin: 0 0 14px;
+        font-size: 22px;
+        color: var(--text-h);
     }
 
     .lobby-card p {
         margin: 6px 0;
-        color: #e5e7eb;
+        color: var(--text);
     }
 
+    .lobby-card strong {
+        color: var(--text-h);
+    }
+
+    /* Players in the lobby as "driver" chips */
     .lobby-card ul {
-        margin: 6px 0 0 18px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 8px 0 0;
         padding: 0;
+        list-style: none;
     }
 
     .lobby-card li {
-        margin: 8px 0;
-        color: #d1d5db;
-        font-weight: 500;
+        margin: 0;
+        padding: 4px 12px;
+        border-radius: 999px;
+        font-family: var(--mono);
+        background: var(--bg);
+        border: 1px solid var(--line);
+        color: var(--text-h);
+        font-weight: 600;
+        font-size: 14px;
     }
 
-    .lobby-card h3 {
-        font-size: 26px;
-        color: #e69026;
-    }
+        .lobby-card li::before {
+            content: '';
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            margin-right: 8px;
+            border-radius: 50%;
+            background: var(--green);
+
+        }
 
     .lobby-card pre {
-        background: #111827;
-        color: #c4c4c4;
-        padding: 12px;
-        border: 1px solid #374151;
-        border-radius: 8px;
+        background: var(--bg);
+        color: var(--text-h);
+        padding: 14px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
         overflow-x: auto;
-        margin-top: 20px;
+        margin-top: 16px;
+        font-family: var(--mono);
+        font-size: 14px;
+        line-height: 1.6;
     }
 
 .code-snippet-section {
-    border-top: 2px solid #d97706;
+    border-top: 1px solid var(--line);
     margin-top: 20px;
     padding-top: 20px;
 }
 
-.snippet-title {
-    font-size: 28px;
+.lobby-card .snippet-title {
+    font-size: 18px;
+    color: var(--text-h);
 }
 
-/* Lobby action buttons */
 .lobby-actions {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-top: 20px;
+    gap: 12px;
+    margin-top: 22px;
 }
 
-/* Separates the final race results from the typing challenge statistics */
-.race-results {
-    margin-top: 28px;
-    padding-top: 20px;
-    border-top: 2px solid #d97706;
-    text-align: left;
-}
-
-    /* Adds spacing below the Race Results heading */
-    .race-results h2 {
-        margin-bottom: 16px;
-    }
-
-    /* Adds spacing between Time, WPM, Accuracy, and Mistakes */
-    .race-results p {
-        margin: 8px 0;
-    }
-
-/* Moves the Back to Lobby button lower and aligns it to the left */
-.back-to-lobby {
-    margin-top: 28px;
-    text-align: left;
-}
-
-/* Button container - for consistent layout */
 .button-container {
     display: flex;
     justify-content: center;
-    gap: 16px;
+    gap: 14px;
     margin-top: 20px;
     min-height: 44px;
 }
 
+.filter-group h3 {
+    margin: 0;
+    font-size: 13px;
+    color: var(--text);
+}
+
 .filter-group {
     margin-top: 16px;
+}
+
+.filter-group .button-container {
+    justify-content: flex-start;
 }
 
 .wrap-buttons {
@@ -236,7 +274,7 @@ th, td {
 }
 
 .filter-error {
-    color: #f87171;
+    color: var(--red);
     font-size: 14px;
     margin: 4px 0;
 }
@@ -253,28 +291,49 @@ th, td {
     animation: fade-in 0.25s ease-out 0.3s forwards;
 }
 
-.tagline {
-    margin: 0;
-    font-size: 24px;
-    color: #f59e0b;
+/* ---------- Race results ---------- */
+.race-results {
+    width: 100%;
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    text-align: left;
 }
 
-.hero-description {
-    max-width: 560px;
-    margin: 0;
-    font-size: 17px;
-    line-height: 1.6;
-    color: #9ca3af;
+    .race-results h2 {
+        margin-bottom: 16px;
+        color: var(--text-h);
+    }
+
+.race-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 12px;
+    width: 100%;
 }
 
+.back-to-lobby {
+    margin-top: 28px;
+    text-align: left;
+}
+
+/* ---------- Typing challenge ---------- */
 .challenge-title {
     margin: 0;
-    font-size: 30px;
-    color: #f8fafc;
+    font-size: 22px;
+    color: var(--text-h);
+}
+
+.typing-challenge {
+    width: min(760px, 94vw);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
 }
 
 .code-area {
-    width: min(700px, 90vw);
+    width: 100%;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -283,24 +342,24 @@ th, td {
 .section-label {
     margin: 8px 0 0;
     font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 1px;
-    color: #9ca3af;
+    font-weight: 700;
+    color: var(--text-dim);
     text-align: left;
 }
 
 .code-display {
     margin: 0;
     padding: 20px 24px;
-    background: #0b1220;
-    border: 1px solid #374151;
-    border-radius: 8px;
-    color: #e5e7eb;
-    font-family: Consolas, "Courier New", monospace;
-    font-size: 20px;
-    line-height: 1.6;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    color: var(--text-h);
+    font-family: var(--mono);
+    font-size: 17px;
+    line-height: 1.65;
     text-align: left;
     white-space: pre-wrap;
+    overflow-x: auto;
 }
 
 .typing-input {
@@ -308,57 +367,57 @@ th, td {
     min-height: 120px;
     padding: 18px 20px;
     box-sizing: border-box;
-    background: #111827;
-    border: 1px solid #4b5563;
-    border-radius: 8px;
-    color: #f8fafc;
-    font-family: Consolas, "Courier New", monospace;
-    font-size: 18px;
-    line-height: 1.6;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    color: var(--text-h);
+    font-family: var(--mono);
+    font-size: 17px;
+    line-height: 1.65;
     resize: vertical;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
     .typing-input:focus {
         outline: none;
-        border-color: #f59e0b;
-        box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.15);
+        border-color: var(--accent);
+        box-shadow: var(--focus-ring);
     }
 
     .typing-input::placeholder {
-        color: #6b7280;
+        color: var(--text-dim);
     }
 
-.typing-input-error {
-    border-color: #ef4444;
-    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.18);
+.typing-input-error,
+.typing-input-error:focus {
+    border-color: var(--red);
+    box-shadow: 0 0 0 3px rgba(248, 81, 73, 0.25);
 }
 
+/* Your own progress bar */
 .progress-section {
-    margin: 18px 0 10px;
+    margin: 14px 0 6px;
 }
 
 .progress-labels {
     display: flex;
     justify-content: space-between;
-    margin-bottom: 6px;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 1px;
-    color: #6b7280;
+    margin-bottom: 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-dim);
 }
 
 .progress-track {
     position: relative;
     height: 8px;
-    background: #1f2937;
+    background: var(--surface-2);
     border-radius: 999px;
-    border: 1px solid #374151;
 }
 
 .progress-fill {
     height: 100%;
-    background: #d97706;
+    background: var(--accent);
     border-radius: 999px;
     transition: width 0.15s ease;
 }
@@ -367,145 +426,154 @@ th, td {
     position: absolute;
     top: 50%;
     transform: translate(-50%, -50%);
-    padding: 3px 6px;
-    background: #111827;
-    border: 1px solid #f59e0b;
-    border-radius: 5px;
-    color: #f59e0b;
-    font-family: Consolas, monospace;
-    font-size: 12px;
-    font-weight: bold;
+    padding: 1px 6px;
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
     transition: left 0.15s ease;
 }
 
 .progress-percentage {
-    margin-top: 8px;
+    margin-top: 10px;
     text-align: center;
-    color: #9ca3af;
+    color: var(--text);
+    font-family: var(--mono);
     font-size: 13px;
 }
 
 .typing-warning-container {
-    min-height: 38px;
-    margin: 4px 0 8px;
+    min-height: 40px;
+    margin: 2px 0 6px;
 }
 
 .typing-warning {
     margin: 8px 0 0;
-    width: min(700px, 90vw);
-    padding: 8px 10px;
-    background: rgba(239, 68, 68, 0.1);
-    border: 1px solid rgba(239, 68, 68, 0.4);
-    border-radius: 6px;
-    color: #f87171;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 12px;
+    background: rgba(248, 81, 73, 0.1);
+    border: 1px solid rgba(248, 81, 73, 0.4);
+    border-radius: var(--radius);
+    color: var(--red);
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 700;
     text-align: left;
     animation: fade-in 0.15s ease-out;
 }
 
+/* Live dashboard: mistakes / accuracy / WPM / time */
+.race-hud {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 10px;
+    width: 100%;
+}
+
 .results-screen {
     min-height: 70vh;
-    display: flex;
-    flex-direction: column;
     justify-content: center;
-    align-items: center;
     gap: 20px;
 }
 
+/* ---------- Multiplayer lanes ---------- */
 .multiplayer-progress {
     width: 100%;
-    margin: 20px 0;
-    padding: 16px;
+    margin: 12px 0;
+    padding: 16px 18px;
     box-sizing: border-box;
-    background: #1f2937;
-    border: 1px solid rgba(245, 158, 11, 0.35);
-    border-radius: 8px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
     text-align: left;
 }
 
     .multiplayer-progress h3 {
-        margin: 0 0 12px;
-        color: #f59e0b;
-        font-size: 20px;
+        margin: 0 0 8px;
+        color: var(--text-h);
+        font-size: 15px;
     }
 
 .multiplayer-player {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 16px;
+    flex-direction: column;
+    gap: 6px;
     padding: 10px 0;
-    border-bottom: 1px solid #374151;
-    color: #d1d5db;
+    border-bottom: 1px solid var(--line);
+    color: var(--text);
 }
 
     .multiplayer-player:last-child {
         border-bottom: none;
     }
 
-    .multiplayer-player span:first-child {
-        color: #f8fafc;
-        font-weight: 600;
-    }
+.lane-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+}
 
-    .multiplayer-player span:last-child {
-        color: #9ca3af;
-        text-align: right;
-    }
+.lane-name {
+    color: var(--text-h);
+    font-weight: 700;
+}
+
+.lane-stats {
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    text-align: right;
+}
+
+.lane-finished {
+    color: var(--green);
+    font-weight: 700;
+}
+
+.lane-track {
+    position: relative;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    overflow: hidden;
+}
+
+.lane-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--accent);
+    transition: width 0.2s ease;
+}
+
+.lane-fill.is-finished {
+    background: var(--green);
+}
 
 @media (max-width: 600px) {
-    .multiplayer-player {
-        align-items: flex-start;
+    .lane-head {
         flex-direction: column;
-        gap: 4px;
+        gap: 2px;
     }
 
-        .multiplayer-player span:last-child {
-            text-align: left;
-        }
-}
-
-/* ---------- Motion ---------- */
-@keyframes fade-in {
-    from {
-        opacity: 0;
-    }
-
-    to {
-        opacity: 1;
+    .lane-stats {
+        text-align: left;
     }
 }
 
-/* Entrance for whatever a button press brings on screen */
-.screen-enter,
-.lobby-card,
-.typing-challenge,
-.code-snippet-section {
-    animation: fade-in 0.25s ease-out;
-}
-
-/* Respect the OS "reduce motion" setting. Near-zero durations (not "none") keep animation events firing */
-@media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-        animation-duration: 0.01ms !important;
-        animation-delay: 0ms !important;
-        transition-duration: 0.01ms !important;
-        transition-delay: 0ms !important;
-    }
-}
-
+/* ---------- Auth ---------- */
 .auth-card {
-    width: min(380px, 90vw);
-    margin: 0 auto;
+    width: min(400px, 92vw);
+    margin: 0 auto 16px;
     padding: 24px;
     box-sizing: border-box;
-    background: #1f2937;
-    border: 1px solid rgba(245, 158, 11, 0.55);
-    border-radius: 8px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
     text-align: left;
 }
 
@@ -515,47 +583,49 @@ th, td {
     gap: 16px;
 }
 
-.auth-form h2 {
-    margin: 0 0 4px;
-    color: #f59e0b;
-    text-align: center;
-    font-size: 28px;
-}
+    .auth-form h2 {
+        margin: 0 0 4px;
+        color: var(--text-h);
+        text-align: center;
+        font-size: 20px;
+    }
 
 .auth-field {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    color: #d1d5db;
-    font-size: 16px;
-    font-weight: 600;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
 }
 
-.auth-field input {
-    width: 100%;
-    padding: 13px 14px;
-    box-sizing: border-box;
-    background: #111827;
-    border: 1px solid #4b5563;
-    border-radius: 6px;
-    color: #f8fafc;
-    font-family: inherit;
-    font-size: 17px;
-}
+    .auth-field input {
+        width: 100%;
+        padding: 12px 14px;
+        box-sizing: border-box;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        color: var(--text-h);
+        font-family: var(--sans);
+        font-size: 16px;
+        text-transform: none;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
 
-.auth-field input:focus {
-    outline: none;
-    border-color: #f59e0b;
-    box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.15);
-}
+        .auth-field input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: var(--focus-ring);
+        }
 
 .auth-error {
-    margin: 0;
+    margin: 8px 0;
     padding: 10px 12px;
-    background: rgba(239, 68, 68, 0.1);
-    border: 1px solid rgba(239, 68, 68, 0.4);
-    border-radius: 6px;
-    color: #f87171;
+    background: rgba(248, 81, 73, 0.1);
+    border: 1px solid rgba(248, 81, 73, 0.4);
+    border-radius: var(--radius);
+    color: var(--red);
     font-size: 14px;
 }
 
@@ -567,16 +637,16 @@ th, td {
 .auth-link-btn {
     background: none;
     border: none;
-    color: #f59e0b;
+    color: var(--accent);
     cursor: pointer;
     font-family: inherit;
     font-size: 14px;
 }
 
-.auth-link-btn:hover {
-    color: #fbbf24;
-    text-decoration: underline;
-}
+    .auth-link-btn:hover {
+        color: var(--text-h);
+        text-decoration: underline;
+    }
 
 .auth-user {
     display: flex;
@@ -585,20 +655,45 @@ th, td {
     gap: 20px;
 }
 
-.auth-user strong {
-    display: block;
-    margin-top: 3px;
-    color: #f8fafc;
-    font-size: 18px;
-}
+    .auth-user strong {
+        display: block;
+        margin-top: 3px;
+        color: var(--text-h);
+        font-size: 17px;
+    }
 
 .auth-label,
 .auth-status {
-    color: #9ca3af;
-    font-size: 13px;
+    color: var(--text-dim);
+    font-size: 12px;
 }
 
 .auth-status {
     margin: 0;
     text-align: center;
+}
+
+/* ---------- Motion ---------- */
+@keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.screen-enter,
+.lobby-card,
+.typing-challenge,
+.code-snippet-section {
+    animation: fade-in 0.25s ease-out;
+}
+
+/* Respect the OS "reduce motion" setting */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-delay: 0ms !important;
+        transition-duration: 0.01ms !important;
+        transition-delay: 0ms !important;
+    }
 }

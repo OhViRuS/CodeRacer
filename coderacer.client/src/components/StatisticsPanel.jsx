@@ -9,17 +9,9 @@ import {
     parseTimeSpan
 } from '../utils/timeFormat';
 import '../styles/Statistics.css';
+import StatCard from './StatCard';
 
 const RECENT_RACE_COUNT = 10;
-
-function StatCard({ label, value }) {
-    return (
-        <div className="stat-card">
-            <span className="stat-value">{value}</span>
-            <span className="stat-label">{label}</span>
-        </div>
-    );
-}
 
 function StatisticsPanel({ user, token, onSessionExpired }) {
     const [data, setData] = useState(null);
