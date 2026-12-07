@@ -187,7 +187,13 @@ function TypingChallenge({
     const currentPlayer = displayedMultiplayerPlayers.find(
         player => player.connectionId === raceConnection?.connectionId
     );
-    const displayedWpm = multiplayerSnippet && currentPlayer?.wpm != null
+    const useServerWpm =
+        Boolean(multiplayerSnippet) &&
+        Boolean(currentPlayer?.isFinished) &&
+        !saveFallbackReady &&
+        currentPlayer?.wpm != null;
+
+    const displayedWpm = useServerWpm
         ? Math.round(currentPlayer.wpm)
         : wpm;
 
