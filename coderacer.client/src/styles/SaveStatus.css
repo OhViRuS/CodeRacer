@@ -1,0 +1,17 @@
+.save-status-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0;
+}
+
+.save-status {
+    margin: 0;
+    color: #9ca3af;
+    font-size: 14px;
+}
+
+.save-status-error {
+    color: #f87171;
+}

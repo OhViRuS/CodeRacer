@@ -32,7 +32,7 @@ public class UserStatisticsServiceTests
         // Arrange
         var userId = Guid.NewGuid();
         _userRepository.GetByIdAsync(userId, Cancellation).Returns(new User { Id = userId, UserName = "testuser" });
-        var figures = new RaceStatistics(3, 123.33, 96.33, 150, TimeSpan.FromSeconds(20), 3, Now.AddDays(-2), Now);
+        var figures = new RaceStatistics(3, 123.33, 96.33, 150, 99, TimeSpan.FromSeconds(20), 3, Now.AddDays(-2), Now);
         _raceResultRepository.GetStatisticsByUserIdAsync(userId, Cancellation).Returns(figures);
 
         // Act
@@ -100,5 +100,97 @@ public class UserStatisticsServiceTests
             () => _statisticsService.GetUserStatisticsAsync(Guid.NewGuid(), cts.Token));
         Assert.Empty(_userRepository.ReceivedCalls());
         Assert.Empty(_raceResultRepository.ReceivedCalls());
+    }
+
+    [Fact]
+    public async Task GetUserProfileAsync_WithResults_ReturnsSkillTrendAndLanguageBreakdown()
+    {
+        var userId = Guid.NewGuid();
+        var user = new User
+        {
+            Id = userId,
+            UserName = "testuser",
+            Email = "test@example.com"
+        };
+        var figures = new RaceStatistics(5, 65, 96, 80, 99, TimeSpan.FromSeconds(15), 2, Now.AddDays(-4), Now);
+        var results = new List<RaceResult>
+        {
+            new(TimeSpan.FromSeconds(15), 80, 97)
+            {
+                UserId = userId,
+                CodeSnippet = new CodeSnippet { Language = ProgrammingLanguage.Python }
+            },
+            new(TimeSpan.FromSeconds(20), 50, 95)
+            {
+                UserId = userId,
+                CodeSnippet = new CodeSnippet { Language = ProgrammingLanguage.Python }
+            }
+        };
+        _userRepository.GetByIdAsync(userId, Cancellation).Returns(user);
+        _raceResultRepository.GetStatisticsByUserIdAsync(userId, Cancellation).Returns(figures);
+        _raceResultRepository.GetProfileResultsByUserIdAsync(userId, Cancellation).Returns(results);
+        _raceResultRepository.GetLeaderboardRankAsync(
+            Arg.Any<LeaderboardQuery>(), userId, Cancellation).Returns(4);
+
+        var profile = await _statisticsService.GetUserProfileAsync(userId, Cancellation);
+
+        Assert.NotNull(profile);
+        Assert.Equal("Advanced", profile.SkillLevel);
+        Assert.Equal(4, profile.LeaderboardRank.Rank);
+        Assert.Equal("Python", profile.LeaderboardRank.Language);
+        Assert.Equal("Easy", profile.LeaderboardRank.Difficulty);
+        Assert.Equal(2, profile.Trend.Count);
+        Assert.Single(profile.LanguageStats);
+        Assert.Equal("Python", profile.LanguageStats[0].Language);
+        Assert.Equal(2, profile.LanguageStats[0].Races);
+        Assert.Equal("Getting started", profile.LanguageStats[0].SkillLevel);
+        Assert.Equal(2, profile.RecentResults.Count);
+    }
+
+    [Fact]
+    public async Task GetUserProfileAsync_TrendUsesLatestFifteenResults()
+    {
+        var userId = Guid.NewGuid();
+        _userRepository.GetByIdAsync(userId, Cancellation)
+            .Returns(new User { Id = userId, UserName = "testuser", Email = "test@example.com" });
+        _raceResultRepository.GetStatisticsByUserIdAsync(userId, Cancellation)
+            .Returns(new RaceStatistics(16, 50, 90, 70, 95, TimeSpan.FromSeconds(15), 0, Now.AddDays(-15), Now));
+
+        var results = Enumerable.Range(0, 16)
+            .Select(index => new RaceResult(TimeSpan.FromSeconds(15), 50 + index, 90)
+            {
+                UserId = userId,
+                CreatedAt = Now.AddDays(-index),
+                CodeSnippet = new CodeSnippet { Language = ProgrammingLanguage.Python }
+            })
+            .ToList();
+        _raceResultRepository.GetProfileResultsByUserIdAsync(userId, Cancellation).Returns(results);
+        _raceResultRepository.GetLeaderboardRankAsync(
+            Arg.Any<LeaderboardQuery>(), userId, Cancellation).Returns((int?)null);
+
+        var profile = await _statisticsService.GetUserProfileAsync(userId, Cancellation);
+
+        Assert.NotNull(profile);
+        Assert.Equal(15, profile.Trend.Count);
+        Assert.Equal(Now.AddDays(-14), profile.Trend[0].Date);
+        Assert.Equal(Now, profile.Trend[^1].Date);
+    }
+
+    [Fact]
+    public async Task GetUserProfileAsync_UserWithoutResults_IsUnrated()
+    {
+        var userId = Guid.NewGuid();
+        _userRepository.GetByIdAsync(userId, Cancellation)
+            .Returns(new User { Id = userId, UserName = "testuser", Email = "test@example.com" });
+        _raceResultRepository.GetStatisticsByUserIdAsync(userId, Cancellation).Returns((RaceStatistics?)null);
+        _raceResultRepository.GetProfileResultsByUserIdAsync(userId, Cancellation).Returns([]);
+
+        var profile = await _statisticsService.GetUserProfileAsync(userId, Cancellation);
+
+        Assert.NotNull(profile);
+        Assert.Equal("Unrated", profile.SkillLevel);
+        Assert.Empty(profile.Trend);
+        Assert.Empty(profile.LanguageStats);
+        Assert.Empty(profile.RecentResults);
     }
 }

@@ -55,7 +55,7 @@ function useTypingChallenge(snippet) {
         );
 
     const wpm = elapsedTime > 0
-        ? Math.round((totalKeystrokes / 5) / (elapsedTime / 60))
+        ? Math.round((correctCharacters / 5) / (elapsedTime / 60))
         : 0;
 
     function handleTyping(event) {
