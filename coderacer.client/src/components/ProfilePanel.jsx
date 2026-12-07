@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fetchMyProfile } from '../api/profileApi';
 import { formatDateTime, formatDuration, parseTimeSpan } from '../utils/timeFormat';
 import '../styles/Profile.css';
@@ -52,7 +52,23 @@ function ProfilePanel({ token, onClose, onSessionExpired, onLogout }) {
     const [profile, setProfile] = useState(null);
     const [error, setError] = useState(null);
 
+    const onSessionExpiredRef = useRef(onSessionExpired);
+    const onCloseRef = useRef(onClose);
+
     useEffect(() => {
+        onSessionExpiredRef.current = onSessionExpired;
+    }, [onSessionExpired]);
+
+    useEffect(() => {
+        onCloseRef.current = onClose;
+    }, [onClose]);
+
+    useEffect(() => {
+        if (!token) {
+            onCloseRef.current?.();
+            return;
+        }
+
         let cancelled = false;
 
         fetchMyProfile(token)
@@ -66,7 +82,8 @@ function ProfilePanel({ token, onClose, onSessionExpired, onLogout }) {
                     return;
                 }
                 if (fetchError.status === 401) {
-                    onSessionExpired?.();
+                    onSessionExpiredRef.current?.();
+                    onCloseRef.current?.();
                     return;
                 }
                 setError(fetchError.message);
@@ -75,7 +92,11 @@ function ProfilePanel({ token, onClose, onSessionExpired, onLogout }) {
         return () => {
             cancelled = true;
         };
-    }, [token, onSessionExpired]);
+    }, [token]);
+
+    if (!token) {
+        return null;
+    }
 
     return (
         <div className="profile-overlay" role="presentation" onMouseDown={event => {

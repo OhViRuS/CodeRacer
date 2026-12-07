@@ -121,23 +121,6 @@ function TypingChallenge({
         };
     }, []);
 
-    const saveResult = useSaveRaceResult({
-        isCompleted,
-        snippetId: snippet?.id ?? null,
-        elapsedTime,
-        wpm,
-        accuracy,
-        mistakes,
-        token,
-        onSessionExpired
-    });
-
-    function handleNextSnippet() {
-        resetChallenge();
-        saveResult.reset();
-        onNextSnippet();
-    }
-
     const displayedMultiplayerPlayers =
         (multiplayerFinishedLobby?.players ?? multiplayerPlayers)
             .map(player => {
@@ -169,6 +152,27 @@ function TypingChallenge({
     const displayedWpm = multiplayerSnippet
         ? currentPlayer?.wpm ?? wpm
         : wpm;
+    const isReadyToSave = isCompleted && (
+        !multiplayerSnippet ||
+        Boolean(currentPlayer?.isFinished)
+    );
+
+    const saveResult = useSaveRaceResult({
+        isCompleted: isReadyToSave,
+        snippetId: snippet?.id ?? null,
+        elapsedTime,
+        wpm: displayedWpm,
+        accuracy,
+        mistakes,
+        token,
+        onSessionExpired
+    });
+
+    function handleNextSnippet() {
+        resetChallenge();
+        saveResult.reset();
+        onNextSnippet();
+    }
 
     if (error) {
         return (

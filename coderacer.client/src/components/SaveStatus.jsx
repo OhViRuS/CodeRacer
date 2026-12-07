@@ -1,3 +1,5 @@
+import '../styles/SaveStatus.css';
+
 const MESSAGES = {
     saving: 'Saving result...',
     saved: 'Result saved to your account.',
