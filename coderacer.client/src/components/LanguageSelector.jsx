@@ -14,12 +14,12 @@ function LanguageSelector({ selectedLanguage, onLanguageSelected }) {
     }, []);
 
     return (
-        <>
-            <h3>Select a programming language</h3>
+        <div className="filter-group">
+            <h3>Language</h3>
 
-            {error && <p>{error}</p>}
+            {error && <p className="filter-error">{error}</p>}
 
-            <div className="button-container">
+            <div className="button-container wrap-buttons">
                 {languages.map(name => (
                     <button
                         key={name}
@@ -35,7 +35,7 @@ function LanguageSelector({ selectedLanguage, onLanguageSelected }) {
                     </button>
                 ))}
             </div>
-        </>
+        </div>
     );
 }
 
