@@ -102,21 +102,35 @@ public class RaceResultRepository(
     }
 
     public async Task<int?> GetLeaderboardRankAsync(
-        LeaderboardQuery query,
-        Guid userId,
-        CancellationToken cancellationToken)
+         LeaderboardQuery query,
+         Guid userId,
+         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var orderedUserIds = await BuildOrderedLeaderboardQuery(query)
-            .Select(result => result.UserId)
-            .ToListAsync(cancellationToken);
+        var candidates = BuildLeaderboardCandidatesQuery(query);
+        var userEntry = await candidates
+            .Where(result => result.UserId == userId)
+            .FirstOrDefaultAsync(cancellationToken);
 
-        var index = orderedUserIds.IndexOf(userId);
-        return index < 0 ? null : index + 1;
+        if (userEntry == null)
+        {
+            return null;
+        }
+
+        var rankedAheadCount = await CountRankedAheadAsync(
+            candidates,
+            query.SortBy,
+            userEntry,
+            cancellationToken);
+
+        return rankedAheadCount + 1;
     }
 
-    private IOrderedQueryable<LeaderboardCandidate> BuildOrderedLeaderboardQuery(LeaderboardQuery query)
+    private IOrderedQueryable<LeaderboardCandidate> BuildOrderedLeaderboardQuery(LeaderboardQuery query) =>
+        GetStrategy(query.SortBy).Order(BuildLeaderboardCandidatesQuery(query));
+
+    private IQueryable<LeaderboardCandidate> BuildLeaderboardCandidatesQuery(LeaderboardQuery query)
     {
         var normalizedTopic = query.Topic?.Trim().ToLowerInvariant();
         var filteredResults = DbSet
@@ -132,23 +146,57 @@ public class RaceResultRepository(
         var strategy = GetStrategy(query.SortBy);
         var bestResults = strategy.SelectBest(filteredResults);
 
-        var orderedResults =
-            from race in bestResults
-            join user in Context.Users.AsNoTracking() on race.UserId equals user.Id
-            select new LeaderboardCandidate
-            {
-                UserId = race.UserId,
-                UserName = user.UserName,
-                RaceResultId = race.Id,
-                TypingSpeed = race.TypingSpeed,
-                Accuracy = race.Accuracy,
-                CompletionTime = race.CompletionTime,
-                Mistakes = race.Mistakes,
-                CreatedAt = race.CreatedAt
-            };
-
-        return strategy.Order(orderedResults);
+        return from race in bestResults
+               join user in Context.Users.AsNoTracking() on race.UserId equals user.Id
+               select new LeaderboardCandidate
+               {
+                   UserId = race.UserId,
+                   UserName = user.UserName,
+                   RaceResultId = race.Id,
+                   TypingSpeed = race.TypingSpeed,
+                   Accuracy = race.Accuracy,
+                   CompletionTime = race.CompletionTime,
+                   Mistakes = race.Mistakes,
+                   CreatedAt = race.CreatedAt
+               };
     }
+
+    private static Task<int> CountRankedAheadAsync(
+        IQueryable<LeaderboardCandidate> candidates,
+        LeaderboardSortBy sortBy,
+        LeaderboardCandidate userEntry,
+        CancellationToken cancellationToken) =>
+        sortBy switch
+        {
+            LeaderboardSortBy.TypingSpeed => candidates.CountAsync(
+                other => other.UserId != userEntry.UserId
+                    && (other.TypingSpeed > userEntry.TypingSpeed
+                        || (other.TypingSpeed == userEntry.TypingSpeed && other.CompletionTime < userEntry.CompletionTime)
+                        || (other.TypingSpeed == userEntry.TypingSpeed && other.CompletionTime == userEntry.CompletionTime && other.Accuracy > userEntry.Accuracy)
+                        || (other.TypingSpeed == userEntry.TypingSpeed && other.CompletionTime == userEntry.CompletionTime && other.Accuracy == userEntry.Accuracy && other.CreatedAt < userEntry.CreatedAt)
+                        || (other.TypingSpeed == userEntry.TypingSpeed && other.CompletionTime == userEntry.CompletionTime && other.Accuracy == userEntry.Accuracy && other.CreatedAt == userEntry.CreatedAt && string.Compare(other.UserName, userEntry.UserName) < 0)),
+                cancellationToken),
+
+            LeaderboardSortBy.Accuracy => candidates.CountAsync(
+                other => other.UserId != userEntry.UserId
+                    && (other.Accuracy > userEntry.Accuracy
+                        || (other.Accuracy == userEntry.Accuracy && other.TypingSpeed > userEntry.TypingSpeed)
+                        || (other.Accuracy == userEntry.Accuracy && other.TypingSpeed == userEntry.TypingSpeed && other.CompletionTime < userEntry.CompletionTime)
+                        || (other.Accuracy == userEntry.Accuracy && other.TypingSpeed == userEntry.TypingSpeed && other.CompletionTime == userEntry.CompletionTime && other.CreatedAt < userEntry.CreatedAt)
+                        || (other.Accuracy == userEntry.Accuracy && other.TypingSpeed == userEntry.TypingSpeed && other.CompletionTime == userEntry.CompletionTime && other.CreatedAt == userEntry.CreatedAt && string.Compare(other.UserName, userEntry.UserName) < 0)),
+                cancellationToken),
+
+            LeaderboardSortBy.CompletionTime => candidates.CountAsync(
+                other => other.UserId != userEntry.UserId
+                    && (other.CompletionTime < userEntry.CompletionTime
+                        || (other.CompletionTime == userEntry.CompletionTime && other.TypingSpeed > userEntry.TypingSpeed)
+                        || (other.CompletionTime == userEntry.CompletionTime && other.TypingSpeed == userEntry.TypingSpeed && other.Accuracy > userEntry.Accuracy)
+                        || (other.CompletionTime == userEntry.CompletionTime && other.TypingSpeed == userEntry.TypingSpeed && other.Accuracy == userEntry.Accuracy && other.CreatedAt < userEntry.CreatedAt)
+                        || (other.CompletionTime == userEntry.CompletionTime && other.TypingSpeed == userEntry.TypingSpeed && other.Accuracy == userEntry.Accuracy && other.CreatedAt == userEntry.CreatedAt && string.Compare(other.UserName, userEntry.UserName) < 0)),
+                cancellationToken),
+
+            _ => throw new ArgumentOutOfRangeException(nameof(sortBy), sortBy, "Unsupported leaderboard sort order.")
+        };
 
     private ILeaderboardSortStrategy GetStrategy(LeaderboardSortBy sortBy) =>
         _leaderboardSortStrategies.TryGetValue(sortBy, out var strategy)

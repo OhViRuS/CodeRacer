@@ -25,35 +25,7 @@ public class UserStatisticsService(
             return null;
         }
 
-        var statistics = await _raceResultRepository.GetStatisticsByUserIdAsync(userId, cancellationToken);
-        if (statistics == null)
-        {
-            return new UserStatisticsDto(
-                userId,
-                TotalRaces: 0,
-                AverageTypingSpeed: 0.0,
-                AverageAccuracy: 0.0,
-                BestTypingSpeed: 0.0,
-                BestAccuracy: 0.0,
-                BestCompletionTime: null,
-                TotalMistakes: 0,
-                FirstRaceDate: null,
-                LastRaceDate: null
-            );
-        }
-
-        return new UserStatisticsDto(
-            userId,
-            statistics.TotalRaces,
-            statistics.AverageTypingSpeed,
-            statistics.AverageAccuracy,
-            statistics.BestTypingSpeed,
-            statistics.BestAccuracy,
-            statistics.BestCompletionTime,
-            statistics.TotalMistakes,
-            statistics.FirstRaceDate,
-            statistics.LastRaceDate
-        );
+        return await LoadUserStatisticsAsync(userId, cancellationToken);
     }
 
     public async Task<UserProfileDto?> GetUserProfileAsync(Guid userId, CancellationToken cancellationToken)
@@ -66,8 +38,7 @@ public class UserStatisticsService(
             return null;
         }
 
-        var statistics = await GetUserStatisticsAsync(userId, cancellationToken)
-            ?? throw new InvalidOperationException("User statistics could not be loaded.");
+        var statistics = await LoadUserStatisticsAsync(userId, cancellationToken);
         var results = await _raceResultRepository.GetProfileResultsByUserIdAsync(userId, cancellationToken);
         var bestLeaderboardRank = await GetBestLeaderboardRankAsync(
             userId,
@@ -186,6 +157,11 @@ public class UserStatisticsService(
                         language.ToString(),
                         difficulty.ToString(),
                         null);
+
+                    if (rank.Value == 1)
+                    {
+                        return bestPlacement;
+                    }
                 }
             }
         }
@@ -202,6 +178,39 @@ public class UserStatisticsService(
             first.Language.ToString(),
             first.Difficulty.ToString(),
             null);
+    }
+
+    private async Task<UserStatisticsDto> LoadUserStatisticsAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var statistics = await _raceResultRepository.GetStatisticsByUserIdAsync(userId, cancellationToken);
+        if (statistics == null)
+        {
+            return new UserStatisticsDto(
+                userId,
+                TotalRaces: 0,
+                AverageTypingSpeed: 0.0,
+                AverageAccuracy: 0.0,
+                BestTypingSpeed: 0.0,
+                BestAccuracy: 0.0,
+                BestCompletionTime: null,
+                TotalMistakes: 0,
+                FirstRaceDate: null,
+                LastRaceDate: null
+            );
+        }
+
+        return new UserStatisticsDto(
+            userId,
+            statistics.TotalRaces,
+            statistics.AverageTypingSpeed,
+            statistics.AverageAccuracy,
+            statistics.BestTypingSpeed,
+            statistics.BestAccuracy,
+            statistics.BestCompletionTime,
+            statistics.TotalMistakes,
+            statistics.FirstRaceDate,
+            statistics.LastRaceDate
+        );
     }
 
 }
