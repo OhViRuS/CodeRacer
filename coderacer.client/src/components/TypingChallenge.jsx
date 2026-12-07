@@ -63,6 +63,7 @@ function TypingChallenge({
 }) {
     const [fetchedSnippet, setFetchedSnippet] = useState(null);
     const [error, setError] = useState(null);
+    const [saveFallbackReady, setSaveFallbackReady] = useState(false);
     const progressTimeoutRef = useRef(null);
     const pendingProgressRef = useRef('');
 
@@ -186,12 +187,26 @@ function TypingChallenge({
     const currentPlayer = displayedMultiplayerPlayers.find(
         player => player.connectionId === raceConnection?.connectionId
     );
-    const displayedWpm = multiplayerSnippet
-        ? currentPlayer?.wpm ?? wpm
+    const displayedWpm = multiplayerSnippet && currentPlayer?.wpm != null
+        ? Math.round(currentPlayer.wpm)
         : wpm;
+
+    useEffect(() => {
+        if (!isCompleted || !multiplayerSnippet || currentPlayer?.isFinished) {
+            return;
+        }
+
+        const timeout = setTimeout(() => {
+            setSaveFallbackReady(true);
+        }, 2000);
+
+        return () => clearTimeout(timeout);
+    }, [isCompleted, multiplayerSnippet, currentPlayer?.isFinished]);
+
     const isReadyToSave = isCompleted && (
         !multiplayerSnippet ||
-        Boolean(currentPlayer?.isFinished)
+        Boolean(currentPlayer?.isFinished) ||
+        saveFallbackReady
     );
 
     const saveResult = useSaveRaceResult({
@@ -207,6 +222,7 @@ function TypingChallenge({
 
     function handleNextSnippet() {
         resetChallenge();
+        setSaveFallbackReady(false);
         saveResult.reset();
         onNextSnippet();
     }
