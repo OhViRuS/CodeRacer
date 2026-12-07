@@ -14,6 +14,7 @@ function App() {
     const [importedSnippets, setImportedSnippets] = useState([]);
     const [currentSnippetIndex, setCurrentSnippetIndex] = useState(0);
     const [isProfileOpen, setIsProfileOpen] = useState(false);
+    const [wasGameStarted, setWasGameStarted] = useState(false);
 
     const {
         user,
@@ -40,6 +41,13 @@ function App() {
         raceVersion,
         clearGameStarted
     } = useRaceEvents(raceConnection);
+
+    if (Boolean(gameStarted) !== wasGameStarted) {
+        setWasGameStarted(Boolean(gameStarted));
+        if (gameStarted && isProfileOpen) {
+            setIsProfileOpen(false);
+        }
+    }
 
     function handleStartImportedChallenge(language, snippets) {
         setImportedSnippets(snippets);
