@@ -10,6 +10,13 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels that pull request's checks that are still running.
+# Runs on main each get their own group (the run id), so every merge to main is checked
+# and none is cancelled or skipped by the next one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   # Backend tests: every test in CodeRacer.Server.Tests against a real
   # Postgres container, plus the 50% line coverage minimum.

@@ -1,22 +1,17 @@
-import { fileURLToPath, URL } from 'node:url';
+import { defineConfig, mergeConfig } from 'vitest/config';
+import viteConfig from './vite.config.js';
 
-import { defineConfig } from 'vitest/config';
-import plugin from '@vitejs/plugin-react';
-
-// Kept separate from vite.config.js, which creates HTTPS dev certificates
-// whenever Vite runs in 'serve' mode. Vitest runs in that mode too, so with
-// the shared config every test run would create or read those certificates.
-// Tests do not need a dev server, so they use this config instead.
-export default defineConfig({
-    plugins: [plugin()],
-    resolve: {
-        alias: {
-            '@': fileURLToPath(new URL('./src', import.meta.url))
+// Reuses the plugins and the '@' alias from vite.config.js, so the two cannot drift.
+// vite.config.js creates HTTPS dev certificates only in 'serve' mode, which Vitest
+// also uses. Tests do not need a dev server, so it is loaded as a build here and
+// no certificates are created or read.
+export default mergeConfig(
+    viteConfig({ command: 'build', mode: 'test' }),
+    defineConfig({
+        test: {
+            environment: 'jsdom',
+            setupFiles: ['./src/test/setup.js'],
+            include: ['src/**/*.test.{js,jsx}']
         }
-    },
-    test: {
-        environment: 'jsdom',
-        setupFiles: ['./src/test/setup.js'],
-        include: ['src/**/*.test.{js,jsx}']
-    }
-});
+    })
+);
