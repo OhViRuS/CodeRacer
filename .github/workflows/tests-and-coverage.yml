@@ -1,15 +1,28 @@
 name: Tests and coverage
 
+# Pull requests are checked on every push; main is checked again after each merge.
+# Limiting push to main stops a pull request's checks from running twice.
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
   contents: read
 
+# A new push to a pull request cancels that pull request's checks that are still running.
+# Runs on main each get their own group (the run id), so every merge to main is checked
+# and none is cancelled or skipped by the next one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
+  # Backend tests: every test in CodeRacer.Server.Tests against a real
+  # Postgres container, plus the 50% line coverage minimum.
   test-and-coverage:
     runs-on: ubuntu-latest
+    timeout-minutes: 15          # instead of the default 6 hours, if anything hangs
 
     steps:
       - name: Check out repository
@@ -31,3 +44,65 @@ jobs:
           name: coverage-report
           path: coverage-report/
           if-no-files-found: warn
+
+  # Frontend: lint, every Vitest test, and a production build.
+  frontend-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15          # instead of the default 6 hours, if anything hangs
+
+    defaults:
+      run:
+        working-directory: coderacer.client
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 'lts/*'
+          cache: npm
+          cache-dependency-path: coderacer.client/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint -- --max-warnings 0
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+  # Formatting: C# must match `dotnet format`, and a pull request
+  # must not add trailing whitespace to any file (CSS, JS, C#, ...).
+  formatting:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15          # instead of the default 6 hours, if anything hangs
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Check C# formatting (server)
+        run: dotnet format CodeRacer.Server/CodeRacer.Server.csproj --verify-no-changes
+
+      - name: Check C# formatting (tests)
+        run: dotnet format CodeRacer.Server.Tests/CodeRacer.Server.Tests.csproj --verify-no-changes
+
+      - name: Check for trailing whitespace in this pull request
+        if: github.event_name == 'pull_request'
+        # Passed through env instead of being pasted into the script, so it can never run as shell code.
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: git diff --check "origin/${BASE_REF}...HEAD"
