@@ -6,11 +6,15 @@ import { useAuth } from './hooks/useAuth';
 import { useRaceHub } from './hooks/useRaceHub';
 import useRaceEvents from './hooks/useRaceEvents';
 import useLobby from './hooks/useLobby';
+import ProfilePanel from './components/ProfilePanel';
+import LeaderboardSection from './components/LeaderboardSection';
 
 function App() {
     const [gameLanguage, setGameLanguage] = useState(null);
     const [importedSnippets, setImportedSnippets] = useState([]);
     const [currentSnippetIndex, setCurrentSnippetIndex] = useState(0);
+    const [isProfileOpen, setIsProfileOpen] = useState(false);
+    const [wasGameStarted, setWasGameStarted] = useState(false);
 
     const {
         user,
@@ -37,6 +41,13 @@ function App() {
         raceVersion,
         clearGameStarted
     } = useRaceEvents(raceConnection);
+
+    if (Boolean(gameStarted) !== wasGameStarted) {
+        setWasGameStarted(Boolean(gameStarted));
+        if (gameStarted && isProfileOpen) {
+            setIsProfileOpen(false);
+        }
+    }
 
     function handleStartImportedChallenge(language, snippets) {
         setImportedSnippets(snippets);
@@ -110,6 +121,18 @@ function App() {
 
     return (
         <div className="center-container">
+            <div className="top-right-actions">
+                <LeaderboardSection />
+                {user && (
+                    <button
+                        className="profile-menu-button"
+                        type="button"
+                        onClick={() => setIsProfileOpen(true)}
+                    >
+                        {user.userName}'s profile
+                    </button>
+                )}
+            </div>
             <h1 className="brand">CodeRacer</h1>
 
             <p className="tagline">
@@ -136,6 +159,17 @@ function App() {
                 connectionError={connectionError}
                 lobbyState={lobbyState}
             />
+            {isProfileOpen && (
+                <ProfilePanel
+                    token={token}
+                    onClose={() => setIsProfileOpen(false)}
+                    onSessionExpired={logout}
+                    onLogout={() => {
+                        setIsProfileOpen(false);
+                        logout();
+                    }}
+                />
+            )}
         </div>
     );
 }

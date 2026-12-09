@@ -6,14 +6,10 @@ import CloseLobbyModal from './CloseLobbyModal';
 import SourceFileImport from './SourceFileImport';
 import useLanguage from '../hooks/useLanguage';
 import AuthPanel from './AuthPanel';
-import StatisticsSection from './StatisticsSection';
-import LeaderboardSection from './LeaderboardSection';
 
 function Lobby({
     onStartImportedChallenge,
     user,
-    token,
-    onSessionExpired,
     isSessionLoading,
     isAuthenticating,
     onLogin,
@@ -129,10 +125,6 @@ function Lobby({
                     )}
                 </div>
 
-                {user && <StatisticsSection user={user} token={token} onSessionExpired={onSessionExpired} />}
-
-                <LeaderboardSection />
-
                 <SourceFileImport onStartChallenge={onStartImportedChallenge} />
             </>
         );
@@ -147,10 +139,6 @@ function Lobby({
                 onRegister={onRegister}
                 onLogout={onLogout}
             />
-
-            {user && <StatisticsSection user={user} token={token} onSessionExpired={onSessionExpired} />}
-
-            <LeaderboardSection />
 
             {connectionError && (
                 <p className="auth-error">

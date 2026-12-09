@@ -119,4 +119,19 @@ public class UsersController(
 
         return Ok(statistics);
     }
+
+    /// <summary>Gets the signed-in user's profile dashboard data.</summary>
+    [HttpGet("me/profile")]
+    [Authorize]
+    public async Task<ActionResult<UserProfileDto>> GetOwnProfileDashboard(
+        CancellationToken cancellationToken)
+    {
+        if (!User.TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var profile = await _userStatisticsService.GetUserProfileAsync(userId, cancellationToken);
+        return profile == null ? NotFound() : Ok(profile);
+    }
 }

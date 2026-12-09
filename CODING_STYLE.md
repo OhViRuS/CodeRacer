@@ -17,17 +17,17 @@ This document defines the uniform coding style for the CodeRacer project. **All 
 
 ## How to Apply Formatting
 
+Run these from the repository root. `CodeRacer.slnx` covers both `CodeRacer.Server` and `CodeRacer.Server.Tests`, the same projects CI checks.
+
 ```bash
-cd CodeRacer.Server
+# Format both projects
+dotnet format CodeRacer.slnx
 
-# Format the entire project
-dotnet format
-
-# Format only specific files (paths are relative to the current folder)
-dotnet format --include Models/CodeSnippet.cs Services/JsonSnippetSeeder.cs
+# Format only specific files (paths are relative to the repository root)
+dotnet format CodeRacer.slnx --include CodeRacer.Server/Models/CodeSnippet.cs CodeRacer.Server/Services/JsonSnippetSeeder.cs
 
 # Only check, without changing any files (run this before opening a pull request)
-dotnet format --verify-no-changes
+dotnet format CodeRacer.slnx --verify-no-changes
 ```
 
 ## Team Requirement

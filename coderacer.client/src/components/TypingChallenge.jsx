@@ -63,6 +63,7 @@ function TypingChallenge({
 }) {
     const [fetchedSnippet, setFetchedSnippet] = useState(null);
     const [error, setError] = useState(null);
+    const [saveFallbackReady, setSaveFallbackReady] = useState(false);
     const progressTimeoutRef = useRef(null);
     const pendingProgressRef = useRef('');
 
@@ -158,23 +159,6 @@ function TypingChallenge({
         };
     }, []);
 
-    const saveResult = useSaveRaceResult({
-        isCompleted,
-        snippetId: snippet?.id ?? null,
-        elapsedTime,
-        wpm,
-        accuracy,
-        mistakes,
-        token,
-        onSessionExpired
-    });
-
-    function handleNextSnippet() {
-        resetChallenge();
-        saveResult.reset();
-        onNextSnippet();
-    }
-
     const displayedMultiplayerPlayers =
         (multiplayerFinishedLobby?.players ?? multiplayerPlayers)
             .map(player => {
@@ -199,6 +183,55 @@ function TypingChallenge({
 
                 return b.progressPercentage - a.progressPercentage;
             });
+
+    const currentPlayer = displayedMultiplayerPlayers.find(
+        player => player.connectionId === raceConnection?.connectionId
+    );
+    const useServerWpm =
+        Boolean(multiplayerSnippet) &&
+        Boolean(currentPlayer?.isFinished) &&
+        !saveFallbackReady &&
+        currentPlayer?.wpm != null;
+
+    const displayedWpm = useServerWpm
+        ? Math.round(currentPlayer.wpm)
+        : wpm;
+
+    useEffect(() => {
+        if (!isCompleted || !multiplayerSnippet || currentPlayer?.isFinished) {
+            return;
+        }
+
+        const timeout = setTimeout(() => {
+            setSaveFallbackReady(true);
+        }, 2000);
+
+        return () => clearTimeout(timeout);
+    }, [isCompleted, multiplayerSnippet, currentPlayer?.isFinished]);
+
+    const isReadyToSave = isCompleted && (
+        !multiplayerSnippet ||
+        Boolean(currentPlayer?.isFinished) ||
+        saveFallbackReady
+    );
+
+    const saveResult = useSaveRaceResult({
+        isCompleted: isReadyToSave,
+        snippetId: snippet?.id ?? null,
+        elapsedTime,
+        wpm: displayedWpm,
+        accuracy,
+        mistakes,
+        token,
+        onSessionExpired
+    });
+
+    function handleNextSnippet() {
+        resetChallenge();
+        setSaveFallbackReady(false);
+        saveResult.reset();
+        onNextSnippet();
+    }
 
     if (error) {
         return (
@@ -227,7 +260,7 @@ function TypingChallenge({
 
                 <RaceResults
                     time={elapsedTime}
-                    wpm={wpm}
+                    wpm={displayedWpm}
                     accuracy={accuracy}
                     mistakes={mistakes}
                 />
