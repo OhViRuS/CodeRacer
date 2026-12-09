@@ -108,6 +108,7 @@ public class RecommendationsControllerIntegrationTests(CodeRacerWebApplicationFa
             $"RecAccuracy {Guid.NewGuid():N}");
 
         await SaveResultAsync(client, weakSnippetId, typingSpeed: 55, accuracy: 74.0, mistakes: 9);
+        await SaveResultAsync(client, weakSnippetId, typingSpeed: 58, accuracy: 78.0, mistakes: 7);
 
         var recommendations = await client.GetFromJsonAsync<List<ChallengeRecommendationDto>>(
             "/api/recommendations?limit=3");
@@ -132,6 +133,7 @@ public class RecommendationsControllerIntegrationTests(CodeRacerWebApplicationFa
             $"RecMedium {Guid.NewGuid():N}");
 
         await SaveResultAsync(client, easySnippetId, typingSpeed: 72, accuracy: 98.5, mistakes: 0);
+        await SaveResultAsync(client, easySnippetId, typingSpeed: 76, accuracy: 97.5, mistakes: 1);
 
         var recommendations = await client.GetFromJsonAsync<List<ChallengeRecommendationDto>>(
             "/api/recommendations?limit=3");

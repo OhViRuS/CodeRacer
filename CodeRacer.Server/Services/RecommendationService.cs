@@ -22,6 +22,7 @@ public sealed class RecommendationService(
 {
     public const int DefaultLimit = 3;
     public const int MaxLimit = 10;
+    public const int MinRacesForEvaluation = 2;
     public const double LowAccuracyThreshold = 90.0;
     public const double MasteryAccuracyThreshold = 95.0;
     public const double MasterySpeedThreshold = 50.0;
@@ -149,6 +150,7 @@ public sealed class RecommendationService(
                 race.Snippet.Language,
                 race.Snippet.Difficulty,
                 Topic: NormalizeTopic(race.Snippet.ProgrammingConcept)))
+            .Where(group => group.Count() >= MinRacesForEvaluation)
             .Select(group => new
             {
                 group.Key.Language,
@@ -218,6 +220,7 @@ public sealed class RecommendationService(
 
         var masteredPairs = matchedRaces
             .GroupBy(race => (race.Snippet.Language, race.Snippet.Difficulty))
+            .Where(group => group.Count() >= MinRacesForEvaluation)
             .Select(group => new
             {
                 group.Key.Language,
@@ -226,9 +229,13 @@ public sealed class RecommendationService(
                 AverageSpeed = group.Average(race => race.Result.TypingSpeed)
             })
             .Where(group =>
-                group.Difficulty < Difficulty.Hard
-                && group.AverageAccuracy >= MasteryAccuracyThreshold
+                group.AverageAccuracy >= MasteryAccuracyThreshold
                 && group.AverageSpeed >= MasterySpeedThreshold)
+            .GroupBy(group => group.Language)
+            .Select(languageGroup => languageGroup
+                .OrderByDescending(group => group.Difficulty)
+                .First())
+            .Where(group => group.Difficulty < Difficulty.Hard)
             .OrderByDescending(group => group.AverageSpeed)
             .ThenByDescending(group => group.AverageAccuracy)
             .ThenBy(group => group.Language)
@@ -313,7 +320,8 @@ public sealed class RecommendationService(
                 return;
             }
 
-            if (!racedTopics.Contains((snippet.Language, NormalizeTopic(snippet.ProgrammingConcept)))
+            if (racedLanguages.Contains(snippet.Language)
+                && !racedTopics.Contains((snippet.Language, NormalizeTopic(snippet.ProgrammingConcept)))
                 && usedSnippetIds.Add(snippet.Id))
             {
                 recommendations.Add(CreateDto(

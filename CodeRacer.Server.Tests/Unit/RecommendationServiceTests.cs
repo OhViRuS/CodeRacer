@@ -189,6 +189,105 @@ public class RecommendationServiceTests
     }
 
     [Fact]
+    public async Task GetRecommendationsAsync_SingleRaceBelowEvaluationThreshold_DoesNotTriggerAccuracyPracticeOrLevelUp()
+    {
+        var csharpLoops = CreateSnippet(ProgrammingLanguage.CSharp, Difficulty.Easy, "Loops");
+        var pythonEasy = CreateSnippet(ProgrammingLanguage.Python, Difficulty.Easy, "Output");
+        var pythonMedium = CreateSnippet(ProgrammingLanguage.Python, Difficulty.Medium, "Loops");
+        var cppOutput = CreateSnippet(ProgrammingLanguage.Cpp, Difficulty.Easy, "Output");
+
+        // Only 1 race per group (< MinRacesForEvaluation): neither weak-area nor mastery should trigger.
+        SetupData(
+            [csharpLoops, pythonEasy, pythonMedium, cppOutput],
+            [
+                CreateRace(csharpLoops.Id, typingSpeed: 40, accuracy: 70.0, mistakes: 12),
+                CreateRace(pythonEasy.Id, typingSpeed: 85, accuracy: 99.0, mistakes: 0)
+            ]);
+
+        var result = await _sut.GetRecommendationsAsync(_userId, 3, CancellationToken.None);
+
+        Assert.DoesNotContain(result, rec => rec.Category == RecommendationCategory.AccuracyPractice);
+        Assert.DoesNotContain(result, rec => rec.Category == RecommendationCategory.LevelUp);
+        Assert.Equal(RecommendationCategory.ExploreNew, result[0].Category);
+        Assert.Equal(cppOutput.Id, result[0].SnippetId);
+    }
+
+    [Fact]
+    public async Task GetRecommendationsAsync_MasteredEasyAndMediumWithFasterEasy_RecommendsHardNotMedium()
+    {
+        var pythonEasy = CreateSnippet(ProgrammingLanguage.Python, Difficulty.Easy, "Output");
+        var pythonMedium = CreateSnippet(ProgrammingLanguage.Python, Difficulty.Medium, "Loops");
+        var pythonHard = CreateSnippet(ProgrammingLanguage.Python, Difficulty.Hard, "Recursion");
+
+        // Mastered both Easy (faster WPM) and Medium: LevelUp must step up from Medium to Hard.
+        SetupData(
+            [pythonEasy, pythonMedium, pythonHard],
+            [
+                CreateRace(pythonEasy.Id, typingSpeed: 95, accuracy: 99.0, mistakes: 0),
+                CreateRace(pythonEasy.Id, typingSpeed: 91, accuracy: 98.0, mistakes: 0),
+                CreateRace(pythonMedium.Id, typingSpeed: 68, accuracy: 97.0, mistakes: 1),
+                CreateRace(pythonMedium.Id, typingSpeed: 72, accuracy: 96.0, mistakes: 1)
+            ]);
+
+        var result = await _sut.GetRecommendationsAsync(_userId, 3, CancellationToken.None);
+
+        Assert.Equal(RecommendationCategory.LevelUp, result[0].Category);
+        Assert.Equal(pythonHard.Id, result[0].SnippetId);
+        Assert.Equal(Difficulty.Hard, result[0].Difficulty);
+        Assert.Contains("Hard", result[0].Reason);
+    }
+
+    [Fact]
+    public async Task GetRecommendationsAsync_MasteredAllDifficultiesIncludingHard_DoesNotRecommendLevelUpForThatLanguage()
+    {
+        var pythonEasy = CreateSnippet(ProgrammingLanguage.Python, Difficulty.Easy, "Output");
+        var pythonMedium = CreateSnippet(ProgrammingLanguage.Python, Difficulty.Medium, "Loops");
+        var pythonHard = CreateSnippet(ProgrammingLanguage.Python, Difficulty.Hard, "Recursion");
+
+        SetupData(
+            [pythonEasy, pythonMedium, pythonHard],
+            [
+                CreateRace(pythonEasy.Id, typingSpeed: 95, accuracy: 99.0, mistakes: 0),
+                CreateRace(pythonEasy.Id, typingSpeed: 93, accuracy: 98.0, mistakes: 0),
+                CreateRace(pythonMedium.Id, typingSpeed: 75, accuracy: 97.0, mistakes: 1),
+                CreateRace(pythonMedium.Id, typingSpeed: 77, accuracy: 97.0, mistakes: 1),
+                CreateRace(pythonHard.Id, typingSpeed: 60, accuracy: 96.0, mistakes: 1),
+                CreateRace(pythonHard.Id, typingSpeed: 62, accuracy: 96.0, mistakes: 1)
+            ]);
+
+        var result = await _sut.GetRecommendationsAsync(_userId, 3, CancellationToken.None);
+
+        Assert.DoesNotContain(result, rec => rec.Category == RecommendationCategory.LevelUp);
+        Assert.All(result, rec => Assert.Equal(RecommendationCategory.SpeedPractice, rec.Category));
+    }
+
+    [Fact]
+    public async Task GetRecommendationsAsync_ExploreNew_PrioritizesUntriedTopicInRacedLanguageOverSecondTopicInUntriedLanguage()
+    {
+        var pythonOutput = CreateSnippet(ProgrammingLanguage.Python, Difficulty.Easy, "Output");
+        var pythonLoops = CreateSnippet(ProgrammingLanguage.Python, Difficulty.Easy, "Loops");
+        var csharpOutput = CreateSnippet(ProgrammingLanguage.CSharp, Difficulty.Easy, "Output");
+        var csharpLoops = CreateSnippet(ProgrammingLanguage.CSharp, Difficulty.Easy, "Loops");
+
+        // Raced Python Output (not weak, not mastered). C# is completely untried with 2 topics.
+        SetupData(
+            [pythonOutput, pythonLoops, csharpOutput, csharpLoops],
+            [
+                CreateRace(pythonOutput.Id, typingSpeed: 45, accuracy: 92.0, mistakes: 2),
+                CreateRace(pythonOutput.Id, typingSpeed: 46, accuracy: 93.0, mistakes: 2)
+            ]);
+
+        var result = await _sut.GetRecommendationsAsync(_userId, 3, CancellationToken.None);
+
+        Assert.Equal(3, result.Count);
+        Assert.All(result, rec => Assert.Equal(RecommendationCategory.ExploreNew, rec.Category));
+        // Pass 1 picks 1 snippet from untried C# (Loops sorts alphabetically before Output),
+        // Pass 2 picks untried topic in already-raced Python (Loops) before C#'s second topic,
+        // Pass 3 fills the final slot with the remaining untried C# snippet.
+        Assert.Equal([csharpLoops.Id, pythonLoops.Id, csharpOutput.Id], result.Select(rec => rec.SnippetId));
+    }
+
+    [Fact]
     public async Task GetRecommendationsAsync_IgnoresResultsForDeletedSnippetsAndNeverDuplicatesSnippets()
     {
         var existingSnippet = CreateSnippet(ProgrammingLanguage.Python, Difficulty.Easy, "Output");
