@@ -1,10 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import RaceResults from './RaceResults';
 import StatCard from './StatCard';
-import {
-    fetchCodeSnippet,
-    fetchCodeSnippetById
-} from '../api/codeSnippetsApi';
+import { fetchCodeSnippet } from '../api/codeSnippetsApi';
 import SaveStatus from './SaveStatus';
 import useSaveRaceResult from '../hooks/useSaveRaceResult';
 import useTypingChallenge from '../hooks/useTypingChallenge';
@@ -50,7 +47,7 @@ function TypingChallenge({
     language,
     difficulty = null,
     topic = null,
-    recommendedSnippetId = null,
+    codeSnippet = null,
     importedSnippet,
     multiplayerSnippet,
     multiplayerPlayers = [],
@@ -76,20 +73,16 @@ function TypingChallenge({
         ? multiplayerSnippet
         : importedSnippet
             ? { codeText: importedSnippet.code }
-            : fetchedSnippet;
+            : codeSnippet ?? fetchedSnippet;
 
     useEffect(() => {
-        if (importedSnippet || multiplayerSnippet) {
+        if (importedSnippet || multiplayerSnippet || codeSnippet) {
             return;
         }
 
         let cancelled = false;
 
-        const request = recommendedSnippetId
-            ? fetchCodeSnippetById(recommendedSnippetId)
-            : fetchCodeSnippet(language, difficulty, topic);
-
-        request
+        fetchCodeSnippet(language, difficulty, topic)
             .then(data => {
                 if (!cancelled) {
                     setFetchedSnippet(data);
@@ -109,7 +102,7 @@ function TypingChallenge({
         language,
         difficulty,
         topic,
-        recommendedSnippetId,
+        codeSnippet,
         importedSnippet,
         multiplayerSnippet
     ]);
@@ -273,23 +266,7 @@ function TypingChallenge({
     }
 
     if (!snippet) {
-        return (
-            <div className="typing-challenge">
-                <p className="challenge-placeholder">
-                    Loading challenge...
-                </p>
-
-                {recommendedSnippetId && (
-                    <button
-                        type="button"
-                        className="secondary-btn"
-                        onClick={onExit}
-                    >
-                        Back to Lobby
-                    </button>
-                )}
-            </div>
-        );
+        return <p className="challenge-placeholder">Loading challenge...</p>;
     }
     if (isCompleted) {
         return (
@@ -481,7 +458,7 @@ function TypingChallenge({
                 </>
             )}
 
-            {recommendedSnippetId && (
+            {!multiplayerSnippet && !importedSnippet && (
                 <div className="lobby-actions">
                     <button
                         type="button"

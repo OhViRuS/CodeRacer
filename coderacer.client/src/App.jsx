@@ -8,6 +8,7 @@ import useRaceEvents from './hooks/useRaceEvents';
 import useLobby from './hooks/useLobby';
 import ProfilePanel from './components/ProfilePanel';
 import LeaderboardSection from './components/LeaderboardSection';
+import useSnippetById from './hooks/useSnippetById';
 
 function App() {
     const [gameLanguage, setGameLanguage] = useState(null);
@@ -47,6 +48,12 @@ function App() {
     const handleResultSaved = useCallback(() => {
         setRecommendationsVersion(version => version + 1);
     }, []);
+
+    const {
+        snippet: recommendedSnippet,
+        error: recommendedSnippetError,
+        isLoading: isRecommendedSnippetLoading
+    } = useSnippetById(recommendedSnippetId);
 
     if (Boolean(gameStarted) !== wasGameStarted) {
         setWasGameStarted(Boolean(gameStarted));
@@ -111,14 +118,38 @@ function App() {
             <div className="center-container">
                 <h1 className="brand">CodeRacer</h1>
 
-                <TypingChallenge
-                    key={`recommended-${recommendedSnippetId}`}
-                    recommendedSnippetId={recommendedSnippetId}
-                    token={token}
-                    onSessionExpired={logout}
-                    onResultSaved={handleResultSaved}
-                    onExit={() => setRecommendedSnippetId(null)}
-                />
+                {isRecommendedSnippetLoading || recommendedSnippetError ? (
+                    <div className="typing-challenge">
+                        {recommendedSnippetError ? (
+                            <p className="auth-error">
+                                {recommendedSnippetError}
+                            </p>
+                        ) : (
+                            <p className="challenge-placeholder">
+                                Loading challenge...
+                            </p>
+                        )}
+
+                        <div className="back-to-lobby">
+                            <button
+                                type="button"
+                                className="secondary-btn"
+                                onClick={() => setRecommendedSnippetId(null)}
+                            >
+                                Back to Lobby
+                            </button>
+                        </div>
+                    </div>
+                ) : (
+                    <TypingChallenge
+                        key={recommendedSnippetId}
+                        codeSnippet={recommendedSnippet}
+                        token={token}
+                        onSessionExpired={logout}
+                        onResultSaved={handleResultSaved}
+                        onExit={() => setRecommendedSnippetId(null)}
+                    />
+                )}
             </div>
         );
     }
