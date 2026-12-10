@@ -96,6 +96,15 @@ npm test
 npm run build
 ```
 
+## Configuration, Health Checks, Metrics & Testing
+
+- **JWT secret:** `Jwt:SecretKey` (minimum 32 characters) is validated on startup via `JwtOptions`. Outside Development/Testing, provide it via the `Jwt__SecretKey` environment variable or `dotnet user-secrets set "Jwt:SecretKey" "<at least 32 characters>"`.
+- **Health checks:**
+  - `GET /health/live` — liveness probe (confirms the process is running).
+  - `GET /health/ready` — readiness probe (verifies PostgreSQL connectivity, no pending EF Core migrations, and core tables).
+- **Live metrics:** `GET /metrics` exposes Prometheus metrics (ASP.NET Core, SignalR, EF Core, runtime, and custom CodeRacer lobby/race/result counters).
+- **Tests and coverage:** Run `.\scripts\coverage.ps1` from the repository root to execute the full backend unit and PostgreSQL integration test suite with the 80% line-coverage gate (see [coverage.md](coverage.md)).
+
 ## Technologies
 
 Planned technology stack:
@@ -147,4 +156,4 @@ main
 
 ## Current Status
 
-The project is currently in the initial setup stage.
+Alpha and Beta milestones are complete, and the Final milestone is in active completion: user accounts, PostgreSQL persistence with automatic EF Core migrations, source file import, global leaderboards, SignalR real-time multiplayer rooms, advanced statistics and skill profiles, health checks, Prometheus metrics, and CI-gated pull requests (with an 80% backend coverage gate) are implemented. See [ROADMAP.md](ROADMAP.md) for remaining Final items.
