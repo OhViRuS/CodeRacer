@@ -83,7 +83,7 @@ settings such as programming language and difficulty.
 ### Requirement Coverage
 
 - [x] Automatic Entity Framework migrations.
-- [x] At least 80% unit/integration test coverage.
+- [x] At least 80% backend unit/integration test coverage.
 - [x] CI pipeline gating pull requests.
 - [x] Automated tests and an additional CI quality gate.
 - [x] Live application metrics/monitoring.

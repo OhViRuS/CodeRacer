@@ -2,6 +2,9 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using CodeRacer.Server.Dtos;
+using CodeRacer.Server.Interfaces;
+using CodeRacer.Server.Models;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CodeRacer.Server.Tests.Integration;
 
@@ -13,10 +16,12 @@ namespace CodeRacer.Server.Tests.Integration;
 [Collection(IntegrationTestCollection.Name)]
 public class UsersControllerIntegrationTests
 {
+    private readonly CodeRacerWebApplicationFactory _factory;
     private readonly HttpClient _client;
 
     public UsersControllerIntegrationTests(CodeRacerWebApplicationFactory factory)
     {
+        _factory = factory;
         _client = factory.CreateClient();
     }
 
@@ -401,13 +406,20 @@ public class UsersControllerIntegrationTests
         Assert.NotNull(profile.LeaderboardRank.Rank);
         Assert.True(profile.LeaderboardRank.Rank >= 1);
 
-        // Verify the SQL rank returned by GetLeaderboardRankAsync matches GET /api/leaderboard for the same query.
-        var leaderboard = await _client.GetFromJsonAsync<List<LeaderboardEntryDto>>(
-            $"/api/leaderboard?sortBy={profile.LeaderboardRank.SortBy}"
-            + $"&language={profile.LeaderboardRank.Language}"
-            + $"&difficulty={profile.LeaderboardRank.Difficulty}&limit=100");
-        Assert.NotNull(leaderboard);
-        var entry = Assert.Single(leaderboard, row => row.UserId == auth.User.Id);
-        Assert.Equal(entry.Rank, profile.LeaderboardRank.Rank);
+        // Verify the SQL rank returned by GetLeaderboardRankAsync matches the uncached repository leaderboard query.
+        using var scope = _factory.Services.CreateScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IRaceResultRepository>();
+        var leaderboard = await repository.GetLeaderboardAsync(
+            new LeaderboardQuery(
+                Enum.Parse<LeaderboardSortBy>(profile.LeaderboardRank.SortBy),
+                Enum.Parse<ProgrammingLanguage>(profile.LeaderboardRank.Language),
+                Enum.Parse<Difficulty>(profile.LeaderboardRank.Difficulty),
+                Limit: 100),
+            CancellationToken.None);
+        var expectedRank = leaderboard
+            .Select((row, index) => (row.UserId, Rank: index + 1))
+            .Single(item => item.UserId == auth.User.Id)
+            .Rank;
+        Assert.Equal(expectedRank, profile.LeaderboardRank.Rank);
     }
 }

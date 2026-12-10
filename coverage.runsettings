@@ -9,9 +9,7 @@
 		  <Exclude>[CodeRacer.Server]CodeRacer.Server.Migrations.*</Exclude>
 		  <ExcludeByFile>**/Migrations/*.cs,**/*.Designer.cs</ExcludeByFile>
 		  <ExcludeByAttribute>GeneratedCodeAttribute,CompilerGeneratedAttribute,ExcludeFromCodeCoverageAttribute</ExcludeByAttribute>
-		  <Threshold>80</Threshold>
-		  <ThresholdType>line</ThresholdType>
-		  <ThresholdStat>total</ThresholdStat>
+		  <!-- XPlat Code Coverage ignores Threshold settings here; scripts/coverage.ps1 enforces the 80% minimum. -->
 		</Configuration>
 	  </DataCollector>
 	</DataCollectors>
