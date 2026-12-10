@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import RaceResults from './RaceResults';
 import StatCard from './StatCard';
-import { fetchCodeSnippet } from '../api/codeSnippetsApi';
+import {
+    fetchCodeSnippet,
+    fetchCodeSnippetById
+} from '../api/codeSnippetsApi';
 import SaveStatus from './SaveStatus';
 import useSaveRaceResult from '../hooks/useSaveRaceResult';
 import useTypingChallenge from '../hooks/useTypingChallenge';
@@ -47,6 +50,7 @@ function TypingChallenge({
     language,
     difficulty = null,
     topic = null,
+    recommendedSnippetId = null,
     importedSnippet,
     multiplayerSnippet,
     multiplayerPlayers = [],
@@ -59,7 +63,8 @@ function TypingChallenge({
     onExit,
     onLeaveMultiplayer,
     token,
-    onSessionExpired
+    onSessionExpired,
+    onResultSaved
 }) {
     const [fetchedSnippet, setFetchedSnippet] = useState(null);
     const [error, setError] = useState(null);
@@ -78,17 +83,33 @@ function TypingChallenge({
             return;
         }
 
-        fetchCodeSnippet(language, difficulty, topic)
+        let cancelled = false;
+
+        const request = recommendedSnippetId
+            ? fetchCodeSnippetById(recommendedSnippetId)
+            : fetchCodeSnippet(language, difficulty, topic);
+
+        request
             .then(data => {
-                setFetchedSnippet(data);
+                if (!cancelled) {
+                    setFetchedSnippet(data);
+                    setError(null);
+                }
             })
             .catch(error => {
-                setError(error.message);
+                if (!cancelled) {
+                    setError(error.message);
+                }
             });
+
+        return () => {
+            cancelled = true;
+        };
     }, [
         language,
         difficulty,
         topic,
+        recommendedSnippetId,
         importedSnippet,
         multiplayerSnippet
     ]);
@@ -223,7 +244,8 @@ function TypingChallenge({
         accuracy,
         mistakes,
         token,
-        onSessionExpired
+        onSessionExpired,
+        onResultSaved
     });
 
     function handleNextSnippet() {
@@ -251,7 +273,23 @@ function TypingChallenge({
     }
 
     if (!snippet) {
-        return <p className="challenge-placeholder">Loading challenge...</p>;
+        return (
+            <div className="typing-challenge">
+                <p className="challenge-placeholder">
+                    Loading challenge...
+                </p>
+
+                {recommendedSnippetId && (
+                    <button
+                        type="button"
+                        className="secondary-btn"
+                        onClick={onExit}
+                    >
+                        Back to Lobby
+                    </button>
+                )}
+            </div>
+        );
     }
     if (isCompleted) {
         return (
@@ -441,6 +479,18 @@ function TypingChallenge({
                         </button>
                     </div>
                 </>
+            )}
+
+            {recommendedSnippetId && (
+                <div className="lobby-actions">
+                    <button
+                        type="button"
+                        className="secondary-btn"
+                        onClick={onExit}
+                    >
+                        Back to Lobby
+                    </button>
+                </div>
             )}
         </div>
     );

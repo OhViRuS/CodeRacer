@@ -1,5 +1,5 @@
 import './App.css';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import TypingChallenge from './components/TypingChallenge';
 import Lobby from './components/Lobby';
 import { useAuth } from './hooks/useAuth';
@@ -15,6 +15,8 @@ function App() {
     const [currentSnippetIndex, setCurrentSnippetIndex] = useState(0);
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [wasGameStarted, setWasGameStarted] = useState(false);
+    const [recommendedSnippetId, setRecommendedSnippetId] = useState(null);
+    const [recommendationsVersion, setRecommendationsVersion] = useState(0);
 
     const {
         user,
@@ -41,6 +43,10 @@ function App() {
         raceVersion,
         clearGameStarted
     } = useRaceEvents(raceConnection);
+
+    const handleResultSaved = useCallback(() => {
+        setRecommendationsVersion(version => version + 1);
+    }, []);
 
     if (Boolean(gameStarted) !== wasGameStarted) {
         setWasGameStarted(Boolean(gameStarted));
@@ -90,8 +96,26 @@ function App() {
                     multiplayerError={lobbyState.error}
                     token={token}
                     onSessionExpired={logout}
+                    onResultSaved={handleResultSaved}
                     onExit={clearGameStarted}
                     onLeaveMultiplayer={handleLeaveMultiplayer}
+                />
+            </div>
+        );
+    }
+
+    if (recommendedSnippetId) {
+        return (
+            <div className="center-container">
+                <h1 className="brand">CodeRacer</h1>
+
+                <TypingChallenge
+                    key={`recommended-${recommendedSnippetId}`}
+                    recommendedSnippetId={recommendedSnippetId}
+                    token={token}
+                    onSessionExpired={logout}
+                    onResultSaved={handleResultSaved}
+                    onExit={() => setRecommendedSnippetId(null)}
                 />
             </div>
         );
@@ -109,6 +133,7 @@ function App() {
                     onNextSnippet={handleNextSnippet}
                     token={token}
                     onSessionExpired={logout}
+                    onResultSaved={handleResultSaved}
                     onExit={() => {
                         setGameLanguage(null);
                         setImportedSnippets([]);
@@ -146,6 +171,8 @@ function App() {
 
             <Lobby
                 onStartImportedChallenge={handleStartImportedChallenge}
+                onStartRecommendedChallenge={setRecommendedSnippetId}
+                recommendationsVersion={recommendationsVersion}
                 user={user}
                 token={token}
                 onSessionExpired={logout}

@@ -91,3 +91,25 @@ export function fetchCodeSnippet(language, difficulty = null, topic = null) {
             return data[0];
         });
 }
+
+export async function fetchCodeSnippetById(snippetId) {
+    const response = await fetch(
+        `/api/codesnippets/${encodeURIComponent(snippetId)}`
+    );
+
+    if (response.status === 404) {
+        throw new Error('Recommended code snippet is no longer available');
+    }
+
+    if (!response.ok) {
+        throw new Error('Failed to load code snippet');
+    }
+
+    const data = await response.json();
+
+    if (!data?.id || typeof data.codeText !== 'string' || !data.codeText.length) {
+        throw new Error('Invalid code snippet response');
+    }
+
+    return data;
+}
