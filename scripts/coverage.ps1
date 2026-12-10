@@ -30,7 +30,7 @@ try {
 	[xml]$coverageXml = Get-Content $coverageFiles[0]
 	$lineRate = [double]$coverageXml.coverage.'line-rate'
 	$lineCoveragePercent = $lineRate * 100
-	$minimumCoveragePercent = 50
+	$minimumCoveragePercent = 80
 	Write-Host ("Line coverage: {0:N2}%" -f $lineCoveragePercent)
 
 	if ($lineCoveragePercent -lt $minimumCoveragePercent) {

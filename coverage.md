@@ -6,7 +6,7 @@ Run the complete unit and integration test suite with coverage:
 .\scripts\coverage.ps1
 ```
 
-The script restores the pinned ReportGenerator tool, runs tests against the PostgreSQL Testcontainer, enforces the 50% total line-coverage threshold, and creates the HTML report at:
+The script restores the pinned ReportGenerator tool, runs tests against the PostgreSQL Testcontainer, enforces the 80% total line-coverage threshold, and creates the HTML report at:
 
 ```text
 coverage-report/index.html
