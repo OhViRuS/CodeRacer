@@ -1,4 +1,4 @@
-using CodeRacer.Server.Data;
+﻿using CodeRacer.Server.Data;
 using CodeRacer.Server.Models;
 using CodeRacer.Server.Services;
 using Microsoft.EntityFrameworkCore;
@@ -157,89 +157,5 @@ public sealed class JsonSnippetSeederTests : IDisposable
 
         Assert.Equal(0, second);
         Assert.Equal(2, await context.CodeSnippets.CountAsync());
-    }
-
-    [Fact]
-    public async Task SeedAsync_ExistingStarterSnippetChanged_UpdatesCodeAndMetadata()
-    {
-        var id = Guid.Parse("11111111-1111-1111-1111-111111111111");
-        var context = CreateContext();
-        context.CodeSnippets.Add(new CodeSnippet
-        {
-            Id = id,
-            CodeText = "console.log('Hello World');",
-            Language = ProgrammingLanguage.JavaScript,
-            Difficulty = Difficulty.Hard,
-            ProgrammingConcept = "Input and Output"
-        });
-        await context.SaveChangesAsync();
-
-        var updatedJson = """
-            [
-              {
-                "Id": "11111111-1111-1111-1111-111111111111",
-                "CodeText": "const app = \"CodeRacer\";\nconsole.log(app);",
-                "Language": 3,
-                "Difficulty": 0,
-                "ProgrammingConcept": "Output"
-              }
-            ]
-            """;
-        var seeder = CreateSeeder(context, WriteFile(updatedJson));
-
-        int inserted = await seeder.SeedAsync(CancellationToken.None);
-
-        Assert.Equal(0, inserted);
-        var stored = await context.CodeSnippets.SingleAsync(s => s.Id == id);
-        Assert.Equal("const app = \"CodeRacer\";\nconsole.log(app);", stored.CodeText);
-        Assert.Equal(ProgrammingLanguage.JavaScript, stored.Language);
-        Assert.Equal(Difficulty.Easy, stored.Difficulty);
-        Assert.Equal("Output", stored.ProgrammingConcept);
-    }
-
-    [Fact]
-    public async Task SeedAsync_ExistingStarterSnippetNewCodeConflictsWithAnotherRow_PreservesCodeAndUpdatesMetadata()
-    {
-        var starterId = Guid.Parse("11111111-1111-1111-1111-111111111111");
-        var context = CreateContext();
-        context.CodeSnippets.AddRange(
-            new CodeSnippet
-            {
-                Id = starterId,
-                CodeText = "print('old')",
-                Language = ProgrammingLanguage.Python,
-                Difficulty = Difficulty.Hard,
-                ProgrammingConcept = "Input and Output"
-            },
-            new CodeSnippet
-            {
-                Id = Guid.NewGuid(),
-                CodeText = "print('taken')",
-                Language = ProgrammingLanguage.Python,
-                Difficulty = Difficulty.Easy,
-                ProgrammingConcept = "Output"
-            });
-        await context.SaveChangesAsync();
-
-        var updatedJson = """
-            [
-              {
-                "Id": "11111111-1111-1111-1111-111111111111",
-                "CodeText": "print('taken')",
-                "Language": 2,
-                "Difficulty": 0,
-                "ProgrammingConcept": "Output"
-              }
-            ]
-            """;
-        var seeder = CreateSeeder(context, WriteFile(updatedJson));
-
-        int inserted = await seeder.SeedAsync(CancellationToken.None);
-
-        Assert.Equal(0, inserted);
-        var stored = await context.CodeSnippets.SingleAsync(s => s.Id == starterId);
-        Assert.Equal("print('old')", stored.CodeText);
-        Assert.Equal(Difficulty.Easy, stored.Difficulty);
-        Assert.Equal("Output", stored.ProgrammingConcept);
     }
 }

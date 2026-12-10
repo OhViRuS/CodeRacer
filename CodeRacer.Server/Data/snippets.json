@@ -1,6 +1,6 @@
 [
   {
-    "Id": "e8b7d1a2-3f4c-4a1b-8f2c-0d1e2f3a4b5c",
+    "Id": "e7dba1aa-c508-45a5-8404-5ac499825772",
     "CodeText": "string app = \"CodeRacer\";\nint version = 1;\nConsole.WriteLine($\"Welcome to {app} v{version}!\");",
     "Language": 0,
     "Difficulty": 0,
@@ -378,7 +378,7 @@
     "ProgrammingConcept": "Algorithms"
   },
   {
-    "Id": "3b241101-e2bb-4255-8caf-4136c566a962",
+    "Id": "3789cbcf-a6cd-47a1-af8e-717402f5c031",
     "CodeText": "std::string app = \"CodeRacer\";\nint version = 1;\nstd::cout << \"Welcome to \" << app << \" v\" << version << \"!\" << std::endl;",
     "Language": 1,
     "Difficulty": 0,
@@ -756,14 +756,14 @@
     "ProgrammingConcept": "Algorithms"
   },
   {
-    "Id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+    "Id": "fe861c7b-7c37-42c0-95d4-914f726e3a19",
     "CodeText": "app = \"CodeRacer\"\nversion = 1\nprint(f\"Welcome to {app} v{version}!\")",
     "Language": 2,
     "Difficulty": 0,
     "ProgrammingConcept": "Output"
   },
   {
-    "Id": "9f1c2d34-6a78-4b90-8c12-3456789abcde",
+    "Id": "b5f5c3d9-6976-41bc-a3e1-8e9dae374310",
     "CodeText": "name = input(\"Enter your name: \")\nprint(\"Hello\", name)",
     "Language": 2,
     "Difficulty": 0,
@@ -1141,7 +1141,7 @@
     "ProgrammingConcept": "Algorithms"
   },
   {
-    "Id": "a1b2c3d4-5e6f-4710-9abc-def012345678",
+    "Id": "fac8c99c-715d-443d-b2b4-0d97781cfca3",
     "CodeText": "const app = \"CodeRacer\";\nconst version = 1;\nconsole.log(`Welcome to ${app} v${version}!`);",
     "Language": 3,
     "Difficulty": 0,
