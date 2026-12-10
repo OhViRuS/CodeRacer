@@ -312,4 +312,102 @@ public class UsersControllerIntegrationTests
         Assert.Equal(0, stats.TotalRaces); // No races yet
         Assert.Null(stats.FirstRaceDate);
     }
+
+    [Fact]
+    public async Task GetOwnProfileDashboard_NoToken_Returns401()
+    {
+        var response = await _client.GetAsync("/api/users/me/profile");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetOwnProfileDashboard_NewUser_Returns200WithUnratedEmptyProfile()
+    {
+        var registerRequest = new RegisterUserRequest(
+            "dashnew" + Guid.NewGuid().ToString("N")[..8],
+            "dashnew" + Guid.NewGuid().ToString("N")[..8] + "@example.com",
+            "ValidPassword123!",
+            "ValidPassword123!"
+        );
+        var registerResponse = await _client.PostAsJsonAsync("/api/users/register", registerRequest);
+        var auth = await registerResponse.Content.ReadFromJsonAsync<AuthenticationResponse>();
+        Assert.NotNull(auth);
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/users/me/profile");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", auth.Token);
+
+        var response = await _client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var profile = await response.Content.ReadFromJsonAsync<UserProfileDto>();
+        Assert.NotNull(profile);
+        Assert.Equal(auth.User.Id, profile.User.Id);
+        Assert.Equal("Unrated", profile.SkillLevel);
+        Assert.Equal(0, profile.Statistics.TotalRaces);
+        Assert.Null(profile.LeaderboardRank.Rank);
+        Assert.Empty(profile.Trend);
+        Assert.Empty(profile.LanguageStats);
+        Assert.Empty(profile.RecentResults);
+    }
+
+    [Fact]
+    public async Task GetOwnProfileDashboard_WithRaces_ReturnsProfileAndSqlLeaderboardRankMatchingLeaderboard()
+    {
+        var snippets = await _client.GetFromJsonAsync<List<SnippetIdOnly>>("/api/codesnippets");
+        Assert.NotNull(snippets);
+        Assert.NotEmpty(snippets);
+        var snippetId = snippets[0].Id;
+
+        var registerRequest = new RegisterUserRequest(
+            "dashracer" + Guid.NewGuid().ToString("N")[..8],
+            "dashracer" + Guid.NewGuid().ToString("N")[..8] + "@example.com",
+            "ValidPassword123!",
+            "ValidPassword123!"
+        );
+        var registerResponse = await _client.PostAsJsonAsync("/api/users/register", registerRequest);
+        var auth = await registerResponse.Content.ReadFromJsonAsync<AuthenticationResponse>();
+        Assert.NotNull(auth);
+
+        using var saveFirst = new HttpRequestMessage(HttpMethod.Post, "/api/raceresults")
+        {
+            Content = JsonContent.Create(new SaveRaceResultRequest(snippetId, TimeSpan.FromSeconds(24), 78, 96, 1))
+        };
+        saveFirst.Headers.Authorization = new AuthenticationHeaderValue("Bearer", auth.Token);
+        Assert.Equal(HttpStatusCode.Created, (await _client.SendAsync(saveFirst)).StatusCode);
+
+        using var saveSecond = new HttpRequestMessage(HttpMethod.Post, "/api/raceresults")
+        {
+            Content = JsonContent.Create(new SaveRaceResultRequest(snippetId, TimeSpan.FromSeconds(20), 86, 98, 0))
+        };
+        saveSecond.Headers.Authorization = new AuthenticationHeaderValue("Bearer", auth.Token);
+        Assert.Equal(HttpStatusCode.Created, (await _client.SendAsync(saveSecond)).StatusCode);
+
+        using var profileRequest = new HttpRequestMessage(HttpMethod.Get, "/api/users/me/profile");
+        profileRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", auth.Token);
+
+        var response = await _client.SendAsync(profileRequest);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var profile = await response.Content.ReadFromJsonAsync<UserProfileDto>();
+        Assert.NotNull(profile);
+        Assert.Equal(2, profile.Statistics.TotalRaces);
+        Assert.Equal(86, profile.Statistics.BestTypingSpeed);
+        Assert.Equal(98, profile.Statistics.BestAccuracy);
+        Assert.Equal("Getting started", profile.SkillLevel);
+        Assert.Equal(2, profile.Trend.Count);
+        Assert.Single(profile.LanguageStats);
+        Assert.Equal(2, profile.RecentResults.Count);
+        Assert.NotNull(profile.LeaderboardRank.Rank);
+        Assert.True(profile.LeaderboardRank.Rank >= 1);
+
+        // Verify the SQL rank returned by GetLeaderboardRankAsync matches GET /api/leaderboard for the same query.
+        var leaderboard = await _client.GetFromJsonAsync<List<LeaderboardEntryDto>>(
+            $"/api/leaderboard?sortBy={profile.LeaderboardRank.SortBy}"
+            + $"&language={profile.LeaderboardRank.Language}"
+            + $"&difficulty={profile.LeaderboardRank.Difficulty}&limit=100");
+        Assert.NotNull(leaderboard);
+        var entry = Assert.Single(leaderboard, row => row.UserId == auth.User.Id);
+        Assert.Equal(entry.Rank, profile.LeaderboardRank.Rank);
+    }
 }

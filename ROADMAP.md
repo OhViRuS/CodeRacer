@@ -57,13 +57,13 @@ functionality to the requirements of each lab assignment.
 
 ### Features
 
-- [ ] Multiplayer races.
-- [ ] Private race rooms.
-- [ ] Real-time player progress.
-- [ ] Global rankings.
-- [ ] Advanced statistics.
+- [x] Multiplayer races.
+- [x] Private race rooms.
+- [x] Real-time player progress.
+- [x] Global rankings.
+- [x] Advanced statistics.
 - [ ] Personalized challenge recommendations.
-- [ ] Programming skill profiles.
+- [x] Programming skill profiles.
 
 ### Multiplayer Format
 
@@ -83,8 +83,8 @@ settings such as programming language and difficulty.
 ### Requirement Coverage
 
 - [x] Automatic Entity Framework migrations.
-- [ ] At least 80% unit/integration test coverage.
-- [ ] CI pipeline gating pull requests.
+- [x] At least 80% unit/integration test coverage.
+- [x] CI pipeline gating pull requests.
 - [x] Automated tests and an additional CI quality gate.
 - [x] Live application metrics/monitoring.
 - [ ] Stable application.

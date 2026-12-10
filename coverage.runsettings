@@ -9,7 +9,7 @@
 		  <Exclude>[CodeRacer.Server]CodeRacer.Server.Migrations.*</Exclude>
 		  <ExcludeByFile>**/Migrations/*.cs,**/*.Designer.cs</ExcludeByFile>
 		  <ExcludeByAttribute>GeneratedCodeAttribute,CompilerGeneratedAttribute,ExcludeFromCodeCoverageAttribute</ExcludeByAttribute>
-		  <Threshold>50</Threshold>
+		  <Threshold>80</Threshold>
 		  <ThresholdType>line</ThresholdType>
 		  <ThresholdStat>total</ThresholdStat>
 		</Configuration>
