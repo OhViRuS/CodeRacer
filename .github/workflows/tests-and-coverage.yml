@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   # Backend tests: every test in CodeRacer.Server.Tests against a real
-  # Postgres container, plus the 50% line coverage minimum.
+  # Postgres container, plus the 80% line coverage minimum.
   test-and-coverage:
     runs-on: ubuntu-latest
     timeout-minutes: 15          # instead of the default 6 hours, if anything hangs
