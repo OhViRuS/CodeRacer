@@ -191,4 +191,56 @@ public class UsersControllerTests
         // Assert
         Assert.IsType<NotFoundResult>(response.Result);
     }
+
+    [Fact]
+    public async Task GetOwnProfileDashboard_NoUserIdClaim_ReturnsUnauthorizedWithoutCallingService()
+    {
+        // Act
+        var response = await _controller.GetOwnProfileDashboard(CancellationToken.None);
+
+        // Assert
+        Assert.IsType<UnauthorizedResult>(response.Result);
+        Assert.Empty(_statisticsService.ReceivedCalls());
+    }
+
+    [Fact]
+    public async Task GetOwnProfileDashboard_SignedIn_ReturnsOkAndPassesToken()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var profile = new UserProfileDto(
+            new UserDto(userId, "racer", "racer@example.com", Now),
+            new UserStatisticsDto(userId, 0, 0, 0, 0, 0, null, 0, null, null),
+            "Unrated",
+            [],
+            [],
+            [],
+            new ProfileLeaderboardRankDto(null, "TypingSpeed", "Python", "Easy", null));
+        using var cts = new CancellationTokenSource();
+        _statisticsService.GetUserProfileAsync(userId, cts.Token).Returns(profile);
+        var controller = new UsersController(_userService, _statisticsService).SignedInAs(userId);
+
+        // Act
+        var response = await controller.GetOwnProfileDashboard(cts.Token);
+
+        // Assert
+        var ok = Assert.IsType<OkObjectResult>(response.Result);
+        Assert.Same(profile, ok.Value);
+        await _statisticsService.Received(1).GetUserProfileAsync(userId, cts.Token);
+    }
+
+    [Fact]
+    public async Task GetOwnProfileDashboard_UnknownUser_ReturnsNotFound()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        _statisticsService.GetUserProfileAsync(userId, Arg.Any<CancellationToken>()).Returns((UserProfileDto?)null);
+        var controller = new UsersController(_userService, _statisticsService).SignedInAs(userId);
+
+        // Act
+        var response = await controller.GetOwnProfileDashboard(CancellationToken.None);
+
+        // Assert
+        Assert.IsType<NotFoundResult>(response.Result);
+    }
 }
