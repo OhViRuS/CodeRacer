@@ -9,9 +9,10 @@ namespace CodeRacer.Server.Services;
 
 /// <summary>
 /// Startup seeding: every starter snippet in <c>Data/snippets.json</c> that is not in the CodeSnippets
-/// table yet is inserted. A snippet counts as already there when its Id or its (normalized) code is in the
-/// table, so rows that exist for other reasons never block the rest from being seeded and nothing is
-/// inserted twice. The database stays the only source of snippets; the file is never written to.
+/// table yet is inserted, and any existing starter snippet matched by Id has its normalized code and
+/// metadata (language, difficulty, programming concept) synced with the file. A new snippet whose
+/// normalized code already exists under another Id is skipped so nothing is inserted twice.
+/// The database stays the only source of snippets; the file is never written to.
 /// The path comes from <c>SnippetStorage:FilePath</c> (relative paths start at the content root).
 /// </summary>
 public class JsonSnippetSeeder(
@@ -27,36 +28,72 @@ public class JsonSnippetSeeder(
 
         List<CodeSnippet> starterSnippets = await ReadSnippetsAsync(ResolvePath(), cancellationToken);
 
-        var existing = await context.CodeSnippets
-            .AsNoTracking()
-            .Select(snippet => new { snippet.Id, snippet.CodeText })
+        List<CodeSnippet> existing = await context.CodeSnippets
             .ToListAsync(cancellationToken);
 
-        HashSet<Guid> knownIds = existing.Select(snippet => snippet.Id).ToHashSet();
+        Dictionary<Guid, CodeSnippet> existingById = existing.ToDictionary(snippet => snippet.Id);
         HashSet<string> knownCode = existing.Select(snippet => snippet.CodeText).ToHashSet();
 
         var missing = new List<CodeSnippet>();
+        bool hasChanges = false;
+
         foreach (CodeSnippet snippet in starterSnippets)
         {
             snippet.CodeText = snippet.CodeText.NormalizeSnippet();
+            snippet.ProgrammingConcept = snippet.ProgrammingConcept?.Trim() ?? string.Empty;
 
-            if (knownIds.Contains(snippet.Id) || knownCode.Contains(snippet.CodeText))
+            if (existingById.TryGetValue(snippet.Id, out CodeSnippet? stored))
+            {
+                if (stored.CodeText != snippet.CodeText && !knownCode.Contains(snippet.CodeText))
+                {
+                    knownCode.Remove(stored.CodeText);
+                    stored.CodeText = snippet.CodeText;
+                    knownCode.Add(snippet.CodeText);
+                    hasChanges = true;
+                }
+
+                if (stored.Language != snippet.Language)
+                {
+                    stored.Language = snippet.Language;
+                    hasChanges = true;
+                }
+
+                if (stored.Difficulty != snippet.Difficulty)
+                {
+                    stored.Difficulty = snippet.Difficulty;
+                    hasChanges = true;
+                }
+
+                if (stored.ProgrammingConcept != snippet.ProgrammingConcept)
+                {
+                    stored.ProgrammingConcept = snippet.ProgrammingConcept;
+                    hasChanges = true;
+                }
+
+                continue;
+            }
+
+            if (knownCode.Contains(snippet.CodeText))
             {
                 continue;
             }
 
-            knownIds.Add(snippet.Id);
+            existingById[snippet.Id] = snippet;
             knownCode.Add(snippet.CodeText);
             missing.Add(snippet);
         }
 
-        if (missing.Count == 0)
+        if (missing.Count > 0)
         {
-            return 0;
+            context.CodeSnippets.AddRange(missing);
+            hasChanges = true;
         }
 
-        context.CodeSnippets.AddRange(missing);
-        await context.SaveChangesAsync(cancellationToken);
+        if (hasChanges)
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+
         return missing.Count;
     }
 

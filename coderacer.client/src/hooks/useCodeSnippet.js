@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fetchCodeSnippet } from '../api/codeSnippetsApi';
 
 function useCodeSnippet(selectedLanguage, selectedDifficulty = null, selectedTopic = null) {
@@ -6,6 +6,7 @@ function useCodeSnippet(selectedLanguage, selectedDifficulty = null, selectedTop
     const [error, setError] = useState(null);
     const [loading, setLoading] = useState(selectedLanguage !== null);
     const [retryCount, setRetryCount] = useState(0);
+    const cacheRef = useRef(new Map());
 
     useEffect(() => {
         if (!selectedLanguage) {
@@ -13,8 +14,17 @@ function useCodeSnippet(selectedLanguage, selectedDifficulty = null, selectedTop
         }
 
         let cancelled = false;
+        const cacheKey = `${selectedLanguage}|${selectedDifficulty ?? ''}|${selectedTopic ?? ''}`;
+        const cachedSnippet = cacheRef.current.get(cacheKey);
 
-        fetchCodeSnippet(selectedLanguage, selectedDifficulty, selectedTopic)
+        const request = cachedSnippet
+            ? Promise.resolve(cachedSnippet)
+            : fetchCodeSnippet(selectedLanguage, selectedDifficulty, selectedTopic).then(data => {
+                cacheRef.current.set(cacheKey, data);
+                return data;
+            });
+
+        request
             .then(data => {
                 if (!cancelled) {
                     setSnippet(data);
