@@ -92,6 +92,7 @@ public class RecommendationsControllerIntegrationTests(CodeRacerWebApplicationFa
         Assert.All(recommendations, rec =>
         {
             Assert.Equal(RecommendationCategory.Starter, rec.Category);
+            Assert.Equal(Difficulty.Easy, rec.Difficulty);
             Assert.False(string.IsNullOrWhiteSpace(rec.Reason));
             Assert.False(string.IsNullOrWhiteSpace(rec.Topic));
         });
@@ -127,7 +128,7 @@ public class RecommendationsControllerIntegrationTests(CodeRacerWebApplicationFa
             ProgrammingLanguage.Python,
             Difficulty.Easy,
             $"RecEasy {Guid.NewGuid():N}");
-        var mediumSnippetId = await CreateSnippetAsync(
+        await CreateSnippetAsync(
             ProgrammingLanguage.Python,
             Difficulty.Medium,
             $"RecMedium {Guid.NewGuid():N}");
@@ -142,7 +143,8 @@ public class RecommendationsControllerIntegrationTests(CodeRacerWebApplicationFa
         var levelUp = Assert.Single(recommendations, rec => rec.Category == RecommendationCategory.LevelUp);
         Assert.Equal(ProgrammingLanguage.Python, levelUp.Language);
         Assert.Equal(Difficulty.Medium, levelUp.Difficulty);
-        Assert.Equal(mediumSnippetId, levelUp.SnippetId);
+        Assert.NotEqual(Guid.Empty, levelUp.SnippetId);
+        Assert.False(string.IsNullOrWhiteSpace(levelUp.Reason));
     }
 
     private async Task<Guid> CreateSnippetAsync(

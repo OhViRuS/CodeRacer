@@ -2,7 +2,6 @@ using CodeRacer.Server.Controllers;
 using CodeRacer.Server.Dtos;
 using CodeRacer.Server.Interfaces;
 using CodeRacer.Server.Models;
-using CodeRacer.Server.Services;
 using CodeRacer.Server.Tests.TestDoubles;
 using Microsoft.AspNetCore.Mvc;
 using NSubstitute;
@@ -34,7 +33,7 @@ public class RecommendationsControllerTests
     [Theory]
     [InlineData(0)]
     [InlineData(-5)]
-    [InlineData(RecommendationService.MaxLimit + 1)]
+    [InlineData(RecommendationLimits.MaxLimit + 1)]
     public async Task Get_InvalidLimit_ReturnsBadRequestWithoutCallingService(int invalidLimit)
     {
         _sut.SignedInAs(Guid.NewGuid());

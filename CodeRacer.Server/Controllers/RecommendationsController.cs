@@ -1,7 +1,6 @@
 using CodeRacer.Server.Dtos;
 using CodeRacer.Server.Extensions;
 using CodeRacer.Server.Interfaces;
-using CodeRacer.Server.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -25,7 +24,7 @@ public class RecommendationsController(IRecommendationService recommendationServ
     /// </summary>
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<ChallengeRecommendationDto>>> Get(
-        [FromQuery] int limit = RecommendationService.DefaultLimit,
+        [FromQuery] int limit = RecommendationLimits.DefaultLimit,
         CancellationToken cancellationToken = default)
     {
         if (!User.TryGetUserId(out var userId))
@@ -33,9 +32,9 @@ public class RecommendationsController(IRecommendationService recommendationServ
             return Unauthorized();
         }
 
-        if (limit is < 1 or > RecommendationService.MaxLimit)
+        if (limit is < 1 or > RecommendationLimits.MaxLimit)
         {
-            return BadRequest($"Limit must be between 1 and {RecommendationService.MaxLimit}.");
+            return BadRequest($"Limit must be between 1 and {RecommendationLimits.MaxLimit}.");
         }
 
         var recommendations = await _recommendationService.GetRecommendationsAsync(userId, limit, cancellationToken);

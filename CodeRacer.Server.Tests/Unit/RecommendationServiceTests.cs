@@ -34,7 +34,7 @@ public class RecommendationServiceTests
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    [InlineData(RecommendationService.MaxLimit + 1)]
+    [InlineData(RecommendationLimits.MaxLimit + 1)]
     public async Task GetRecommendationsAsync_InvalidLimit_ThrowsArgumentOutOfRangeException(int invalidLimit)
     {
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
@@ -60,24 +60,27 @@ public class RecommendationServiceTests
     }
 
     [Fact]
-    public async Task GetRecommendationsAsync_NewUser_ReturnsStarterRecommendationsAcrossDistinctLanguages()
+    public async Task GetRecommendationsAsync_NewUser_PrefersEasySnippetsOverHardSnippetsEvenFromUntriedLanguage()
     {
-        var pythonEasy1 = CreateSnippet(ProgrammingLanguage.Python, Difficulty.Easy, "Output");
-        var pythonEasy2 = CreateSnippet(ProgrammingLanguage.Python, Difficulty.Easy, "Loops");
         var csharpEasy = CreateSnippet(ProgrammingLanguage.CSharp, Difficulty.Easy, "Output");
-        var jsHard = CreateSnippet(ProgrammingLanguage.JavaScript, Difficulty.Hard, "Closures");
+        var cppEasy = CreateSnippet(ProgrammingLanguage.Cpp, Difficulty.Easy, "Output");
+        var pythonEasy1 = CreateSnippet(ProgrammingLanguage.Python, Difficulty.Easy, "Output");
+        var pythonEasy2 = CreateSnippet(ProgrammingLanguage.Python, Difficulty.Easy, "Input and Output");
+        var jsHard = CreateSnippet(ProgrammingLanguage.JavaScript, Difficulty.Hard, "Output");
 
-        SetupData([jsHard, pythonEasy2, csharpEasy, pythonEasy1], []);
+        SetupData([jsHard, pythonEasy2, csharpEasy, cppEasy, pythonEasy1], []);
 
-        var result = await _sut.GetRecommendationsAsync(_userId, 3, CancellationToken.None);
+        var result = await _sut.GetRecommendationsAsync(_userId, 4, CancellationToken.None);
 
-        Assert.Equal(3, result.Count);
-        Assert.All(result, rec => Assert.Equal(RecommendationCategory.Starter, rec.Category));
-        Assert.Equal(3, result.Select(rec => rec.Language).Distinct().Count());
-        // Easy snippets come before Hard snippets.
-        Assert.Equal(Difficulty.Easy, result[0].Difficulty);
-        Assert.Equal(Difficulty.Easy, result[1].Difficulty);
-        Assert.Equal(ProgrammingLanguage.JavaScript, result[2].Language);
+        Assert.Equal(4, result.Count);
+        Assert.All(result, rec =>
+        {
+            Assert.Equal(RecommendationCategory.Starter, rec.Category);
+            Assert.Equal(Difficulty.Easy, rec.Difficulty);
+        });
+        // First 3 slots cover all 3 languages that have Easy snippets; 4th slot uses the 2nd Python Easy instead of JS Hard.
+        Assert.Equal(3, result.Take(3).Select(rec => rec.Language).Distinct().Count());
+        Assert.DoesNotContain(result, rec => rec.SnippetId == jsHard.Id);
     }
 
     [Fact]
@@ -146,7 +149,7 @@ public class RecommendationServiceTests
     }
 
     [Fact]
-    public async Task GetRecommendationsAsync_UntriedLanguageAndTopic_RecommendsExploreNewInPriorityOrder()
+    public async Task GetRecommendationsAsync_ExploreNewCappedInPrimaryPass_LeavesRoomForSpeedPracticeAndFillsRemaining()
     {
         var pythonOutput = CreateSnippet(ProgrammingLanguage.Python, Difficulty.Easy, "Output");
         var pythonLoops = CreateSnippet(ProgrammingLanguage.Python, Difficulty.Easy, "Loops");
@@ -158,12 +161,19 @@ public class RecommendationServiceTests
             [pythonOutput, pythonLoops, pythonOutput2, csharpOutput],
             [CreateRace(pythonOutput.Id, typingSpeed: 45, accuracy: 92.0, mistakes: 2)]);
 
-        var result = await _sut.GetRecommendationsAsync(_userId, 3, CancellationToken.None);
+        var result = await _sut.GetRecommendationsAsync(_userId, 4, CancellationToken.None);
 
-        Assert.Equal(3, result.Count);
-        Assert.All(result, rec => Assert.Equal(RecommendationCategory.ExploreNew, rec.Category));
-        // Untried language first, then untried topic, then untried snippet in an existing topic.
-        Assert.Equal([csharpOutput.Id, pythonLoops.Id, pythonOutput2.Id], result.Select(rec => rec.SnippetId));
+        Assert.Equal(4, result.Count);
+        // Primary pass: 1 ExploreNew (untried language), then 1 SpeedPractice (slowest raced snippet).
+        // Fill pass: remaining ExploreNew slots in order (untried topic, then remaining untried snippet).
+        Assert.Equal(RecommendationCategory.ExploreNew, result[0].Category);
+        Assert.Equal(csharpOutput.Id, result[0].SnippetId);
+        Assert.Equal(RecommendationCategory.SpeedPractice, result[1].Category);
+        Assert.Equal(pythonOutput.Id, result[1].SnippetId);
+        Assert.Equal(RecommendationCategory.ExploreNew, result[2].Category);
+        Assert.Equal(pythonLoops.Id, result[2].SnippetId);
+        Assert.Equal(RecommendationCategory.ExploreNew, result[3].Category);
+        Assert.Equal(pythonOutput2.Id, result[3].SnippetId);
     }
 
     [Fact]
@@ -277,14 +287,41 @@ public class RecommendationServiceTests
                 CreateRace(pythonOutput.Id, typingSpeed: 46, accuracy: 93.0, mistakes: 2)
             ]);
 
-        var result = await _sut.GetRecommendationsAsync(_userId, 3, CancellationToken.None);
+        var result = await _sut.GetRecommendationsAsync(_userId, 4, CancellationToken.None);
 
-        Assert.Equal(3, result.Count);
-        Assert.All(result, rec => Assert.Equal(RecommendationCategory.ExploreNew, rec.Category));
-        // Pass 1 picks 1 snippet from untried C# (Loops sorts alphabetically before Output),
-        // Pass 2 picks untried topic in already-raced Python (Loops) before C#'s second topic,
-        // Pass 3 fills the final slot with the remaining untried C# snippet.
-        Assert.Equal([csharpLoops.Id, pythonLoops.Id, csharpOutput.Id], result.Select(rec => rec.SnippetId));
+        Assert.Equal(4, result.Count);
+        var exploreIds = result
+            .Where(rec => rec.Category == RecommendationCategory.ExploreNew)
+            .Select(rec => rec.SnippetId)
+            .ToList();
+        // ExploreNew pass 1 picks 1 snippet from untried C# (Loops sorts alphabetically before Output),
+        // pass 2 picks the untried topic in already-raced Python (Loops) before C#'s second topic,
+        // pass 3 fills with the remaining untried C# snippet.
+        Assert.Equal([csharpLoops.Id, pythonLoops.Id, csharpOutput.Id], exploreIds);
+        Assert.Contains(result, rec => rec.Category == RecommendationCategory.SpeedPractice && rec.SnippetId == pythonOutput.Id);
+    }
+
+    [Fact]
+    public async Task GetRecommendationsAsync_CustomInjectedRule_RunsInPriorityOrderWithoutModifyingService()
+    {
+        var snippet = CreateSnippet(ProgrammingLanguage.Python, Difficulty.Easy, "Output");
+        SetupData([snippet], [CreateRace(snippet.Id, typingSpeed: 60, accuracy: 95.0, mistakes: 0)]);
+
+        var customRule = Substitute.For<IRecommendationRule>();
+        customRule.Priority.Returns(1);
+        customRule.When(rule => rule.Apply(Arg.Any<RecommendationContext>(), Arg.Any<int>()))
+            .Do(call =>
+            {
+                var ctx = call.Arg<RecommendationContext>();
+                ctx.TryAdd(ctx.OrderedSnippets[0], RecommendationCategory.ExploreNew, "Custom rule recommendation.");
+            });
+
+        var service = new RecommendationService(_raceResultRepository, _snippetProvider, [customRule]);
+
+        var result = await service.GetRecommendationsAsync(_userId, 1, CancellationToken.None);
+
+        var single = Assert.Single(result);
+        Assert.Equal("Custom rule recommendation.", single.Reason);
     }
 
     [Fact]

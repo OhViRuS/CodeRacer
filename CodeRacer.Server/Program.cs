@@ -40,6 +40,11 @@ builder.Services.AddScoped<IRaceResultService>(services => new RaceResultService
     services.GetRequiredService<RaceResultService>(),
     services.GetRequiredService<ICodeRacerMetrics>()));
 builder.Services.AddScoped<ILeaderboardService, LeaderboardService>();
+builder.Services.AddSingleton<IRecommendationRule, StarterRecommendationRule>();
+builder.Services.AddSingleton<IRecommendationRule, AccuracyPracticeRecommendationRule>();
+builder.Services.AddSingleton<IRecommendationRule, LevelUpRecommendationRule>();
+builder.Services.AddSingleton<IRecommendationRule, ExploreNewRecommendationRule>();
+builder.Services.AddSingleton<IRecommendationRule, SpeedPracticeRecommendationRule>();
 builder.Services.AddScoped<IRecommendationService, RecommendationService>();
 builder.Services.AddSingleton<ILeaderboardCache, LeaderboardCache>(); // shared by all requests
 builder.Services.AddSingleton<ICodeRacerMetrics, CodeRacerMetrics>(); // shared counters, like the lobbies they count
