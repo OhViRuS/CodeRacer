@@ -6,12 +6,11 @@ namespace CodeRacer.Server.Strategies;
 
 /// <summary>
 /// Recommends targeted practice for (Language, Difficulty, Topic) groups where a player
-/// has completed at least <see cref="MinRacesForEvaluation"/> races with average accuracy
-/// below <see cref="LowAccuracyThreshold"/>.
+/// has completed at least <see cref="RecommendationContext.MinRacesForEvaluation"/> races
+/// with average accuracy below <see cref="LowAccuracyThreshold"/>.
 /// </summary>
 public sealed class AccuracyPracticeRecommendationRule : IRecommendationRule
 {
-    public const int MinRacesForEvaluation = 2;
     public const double LowAccuracyThreshold = 90.0;
 
     public int Priority => 10;
@@ -28,7 +27,7 @@ public sealed class AccuracyPracticeRecommendationRule : IRecommendationRule
                 race.Snippet.Language,
                 race.Snippet.Difficulty,
                 Topic: RecommendationContext.NormalizeTopic(race.Snippet.ProgrammingConcept)))
-            .Where(group => group.Count() >= MinRacesForEvaluation)
+            .Where(group => group.Count() >= RecommendationContext.MinRacesForEvaluation)
             .Select(group => new
             {
                 group.Key.Language,

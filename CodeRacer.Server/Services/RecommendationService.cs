@@ -13,12 +13,12 @@ namespace CodeRacer.Server.Services;
 public sealed class RecommendationService(
     IRaceResultRepository raceResultRepository,
     ICodeSnippetProvider snippetProvider,
-    IEnumerable<IRecommendationRule>? rules = null) : IRecommendationService
+    IEnumerable<IRecommendationRule> rules) : IRecommendationService
 {
     private readonly IRaceResultRepository _raceResultRepository = raceResultRepository;
     private readonly ICodeSnippetProvider _snippetProvider = snippetProvider;
     private readonly IReadOnlyList<IRecommendationRule> _rules =
-        (rules?.Any() == true ? rules : DefaultRules())
+        (rules ?? throw new ArgumentNullException(nameof(rules)))
             .OrderBy(rule => rule.Priority)
             .ToList();
 
@@ -92,13 +92,4 @@ public sealed class RecommendationService(
 
         return context.Recommendations;
     }
-
-    private static IEnumerable<IRecommendationRule> DefaultRules() =>
-    [
-        new StarterRecommendationRule(),
-        new AccuracyPracticeRecommendationRule(),
-        new LevelUpRecommendationRule(),
-        new ExploreNewRecommendationRule(),
-        new SpeedPracticeRecommendationRule()
-    ];
 }

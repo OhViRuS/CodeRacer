@@ -6,13 +6,12 @@ namespace CodeRacer.Server.Strategies;
 
 /// <summary>
 /// Recommends stepping up to a harder difficulty in a language once the player has
-/// mastered a lower difficulty (at least <see cref="MinRacesForEvaluation"/> races with
-/// average accuracy >= <see cref="MasteryAccuracyThreshold"/> and speed >= <see cref="MasterySpeedThreshold"/>).
+/// mastered a lower difficulty (at least <see cref="RecommendationContext.MinRacesForEvaluation"/>
+/// races with average accuracy >= <see cref="MasteryAccuracyThreshold"/> and speed >= <see cref="MasterySpeedThreshold"/>).
 /// Bases the step-up on the highest mastered difficulty per language.
 /// </summary>
 public sealed class LevelUpRecommendationRule : IRecommendationRule
 {
-    public const int MinRacesForEvaluation = 2;
     public const double MasteryAccuracyThreshold = 95.0;
     public const double MasterySpeedThreshold = 50.0;
 
@@ -27,7 +26,7 @@ public sealed class LevelUpRecommendationRule : IRecommendationRule
 
         var masteredByLanguage = context.MatchedRaces
             .GroupBy(race => (race.Snippet.Language, race.Snippet.Difficulty))
-            .Where(group => group.Count() >= MinRacesForEvaluation)
+            .Where(group => group.Count() >= RecommendationContext.MinRacesForEvaluation)
             .Select(group => new
             {
                 group.Key.Language,

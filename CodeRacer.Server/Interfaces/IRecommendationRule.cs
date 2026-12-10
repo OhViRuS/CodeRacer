@@ -1,4 +1,4 @@
-using CodeRacer.Server.Models;
+using CodeRacer.Server.Strategies;
 
 namespace CodeRacer.Server.Interfaces;
 

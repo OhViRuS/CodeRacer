@@ -1,6 +1,7 @@
 using CodeRacer.Server.Dtos;
+using CodeRacer.Server.Models;
 
-namespace CodeRacer.Server.Models;
+namespace CodeRacer.Server.Strategies;
 
 /// <summary>
 /// Pairs a user's recorded race result with the still-existing code snippet it belongs to.
@@ -8,12 +9,14 @@ namespace CodeRacer.Server.Models;
 public sealed record MatchedRace(RaceResult Result, CodeSnippet Snippet);
 
 /// <summary>
-/// Shared state passed through <see cref="Interfaces.IRecommendationRule"/> implementations
-/// while building a single recommendation response. Guarantees no duplicate snippet IDs
+/// Shared per-request state passed through <see cref="Interfaces.IRecommendationRule"/> implementations
+/// while building a recommendation response. Guarantees no duplicate snippet IDs
 /// and enforces the requested result limit.
 /// </summary>
 public sealed class RecommendationContext
 {
+    public const int MinRacesForEvaluation = 2;
+
     private readonly List<ChallengeRecommendationDto> _recommendations;
     private readonly HashSet<Guid> _usedSnippetIds = [];
 

@@ -2,6 +2,7 @@ using CodeRacer.Server.Dtos;
 using CodeRacer.Server.Interfaces;
 using CodeRacer.Server.Models;
 using CodeRacer.Server.Services;
+using CodeRacer.Server.Strategies;
 using NSubstitute;
 
 namespace CodeRacer.Server.Tests.Unit;
@@ -15,7 +16,36 @@ public class RecommendationServiceTests
 
     public RecommendationServiceTests()
     {
-        _sut = new RecommendationService(_raceResultRepository, _snippetProvider);
+        _sut = new RecommendationService(_raceResultRepository, _snippetProvider, CreateDefaultRules());
+    }
+
+    private static IReadOnlyList<IRecommendationRule> CreateDefaultRules() =>
+    [
+        new StarterRecommendationRule(),
+        new AccuracyPracticeRecommendationRule(),
+        new LevelUpRecommendationRule(),
+        new ExploreNewRecommendationRule(),
+        new SpeedPracticeRecommendationRule()
+    ];
+
+    [Fact]
+    public void Constructor_NullRules_ThrowsArgumentNullException()
+    {
+        Assert.Throws<ArgumentNullException>(() =>
+            new RecommendationService(_raceResultRepository, _snippetProvider, null!));
+    }
+
+    [Fact]
+    public async Task GetRecommendationsAsync_EmptyRules_ReturnsEmptyWithoutFallingBack()
+    {
+        var snippet = CreateSnippet(ProgrammingLanguage.Python, Difficulty.Easy, "Output");
+        SetupData([snippet], []);
+
+        var service = new RecommendationService(_raceResultRepository, _snippetProvider, []);
+
+        var result = await service.GetRecommendationsAsync(_userId, 3, CancellationToken.None);
+
+        Assert.Empty(result);
     }
 
     [Fact]
