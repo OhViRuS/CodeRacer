@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using CodeRacer.Server.Data;
 using CodeRacer.Server.Extensions;
 using CodeRacer.Server.Interfaces;

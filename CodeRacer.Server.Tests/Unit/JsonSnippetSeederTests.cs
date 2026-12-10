@@ -1,4 +1,4 @@
-﻿using CodeRacer.Server.Data;
+using CodeRacer.Server.Data;
 using CodeRacer.Server.Models;
 using CodeRacer.Server.Services;
 using Microsoft.EntityFrameworkCore;
