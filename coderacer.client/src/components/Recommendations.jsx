@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
 import useRecommendations from '../hooks/useRecommendations';
+import { LANGUAGE_LABELS } from '../utils/languageLabels';
+import '../styles/Recommendations.css';
 
 const CATEGORY_LABELS = {
     Starter: 'Starter',
@@ -65,7 +67,7 @@ function Recommendations({
                             </h3>
 
                             <p className="recommendation-meta">
-                                {recommendation.language}
+                                {LANGUAGE_LABELS[recommendation.language] ?? recommendation.language}
                                 {' · '}
                                 {recommendation.difficulty}
                                 {' · '}

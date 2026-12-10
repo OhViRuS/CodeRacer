@@ -1,3 +1,5 @@
+import { NETWORK_ERROR_MESSAGE } from './apiErrors';
+
 export function fetchLanguages() {
     return fetch('/api/codesnippets/languages')
         .then(response => {
@@ -93,9 +95,15 @@ export function fetchCodeSnippet(language, difficulty = null, topic = null) {
 }
 
 export async function fetchCodeSnippetById(snippetId) {
-    const response = await fetch(
-        `/api/codesnippets/${encodeURIComponent(snippetId)}`
-    );
+    let response;
+
+    try {
+        response = await fetch(
+            `/api/codesnippets/${encodeURIComponent(snippetId)}`
+        );
+    } catch {
+        throw new Error(NETWORK_ERROR_MESSAGE);
+    }
 
     if (response.status === 404) {
         throw new Error('Recommended code snippet is no longer available');

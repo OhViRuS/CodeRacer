@@ -50,8 +50,10 @@ function App() {
 
     if (Boolean(gameStarted) !== wasGameStarted) {
         setWasGameStarted(Boolean(gameStarted));
-        if (gameStarted && isProfileOpen) {
+
+        if (gameStarted) {
             setIsProfileOpen(false);
+            setRecommendedSnippetId(null);
         }
     }
 
