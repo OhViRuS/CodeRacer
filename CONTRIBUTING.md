@@ -17,8 +17,11 @@ Example &mdash; Tomas picks up issue #12, "Add session search":
 ## Code Formatting
 
 - **Backend (C#):** run `dotnet format` before committing so contributions read the same regardless of which IDE wrote them.
-- **Frontend (JavaScript):** match the style already used under `coderacer.client/src` - most editors pick this up automatically if you have a formatter (Prettier/ESLint) configured.
-- Whichever IDE you use (Visual Studio, VS Code, or Rider), turning on "format on save" makes this automatic instead of a manual step before every commit.
+- **Frontend (JavaScript, JSX, CSS, etc.):** use Prettier with the configuration defined in `coderacer.client/.prettierrc.json`. Run the following commands from the `coderacer.client` directory:
+  - `npm run format` — automatically format frontend files.
+  - `npm run format:check` — verify formatting without modifying files.
+- CI checks both backend and frontend formatting. Make sure formatting checks pass before opening a pull request.
+- Whichever IDE you use (Visual Studio, VS Code, or Rider), turning on "format on save" with the appropriate formatter makes this automatic instead of a manual step before every commit.
 
 ## Opening a Pull Request
 

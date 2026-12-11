@@ -45,7 +45,7 @@ jobs:
           path: coverage-report/
           if-no-files-found: warn
 
-  # Frontend: formatting, lint, every Vitest test, and a production build.
+  # Frontend: lint, every Vitest test, a production build, and formatting.
   frontend-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 15          # instead of the default 6 hours, if anything hangs
@@ -68,9 +68,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Check frontend formatting
-        run: npm run format:check
-
       - name: Lint
         run: npm run lint -- --max-warnings 0
 
@@ -79,6 +76,9 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Check frontend formatting
+        run: npm run format:check
 
   # Formatting: C# must match `dotnet format`, and a pull request
   # must not add trailing whitespace to any file (CSS, JS, C#, ...).
