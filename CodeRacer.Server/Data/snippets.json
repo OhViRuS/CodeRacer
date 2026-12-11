@@ -1,37 +1,1521 @@
 [
   {
-    "Id": "e8b7d1a2-3f4c-4a1b-8f2c-0d1e2f3a4b5c",
-    "CodeText": "Console.WriteLine(\"Hello World\");",
+    "Id": "e7dba1aa-c508-45a5-8404-5ac499825772",
+    "CodeText": "string app = \"CodeRacer\";\nint version = 1;\nConsole.WriteLine($\"Welcome to {app} v{version}!\");",
     "Language": 0,
     "Difficulty": 0,
     "ProgrammingConcept": "Output"
   },
   {
-    "Id": "a1b2c3d4-5e6f-4710-9abc-def012345678",
-    "CodeText": "console.log('Hello World');",
-    "Language": 3,
-    "Difficulty": 2,
-    "ProgrammingConcept": "Output"
-  },
-  {
-    "Id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
-    "CodeText": "print(\"Hello World\")",
-    "Language": 2,
+    "Id": "5194ca28-7804-4621-8986-964db2cfabd7",
+    "CodeText": "string user = \"Alex\";\nint level = 3;\nConsole.WriteLine($\"Player {user} reached level {level}.\");",
+    "Language": 0,
     "Difficulty": 0,
     "ProgrammingConcept": "Output"
   },
   {
-    "Id": "3b241101-e2bb-4255-8caf-4136c566a962",
-    "CodeText": "std::cout << \"Hello World\" << std::endl;",
+    "Id": "c927bc18-019e-4651-9f46-7c6d64f1e79e",
+    "CodeText": "string[] items = [\"Keyboard\", \"Monitor\", \"Mouse\"];\ndecimal[] prices = [79.99m, 249.50m, 39.00m];\nfor (int i = 0; i < items.Length; i++)\n{\n    Console.WriteLine($\"{i + 1}. {items[i],-10} ${prices[i],6:F2}\");\n}",
+    "Language": 0,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Output"
+  },
+  {
+    "Id": "b64f49e4-fd99-4301-8bb9-4cea89abd8e2",
+    "CodeText": "var scores = new Dictionary<string, int>\n{\n    [\"Mia\"] = 92,\n    [\"Noah\"] = 85,\n    [\"Liam\"] = 97\n};\nforeach (var entry in scores)\n{\n    Console.WriteLine($\"{entry.Key}: {entry.Value} pts\");\n}",
+    "Language": 0,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Output"
+  },
+  {
+    "Id": "090c29a6-c130-4882-8d04-bda63300f553",
+    "CodeText": "var results = new (string Name, double Wpm, double Accuracy)[]\n{\n    (\"Ada\", 94.5, 98.2),\n    (\"Grace\", 102.3, 99.1),\n    (\"Linus\", 88.0, 96.4)\n};\nConsole.WriteLine($\"{\"Player\",-10} | {\"WPM\",6} | {\"Accuracy\",8}\");\nConsole.WriteLine(new string('-', 30));\nforeach (var r in results.OrderByDescending(x => x.Wpm))\n{\n    Console.WriteLine($\"{r.Name,-10} | {r.Wpm,6:F1} | {r.Accuracy,7:F1}%\");\n}",
+    "Language": 0,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Output"
+  },
+  {
+    "Id": "f759aa65-68c6-44c5-8677-e2c57f1aae93",
+    "CodeText": "var logs = new (string Level, string Message)[]\n{\n    (\"INFO\", \"Server started on port 5000\"),\n    (\"WARN\", \"Cache miss for leaderboard\"),\n    (\"ERROR\", \"Database timeout after 30s\")\n};\nvar formatted = logs.Select((log, idx) =>\n    $\"[{idx + 1:D2}] [{log.Level,-5}] {log.Message}\");\nConsole.WriteLine(string.Join(Environment.NewLine, formatted));",
+    "Language": 0,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Output"
+  },
+  {
+    "Id": "3dbeddc7-3303-451d-8fb9-09da72e7364a",
+    "CodeText": "int age = 20;\nif (age >= 18)\n{\n    Console.WriteLine(\"Access granted\");\n}",
+    "Language": 0,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Conditionals"
+  },
+  {
+    "Id": "25bc9914-92d1-4366-80c0-405480d8f5ec",
+    "CodeText": "int number = 7;\nstring parity = number % 2 == 0 ? \"Even\" : \"Odd\";\nConsole.WriteLine(parity);",
+    "Language": 0,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Conditionals"
+  },
+  {
+    "Id": "0c3895b1-83ab-432d-9a17-67f8d2897338",
+    "CodeText": "int score = 84;\nstring grade = score switch\n{\n    >= 90 => \"A\",\n    >= 80 => \"B\",\n    >= 70 => \"C\",\n    >= 60 => \"D\",\n    _ => \"F\"\n};\nConsole.WriteLine($\"Grade: {grade}\");",
+    "Language": 0,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Conditionals"
+  },
+  {
+    "Id": "c60997ad-ecbf-4c71-8ac3-8b64dbade366",
+    "CodeText": "int year = 2024;\nbool isLeap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;\nif (isLeap)\n{\n    Console.WriteLine($\"{year} is a leap year.\");\n}\nelse\n{\n    Console.WriteLine($\"{year} is not a leap year.\");\n}",
+    "Language": 0,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Conditionals"
+  },
+  {
+    "Id": "ce52832e-b2d1-4e7f-a63c-af252b75c38a",
+    "CodeText": "static decimal CalculateShipping(decimal orderTotal, bool isMember, string region)\n{\n    if (orderTotal <= 0m)\n    {\n        return 0m;\n    }\n\n    return (isMember, region, orderTotal) switch\n    {\n        (true, \"EU\" or \"US\", >= 50m) => 0m,\n        (true, _, _) => 4.99m,\n        (false, \"EU\", >= 100m) => 5.00m,\n        (false, \"US\", _) => 9.99m,\n        _ => 14.99m\n    };\n}\nConsole.WriteLine(CalculateShipping(75m, true, \"EU\"));",
+    "Language": 0,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Conditionals"
+  },
+  {
+    "Id": "c8a7df93-7565-4cc1-b95b-867d6d59436d",
+    "CodeText": "static string ClassifyToken(string input)\n{\n    if (string.IsNullOrWhiteSpace(input))\n    {\n        return \"Empty\";\n    }\n\n    if (int.TryParse(input, out int n))\n    {\n        return n >= 0 ? \"PositiveInt\" : \"NegativeInt\";\n    }\n\n    return char.IsLetter(input[0]) && input.All(c => char.IsLetterOrDigit(c) || c == '_')\n        ? \"Identifier\"\n        : \"Symbol\";\n}\nConsole.WriteLine(ClassifyToken(\"max_speed\"));",
+    "Language": 0,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Conditionals"
+  },
+  {
+    "Id": "41327143-41ba-4650-a72f-551cdbf3ef45",
+    "CodeText": "for (int i = 1; i <= 5; i++)\n{\n    Console.WriteLine(i);\n}",
+    "Language": 0,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Loops"
+  },
+  {
+    "Id": "3acddab4-3e13-4824-b655-dfc9b0a67c2e",
+    "CodeText": "int count = 3;\nwhile (count > 0)\n{\n    Console.WriteLine(count);\n    count--;\n}",
+    "Language": 0,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Loops"
+  },
+  {
+    "Id": "308507f1-c014-47fc-b6fb-e62f91de1c58",
+    "CodeText": "int[] values = [4, 7, 12, 5, 8, 3];\nint evenSum = 0;\nforeach (int value in values)\n{\n    if (value % 2 == 0)\n    {\n        evenSum += value;\n    }\n}\nConsole.WriteLine($\"Even sum: {evenSum}\");",
+    "Language": 0,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Loops"
+  },
+  {
+    "Id": "7f0fe69a-4859-4bf8-9b59-67dee7b0f97a",
+    "CodeText": "int rows = 4;\nfor (int i = 1; i <= rows; i++)\n{\n    string line = \"\";\n    for (int j = 0; j < i; j++)\n    {\n        line += \"*\";\n    }\n    Console.WriteLine(line);\n}",
+    "Language": 0,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Loops"
+  },
+  {
+    "Id": "ef967534-839f-48ac-90af-102a510e367f",
+    "CodeText": "int[,] matrix = { { 1, 2, 3 }, { 4, 5, 6 }, { 7, 8, 9 } };\nint diagonalSum = 0;\nfor (int row = 0; row < matrix.GetLength(0); row++)\n{\n    int rowSum = 0;\n    for (int col = 0; col < matrix.GetLength(1); col++)\n    {\n        rowSum += matrix[row, col];\n        if (row == col)\n        {\n            diagonalSum += matrix[row, col];\n        }\n    }\n    Console.WriteLine($\"Row {row}: {rowSum}\");\n}\nConsole.WriteLine($\"Diagonal: {diagonalSum}\");",
+    "Language": 0,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Loops"
+  },
+  {
+    "Id": "e55e01b3-be01-4834-b2a5-ff5f4cf4ca64",
+    "CodeText": "var primes = new List<int>();\nfor (int n = 2; n <= 30; n++)\n{\n    bool isPrime = true;\n    for (int d = 2; d * d <= n; d++)\n    {\n        if (n % d == 0)\n        {\n            isPrime = false;\n            break;\n        }\n    }\n    if (isPrime)\n    {\n        primes.Add(n);\n    }\n}\nConsole.WriteLine(string.Join(\", \", primes));",
+    "Language": 0,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Loops"
+  },
+  {
+    "Id": "dacac906-b8db-4448-a8e1-c1119c854ec6",
+    "CodeText": "static int Add(int a, int b)\n{\n    return a + b;\n}\nConsole.WriteLine(Add(4, 6));",
+    "Language": 0,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Functions"
+  },
+  {
+    "Id": "8ab2de24-b18b-4aa1-9ec8-dd9160876efb",
+    "CodeText": "static double ToFahrenheit(double celsius) => celsius * 9.0 / 5.0 + 32.0;\nConsole.WriteLine(ToFahrenheit(25.0));",
+    "Language": 0,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Functions"
+  },
+  {
+    "Id": "3b74df6d-3382-49c7-b750-2b2241e0ba38",
+    "CodeText": "static double CalculateAverage(int[] numbers, int decimals = 2)\n{\n    if (numbers.Length == 0)\n    {\n        return 0.0;\n    }\n\n    double sum = numbers.Sum();\n    return Math.Round(sum / numbers.Length, decimals);\n}\nConsole.WriteLine(CalculateAverage([10, 15, 22]));",
+    "Language": 0,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Functions"
+  },
+  {
+    "Id": "47ed7f67-556c-4bc0-9467-10f14a67f2eb",
+    "CodeText": "static int Factorial(int n)\n{\n    if (n <= 1)\n    {\n        return 1;\n    }\n\n    return n * Factorial(n - 1);\n}\nConsole.WriteLine(Factorial(5));",
+    "Language": 0,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Functions"
+  },
+  {
+    "Id": "5d5ebe52-c4f5-45bb-8cae-a740de5105bb",
+    "CodeText": "static TResult? Retry<TResult>(Func<TResult> action, int maxAttempts = 3)\n{\n    for (int attempt = 1; attempt <= maxAttempts; attempt++)\n    {\n        try\n        {\n            return action();\n        }\n        catch when (attempt < maxAttempts)\n        {\n        }\n    }\n    return default;\n}\nConsole.WriteLine(Retry(() => 42));",
+    "Language": 0,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Functions"
+  },
+  {
+    "Id": "e5833519-e143-4857-84ec-263374bcb9c4",
+    "CodeText": "static IEnumerable<int> FilterAndMap(\n    IEnumerable<int> source,\n    Func<int, bool> predicate,\n    Func<int, int> transform)\n{\n    foreach (int item in source)\n    {\n        if (predicate(item))\n        {\n            yield return transform(item);\n        }\n    }\n}\nvar result = FilterAndMap([1, 2, 3, 4, 5], x => x % 2 == 1, x => x * x);\nConsole.WriteLine(string.Join(\", \", result));",
+    "Language": 0,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Functions"
+  },
+  {
+    "Id": "47434f31-5871-4489-a195-17eacfe011fd",
+    "CodeText": "string word = \"CodeRacer\";\nConsole.WriteLine(word.ToUpper());\nConsole.WriteLine(word.Length);",
+    "Language": 0,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Strings"
+  },
+  {
+    "Id": "aa7a7f48-6ec9-421d-9a66-0010615a12b4",
+    "CodeText": "string text = \"  hello csharp  \";\nstring clean = text.Trim().Replace(\"csharp\", \"C#\");\nConsole.WriteLine(clean);",
+    "Language": 0,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Strings"
+  },
+  {
+    "Id": "f8d49221-b638-4a36-be06-5ea57ba48a5c",
+    "CodeText": "string sentence = \"fast typing builds muscle memory\";\nstring[] words = sentence.Split(' ', StringSplitOptions.RemoveEmptyEntries);\nfor (int i = 0; i < words.Length; i++)\n{\n    words[i] = char.ToUpper(words[i][0]) + words[i][1..];\n}\nConsole.WriteLine(string.Join(' ', words));",
+    "Language": 0,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Strings"
+  },
+  {
+    "Id": "5241eccc-0406-4986-b937-b23d9ae8a9a7",
+    "CodeText": "string input = \"RaceCar\";\nstring lower = input.ToLowerInvariant();\nchar[] chars = lower.ToCharArray();\nArray.Reverse(chars);\nbool isPalindrome = lower == new string(chars);\nConsole.WriteLine(isPalindrome);",
+    "Language": 0,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Strings"
+  },
+  {
+    "Id": "ad4100bb-1db7-4cde-a30f-25a631950aae",
+    "CodeText": "static string RunLengthEncode(string input)\n{\n    if (string.IsNullOrEmpty(input))\n    {\n        return string.Empty;\n    }\n\n    var sb = new System.Text.StringBuilder();\n    int count = 1;\n    for (int i = 1; i <= input.Length; i++)\n    {\n        if (i < input.Length && input[i] == input[i - 1])\n        {\n            count++;\n        }\n        else\n        {\n            sb.Append(input[i - 1]).Append(count);\n            count = 1;\n        }\n    }\n    return sb.ToString();\n}\nConsole.WriteLine(RunLengthEncode(\"aaabbcddd\"));",
+    "Language": 0,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Strings"
+  },
+  {
+    "Id": "79f8b28b-72ac-48f6-8d67-4cc9915966d9",
+    "CodeText": "static string ToSnakeCase(string input)\n{\n    var sb = new System.Text.StringBuilder();\n    for (int i = 0; i < input.Length; i++)\n    {\n        char c = input[i];\n        if (char.IsUpper(c) && i > 0 && input[i - 1] != '_')\n        {\n            sb.Append('_');\n        }\n        sb.Append(char.ToLowerInvariant(c));\n    }\n    return sb.ToString();\n}\nConsole.WriteLine(ToSnakeCase(\"UserProfileStats\"));",
+    "Language": 0,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Strings"
+  },
+  {
+    "Id": "084c1c52-b4ad-452b-b902-f1b69c763afa",
+    "CodeText": "var languages = new List<string> { \"C#\", \"C++\", \"Python\" };\nlanguages.Add(\"JavaScript\");\nConsole.WriteLine(languages.Count);",
+    "Language": 0,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Data Structures"
+  },
+  {
+    "Id": "68f7eeb8-852a-46cf-851a-6e3581e8c315",
+    "CodeText": "var stack = new Stack<int>();\nstack.Push(10);\nstack.Push(20);\nConsole.WriteLine(stack.Pop());",
+    "Language": 0,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Data Structures"
+  },
+  {
+    "Id": "d389c749-4a9a-4a61-9302-3c76c1a3ca5a",
+    "CodeText": "string[] tags = [\"loops\", \"oop\", \"loops\", \"strings\", \"oop\"];\nvar counts = new Dictionary<string, int>();\nforeach (string tag in tags)\n{\n    counts[tag] = counts.GetValueOrDefault(tag) + 1;\n}\nforeach (var (key, value) in counts)\n{\n    Console.WriteLine($\"{key}: {value}\");\n}",
+    "Language": 0,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Data Structures"
+  },
+  {
+    "Id": "b6b5316a-df47-4356-a2ea-5b57040cc0ff",
+    "CodeText": "var queue = new Queue<string>();\nqueue.Enqueue(\"Alice\");\nqueue.Enqueue(\"Bob\");\nqueue.Enqueue(\"Cara\");\nwhile (queue.Count > 0)\n{\n    string next = queue.Dequeue();\n    Console.WriteLine($\"Serving {next}\");\n}",
+    "Language": 0,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Data Structures"
+  },
+  {
+    "Id": "df3605e0-8cfc-4094-99c8-cdab1edd7c2f",
+    "CodeText": "static bool HasBalancedBrackets(string text)\n{\n    var pairs = new Dictionary<char, char> { [')'] = '(', [']'] = '[', ['}'] = '{' };\n    var stack = new Stack<char>();\n    foreach (char c in text)\n    {\n        if (pairs.ContainsValue(c))\n        {\n            stack.Push(c);\n        }\n        else if (pairs.TryGetValue(c, out char expected))\n        {\n            if (stack.Count == 0 || stack.Pop() != expected)\n            {\n                return false;\n            }\n        }\n    }\n    return stack.Count == 0;\n}\nConsole.WriteLine(HasBalancedBrackets(\"fn(a[0], {b})\"));",
+    "Language": 0,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Data Structures"
+  },
+  {
+    "Id": "1a4022d8-627c-4b44-85f2-a355526b86e7",
+    "CodeText": "var scoresByLang = new Dictionary<string, List<int>>\n{\n    [\"C#\"] = [78, 84, 91],\n    [\"Python\"] = [82, 88, 95],\n    [\"C++\"] = [65, 72, 79]\n};\nvar summary = scoresByLang\n    .Select(kvp => (Language: kvp.Key, Best: kvp.Value.Max(), Avg: kvp.Value.Average()))\n    .OrderByDescending(x => x.Avg);\nforeach (var row in summary)\n{\n    Console.WriteLine($\"{row.Language}: avg={row.Avg:F1}, best={row.Best}\");\n}",
+    "Language": 0,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Data Structures"
+  },
+  {
+    "Id": "01549125-4f68-413a-a9f8-ccf33bcc1cfd",
+    "CodeText": "public record Point(int X, int Y)\n{\n    public double DistanceFromOrigin() => Math.Sqrt(X * X + Y * Y);\n}",
+    "Language": 0,
+    "Difficulty": 0,
+    "ProgrammingConcept": "OOP"
+  },
+  {
+    "Id": "decefe53-8b62-44d6-a9a4-cbeffb08d486",
+    "CodeText": "public class Counter\n{\n    public int Value { get; private set; }\n    public void Increment() => Value++;\n}",
+    "Language": 0,
+    "Difficulty": 0,
+    "ProgrammingConcept": "OOP"
+  },
+  {
+    "Id": "36207a28-4114-4a5c-9d6e-71472e1554a6",
+    "CodeText": "public class BankAccount(string owner, decimal initialBalance)\n{\n    public string Owner { get; } = owner;\n    public decimal Balance { get; private set; } = initialBalance;\n\n    public bool Withdraw(decimal amount)\n    {\n        if (amount <= 0m || amount > Balance)\n        {\n            return false;\n        }\n\n        Balance -= amount;\n        return true;\n    }\n}",
+    "Language": 0,
+    "Difficulty": 1,
+    "ProgrammingConcept": "OOP"
+  },
+  {
+    "Id": "37cb2a1a-0fca-4527-8ee4-5446df30ea08",
+    "CodeText": "public interface IShape\n{\n    double Area();\n}\n\npublic class Rectangle(double width, double height) : IShape\n{\n    public double Area() => width * height;\n}",
+    "Language": 0,
+    "Difficulty": 1,
+    "ProgrammingConcept": "OOP"
+  },
+  {
+    "Id": "a3785c58-321e-45e3-b788-126762047dfe",
+    "CodeText": "public sealed class RingBuffer<T>(int capacity)\n{\n    private readonly T[] _items = new T[capacity];\n    private int _head;\n    private int _count;\n\n    public int Count => _count;\n\n    public void Push(T item)\n    {\n        int index = (_head + _count) % _items.Length;\n        _items[index] = item;\n        if (_count == _items.Length)\n        {\n            _head = (_head + 1) % _items.Length;\n        }\n        else\n        {\n            _count++;\n        }\n    }\n}",
+    "Language": 0,
+    "Difficulty": 2,
+    "ProgrammingConcept": "OOP"
+  },
+  {
+    "Id": "84d47ad9-5b78-48cb-b6f1-c89148734764",
+    "CodeText": "public abstract class Vehicle(string model)\n{\n    public string Model { get; } = model;\n    public abstract int TopSpeedKmh { get; }\n    public virtual string Describe() => $\"{Model} ({TopSpeedKmh} km/h)\";\n}\n\npublic sealed class ElectricCar(string model, int rangeKm) : Vehicle(model)\n{\n    public int RangeKm { get; } = rangeKm;\n    public override int TopSpeedKmh => 210;\n    public override string Describe() => $\"{base.Describe()}, range {RangeKm} km\";\n}",
+    "Language": 0,
+    "Difficulty": 2,
+    "ProgrammingConcept": "OOP"
+  },
+  {
+    "Id": "a1f5091c-c24c-4f0a-82a8-3e27cdab11a1",
+    "CodeText": "try\n{\n    int value = int.Parse(\"abc\");\n    Console.WriteLine(value);\n}\ncatch (FormatException)\n{\n    Console.WriteLine(\"Invalid number\");\n}",
+    "Language": 0,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Error Handling"
+  },
+  {
+    "Id": "a0197a4c-857c-4267-ab4e-625887476f99",
+    "CodeText": "static int SafeDivide(int a, int b)\n{\n    if (b == 0)\n    {\n        throw new DivideByZeroException(\"Divisor cannot be zero.\");\n    }\n    return a / b;\n}\nConsole.WriteLine(SafeDivide(10, 2));",
+    "Language": 0,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Error Handling"
+  },
+  {
+    "Id": "a22b1f47-28ad-46c8-a9ef-687d58fc9ad1",
+    "CodeText": "static int ParsePort(string raw)\n{\n    try\n    {\n        int port = int.Parse(raw);\n        if (port is < 1 or > 65535)\n        {\n            throw new ArgumentOutOfRangeException(nameof(raw), \"Port out of range.\");\n        }\n        return port;\n    }\n    catch (FormatException ex)\n    {\n        throw new ArgumentException(\"Port must be numeric.\", nameof(raw), ex);\n    }\n}\nConsole.WriteLine(ParsePort(\"8080\"));",
+    "Language": 0,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Error Handling"
+  },
+  {
+    "Id": "c4e883a9-784f-4dec-86f0-29cb417860aa",
+    "CodeText": "string? path = null;\ntry\n{\n    ArgumentNullException.ThrowIfNull(path);\n    Console.WriteLine(path.Length);\n}\ncatch (ArgumentNullException ex)\n{\n    Console.WriteLine($\"Missing parameter: {ex.ParamName}\");\n}\nfinally\n{\n    Console.WriteLine(\"Validation finished.\");\n}",
+    "Language": 0,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Error Handling"
+  },
+  {
+    "Id": "9019d39e-259b-408f-b273-b360dd7e5de6",
+    "CodeText": "static (bool Ok, double Value, string? Error) ParsePercentage(string input)\n{\n    try\n    {\n        if (string.IsNullOrWhiteSpace(input))\n        {\n            throw new ArgumentException(\"Input is required.\");\n        }\n\n        double parsed = double.Parse(input.TrimEnd('%'), System.Globalization.CultureInfo.InvariantCulture);\n        if (parsed is < 0 or > 100)\n        {\n            throw new ArgumentOutOfRangeException(nameof(input), \"Must be 0..100.\");\n        }\n        return (true, parsed, null);\n    }\n    catch (Exception ex) when (ex is FormatException or ArgumentException)\n    {\n        return (false, 0, ex.Message);\n    }\n}\nConsole.WriteLine(ParsePercentage(\"98.5%\"));",
+    "Language": 0,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Error Handling"
+  },
+  {
+    "Id": "1f7731a4-5e2b-47a7-a18a-524f6a0aa7e0",
+    "CodeText": "static int ExecuteWithFallback(Func<int> primary, Func<int> fallback)\n{\n    try\n    {\n        return primary();\n    }\n    catch (InvalidOperationException ex)\n    {\n        Console.WriteLine($\"Primary failed: {ex.Message}\");\n        return fallback();\n    }\n    finally\n    {\n        Console.WriteLine(\"Attempt completed.\");\n    }\n}\nConsole.WriteLine(ExecuteWithFallback(() => throw new InvalidOperationException(\"offline\"), () => 100));",
+    "Language": 0,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Error Handling"
+  },
+  {
+    "Id": "ad1c3782-7c91-43a1-b63d-c6e1c9fe0ada",
+    "CodeText": "int[] nums = [9, 3, 14, 6, 2];\nint max = nums[0];\nforeach (int n in nums)\n{\n    if (n > max) max = n;\n}\nConsole.WriteLine(max);",
+    "Language": 0,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Algorithms"
+  },
+  {
+    "Id": "a431dce6-8432-4e04-9589-3e853e1bb4a8",
+    "CodeText": "int[] values = [5, 1, 9, 3];\nArray.Sort(values);\nConsole.WriteLine(string.Join(\", \", values));",
+    "Language": 0,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Algorithms"
+  },
+  {
+    "Id": "83946cf4-2c6b-4ab1-87b8-042eb5efadb7",
+    "CodeText": "static int BinarySearch(int[] sorted, int target)\n{\n    int left = 0;\n    int right = sorted.Length - 1;\n    while (left <= right)\n    {\n        int mid = left + (right - left) / 2;\n        if (sorted[mid] == target) return mid;\n        if (sorted[mid] < target) left = mid + 1;\n        else right = mid - 1;\n    }\n    return -1;\n}\nConsole.WriteLine(BinarySearch([2, 5, 8, 12, 16], 12));",
+    "Language": 0,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Algorithms"
+  },
+  {
+    "Id": "46f94673-dd36-4577-81d4-90656cd72c54",
+    "CodeText": "static (int First, int Second) TwoSum(int[] nums, int target)\n{\n    var seen = new Dictionary<int, int>();\n    for (int i = 0; i < nums.Length; i++)\n    {\n        int need = target - nums[i];\n        if (seen.TryGetValue(need, out int idx))\n        {\n            return (idx, i);\n        }\n        seen[nums[i]] = i;\n    }\n    return (-1, -1);\n}\nConsole.WriteLine(TwoSum([2, 7, 11, 15], 9));",
+    "Language": 0,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Algorithms"
+  },
+  {
+    "Id": "57fba7d9-1612-49a6-a713-df05e2112a33",
+    "CodeText": "static int[] MergeSorted(int[] a, int[] b)\n{\n    int[] result = new int[a.Length + b.Length];\n    int i = 0, j = 0, k = 0;\n    while (i < a.Length && j < b.Length)\n    {\n        result[k++] = a[i] <= b[j] ? a[i++] : b[j++];\n    }\n    while (i < a.Length) result[k++] = a[i++];\n    while (j < b.Length) result[k++] = b[j++];\n    return result;\n}\nConsole.WriteLine(string.Join(\", \", MergeSorted([1, 4, 7], [2, 3, 9])));",
+    "Language": 0,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Algorithms"
+  },
+  {
+    "Id": "07e4465e-8f05-40a4-8a44-df625bbfaa15",
+    "CodeText": "static int MaxSubarraySum(int[] nums)\n{\n    int best = nums[0];\n    int current = nums[0];\n    for (int i = 1; i < nums.Length; i++)\n    {\n        current = Math.Max(nums[i], current + nums[i]);\n        if (current > best)\n        {\n            best = current;\n        }\n    }\n    return best;\n}\nConsole.WriteLine(MaxSubarraySum([-2, 1, -3, 4, -1, 2, 1, -5, 4]));",
+    "Language": 0,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Algorithms"
+  },
+  {
+    "Id": "3789cbcf-a6cd-47a1-af8e-717402f5c031",
+    "CodeText": "std::string app = \"CodeRacer\";\nint version = 1;\nstd::cout << \"Welcome to \" << app << \" v\" << version << \"!\" << std::endl;",
     "Language": 1,
     "Difficulty": 0,
     "ProgrammingConcept": "Output"
   },
   {
-    "Id": "9f1c2d34-6a78-4b90-8c12-3456789abcde",
+    "Id": "21514f39-6663-4100-89dc-12baff5307d6",
+    "CodeText": "std::string player = \"Alex\";\nint score = 120;\nstd::cout << player << \": \" << score << \" pts\\n\";",
+    "Language": 1,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Output"
+  },
+  {
+    "Id": "bdf8011d-79a3-41e5-8082-2c04e58eb6ce",
+    "CodeText": "std::vector<std::string> items = {\"Keyboard\", \"Mouse\", \"Monitor\"};\nstd::vector<double> prices = {79.99, 39.50, 249.00};\nstd::cout << std::fixed << std::setprecision(2);\nfor (std::size_t i = 0; i < items.size(); ++i) {\n    std::cout << std::setw(10) << std::left << items[i]\n              << \" $\" << prices[i] << \"\\n\";\n}",
+    "Language": 1,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Output"
+  },
+  {
+    "Id": "b1105621-7693-489a-806e-eaf28a158243",
+    "CodeText": "std::map<std::string, int> scores = {{\"Mia\", 94}, {\"Noah\", 88}, {\"Liam\", 97}};\nfor (const auto& entry : scores) {\n    std::cout << entry.first << \" -> \" << entry.second << \"\\n\";\n}",
+    "Language": 1,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Output"
+  },
+  {
+    "Id": "d2985c79-7ec6-4649-b657-a70ccb7c6b0c",
+    "CodeText": "struct Row { std::string name; double wpm; double acc; };\nstd::vector<Row> rows = {{\"Ada\", 95.2, 98.4}, {\"Linus\", 89.5, 97.1}};\nstd::ostringstream out;\nout << std::fixed << std::setprecision(1);\nout << std::left << std::setw(8) << \"Player\" << \" | \" << \"WPM\" << \" | \" << \"Acc\\n\";\nfor (const auto& r : rows) {\n    out << std::left << std::setw(8) << r.name << \" | \"\n        << std::setw(4) << r.wpm << \" | \" << r.acc << \"%\\n\";\n}\nstd::cout << out.str();",
+    "Language": 1,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Output"
+  },
+  {
+    "Id": "427a667a-25d0-49fe-a543-efb99b523a24",
+    "CodeText": "std::vector<std::pair<std::string, std::string>> logs = {\n    {\"INFO\", \"Server listening on 8080\"},\n    {\"WARN\", \"Cache entry expired\"},\n    {\"ERROR\", \"Connection refused\"}\n};\nfor (std::size_t i = 0; i < logs.size(); ++i) {\n    std::cout << \"[\" << std::setw(2) << std::setfill('0') << (i + 1) << \"] \"\n              << std::setfill(' ') << std::setw(5) << std::left << logs[i].first\n              << \" : \" << logs[i].second << \"\\n\";\n}",
+    "Language": 1,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Output"
+  },
+  {
+    "Id": "3cdede85-4256-4ed6-85a1-f5a08bc4c1b6",
+    "CodeText": "int age = 21;\nif (age >= 18) {\n    std::cout << \"Allowed\\n\";\n}",
+    "Language": 1,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Conditionals"
+  },
+  {
+    "Id": "8aa1297f-8ef6-40ac-bb79-d49c2c8ee4b8",
+    "CodeText": "int value = 9;\nstd::string kind = (value % 2 == 0) ? \"Even\" : \"Odd\";\nstd::cout << kind << \"\\n\";",
+    "Language": 1,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Conditionals"
+  },
+  {
+    "Id": "f3e269f5-130f-4340-8f69-fc8d16163644",
+    "CodeText": "int score = 86;\nchar grade = 'F';\nif (score >= 90) {\n    grade = 'A';\n} else if (score >= 80) {\n    grade = 'B';\n} else if (score >= 70) {\n    grade = 'C';\n}\nstd::cout << \"Grade: \" << grade << \"\\n\";",
+    "Language": 1,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Conditionals"
+  },
+  {
+    "Id": "69dbda6b-a879-41d8-b9ea-4b25caac72be",
+    "CodeText": "int year = 2024;\nbool isLeap = (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);\nif (isLeap) {\n    std::cout << year << \" is leap\\n\";\n} else {\n    std::cout << year << \" is common\\n\";\n}",
+    "Language": 1,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Conditionals"
+  },
+  {
+    "Id": "995ffcd7-5764-486b-b4fb-b0bb0333e886",
+    "CodeText": "double computeDiscount(double total, bool isMember, int items) {\n    if (total <= 0.0 || items <= 0) {\n        return 0.0;\n    }\n    if (isMember && total >= 100.0) {\n        return total * 0.20;\n    }\n    if (isMember || items >= 5) {\n        return total * 0.10;\n    }\n    return total >= 50.0 ? total * 0.05 : 0.0;\n}",
+    "Language": 1,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Conditionals"
+  },
+  {
+    "Id": "f48ecafe-4810-488a-baf6-40b2b88f472e",
+    "CodeText": "std::string classifyChar(char c) {\n    if (c >= '0' && c <= '9') {\n        return \"Digit\";\n    } else if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) {\n        return \"Letter\";\n    } else if (c == ' ' || c == '\\t' || c == '\\n') {\n        return \"Whitespace\";\n    } else {\n        return \"Symbol\";\n    }\n}",
+    "Language": 1,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Conditionals"
+  },
+  {
+    "Id": "03cc69d6-582f-4a22-a19f-e259ffcd6ab4",
+    "CodeText": "for (int i = 1; i <= 5; ++i) {\n    std::cout << i << \" \";\n}",
+    "Language": 1,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Loops"
+  },
+  {
+    "Id": "c887a2ab-a36f-473b-bfaa-909a5d677d27",
+    "CodeText": "int n = 3;\nwhile (n > 0) {\n    std::cout << n << \"\\n\";\n    --n;\n}",
+    "Language": 1,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Loops"
+  },
+  {
+    "Id": "89b5058c-3900-4960-94f7-005154dec287",
+    "CodeText": "std::vector<int> nums = {3, 8, 11, 4, 6, 9};\nint evenSum = 0;\nfor (int num : nums) {\n    if (num % 2 == 0) {\n        evenSum += num;\n    }\n}\nstd::cout << \"Sum: \" << evenSum << \"\\n\";",
+    "Language": 1,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Loops"
+  },
+  {
+    "Id": "3130b2c9-1379-4ee8-9c5d-c79b6a829bb2",
+    "CodeText": "int height = 4;\nfor (int row = 1; row <= height; ++row) {\n    for (int col = 0; col < row; ++col) {\n        std::cout << '*';\n    }\n    std::cout << '\\n';\n}",
+    "Language": 1,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Loops"
+  },
+  {
+    "Id": "914c9253-097e-4ac0-8ebe-995a6a2f8cde",
+    "CodeText": "std::vector<int> primes;\nfor (int n = 2; n <= 30; ++n) {\n    bool prime = true;\n    for (int d = 2; d * d <= n; ++d) {\n        if (n % d == 0) {\n            prime = false;\n            break;\n        }\n    }\n    if (prime) {\n        primes.push_back(n);\n    }\n}\nstd::cout << primes.size() << \"\\n\";",
+    "Language": 1,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Loops"
+  },
+  {
+    "Id": "51075bde-b614-4bef-a10d-dea685d6421a",
+    "CodeText": "int grid[3][3] = {{1, 2, 3}, {4, 5, 6}, {7, 8, 9}};\nint diagSum = 0;\nfor (int r = 0; r < 3; ++r) {\n    int rowSum = 0;\n    for (int c = 0; c < 3; ++c) {\n        rowSum += grid[r][c];\n        if (r == c) {\n            diagSum += grid[r][c];\n        }\n    }\n    std::cout << \"Row \" << r << \": \" << rowSum << \"\\n\";\n}\nstd::cout << \"Diagonal: \" << diagSum << \"\\n\";",
+    "Language": 1,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Loops"
+  },
+  {
+    "Id": "e8a45125-bd6e-47e6-931f-657041abd208",
+    "CodeText": "int add(int a, int b) {\n    return a + b;\n}",
+    "Language": 1,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Functions"
+  },
+  {
+    "Id": "545abb19-e67b-4d43-92ef-a0d630e894a9",
+    "CodeText": "double toFahrenheit(double celsius) {\n    return celsius * 9.0 / 5.0 + 32.0;\n}",
+    "Language": 1,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Functions"
+  },
+  {
+    "Id": "6863e51d-efc5-4186-b47b-fd1b5e3ae59b",
+    "CodeText": "int factorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}",
+    "Language": 1,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Functions"
+  },
+  {
+    "Id": "3eba39ae-a91b-4d24-a6f5-045c39604bb3",
+    "CodeText": "double average(const std::vector<int>& values) {\n    if (values.empty()) {\n        return 0.0;\n    }\n    double sum = 0.0;\n    for (int v : values) {\n        sum += v;\n    }\n    return sum / static_cast<double>(values.size());\n}",
+    "Language": 1,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Functions"
+  },
+  {
+    "Id": "0ded3b39-8ac8-4f03-9ae4-4a3d21c7fd7c",
+    "CodeText": "template <typename T>\nT clampValue(T value, T low, T high) {\n    if (value < low) {\n        return low;\n    }\n    if (value > high) {\n        return high;\n    }\n    return value;\n}",
+    "Language": 1,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Functions"
+  },
+  {
+    "Id": "16705e85-3d72-4c51-adf0-b3f36883477a",
+    "CodeText": "template <typename T, typename Pred>\nstd::vector<T> filterItems(const std::vector<T>& items, Pred predicate) {\n    std::vector<T> result;\n    for (const auto& item : items) {\n        if (predicate(item)) {\n            result.push_back(item);\n        }\n    }\n    return result;\n}",
+    "Language": 1,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Functions"
+  },
+  {
+    "Id": "37924c21-7bdb-4215-9149-ff73e33d40a4",
+    "CodeText": "std::string word = \"CodeRacer\";\nstd::cout << word.size() << \"\\n\";\nstd::cout << word.substr(0, 4) << \"\\n\";",
+    "Language": 1,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Strings"
+  },
+  {
+    "Id": "8f18b60e-932e-4dd1-8450-fff44d363182",
+    "CodeText": "std::string greeting = \"Hello\";\ngreeting += \", C++!\";\nstd::cout << greeting << \"\\n\";",
+    "Language": 1,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Strings"
+  },
+  {
+    "Id": "274f4422-ab48-4d1e-922b-ab52d32d267a",
+    "CodeText": "bool isPalindrome(const std::string& text) {\n    std::size_t left = 0;\n    std::size_t right = text.size();\n    while (left < right) {\n        if (text[left] != text[right - 1]) {\n            return false;\n        }\n        ++left;\n        --right;\n    }\n    return true;\n}",
+    "Language": 1,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Strings"
+  },
+  {
+    "Id": "82e55a3b-f51d-47ae-b97c-00ecbd3ccf2b",
+    "CodeText": "int countVowels(const std::string& text) {\n    int count = 0;\n    const std::string vowels = \"aeiouAEIOU\";\n    for (char c : text) {\n        if (vowels.find(c) != std::string::npos) {\n            ++count;\n        }\n    }\n    return count;\n}",
+    "Language": 1,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Strings"
+  },
+  {
+    "Id": "d6cdd611-1d1d-41b3-b97a-dff3c1d933a7",
+    "CodeText": "std::string runLengthEncode(const std::string& input) {\n    if (input.empty()) {\n        return \"\";\n    }\n    std::ostringstream out;\n    int count = 1;\n    for (std::size_t i = 1; i <= input.size(); ++i) {\n        if (i < input.size() && input[i] == input[i - 1]) {\n            ++count;\n        } else {\n            out << input[i - 1] << count;\n            count = 1;\n        }\n    }\n    return out.str();\n}",
+    "Language": 1,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Strings"
+  },
+  {
+    "Id": "1c5a7f58-4d7f-45cd-9803-09c2a13425af",
+    "CodeText": "std::vector<std::string> splitWords(const std::string& line, char delim) {\n    std::vector<std::string> parts;\n    std::stringstream ss(line);\n    std::string token;\n    while (std::getline(ss, token, delim)) {\n        if (!token.empty()) {\n            parts.push_back(token);\n        }\n    }\n    return parts;\n}",
+    "Language": 1,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Strings"
+  },
+  {
+    "Id": "d819547e-72b9-4e20-8d4c-afe7b5197ff4",
+    "CodeText": "std::vector<int> nums = {10, 20, 30};\nnums.push_back(40);\nstd::cout << nums.size() << \"\\n\";",
+    "Language": 1,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Data Structures"
+  },
+  {
+    "Id": "6aff1ebd-274e-409c-9092-e342333f781d",
+    "CodeText": "std::stack<int> st;\nst.push(5);\nst.push(12);\nstd::cout << st.top() << \"\\n\";",
+    "Language": 1,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Data Structures"
+  },
+  {
+    "Id": "01616816-eeba-4c8b-8b97-9d450919c29a",
+    "CodeText": "std::vector<std::string> tags = {\"oop\", \"loops\", \"oop\", \"strings\"};\nstd::map<std::string, int> freq;\nfor (const auto& tag : tags) {\n    freq[tag]++;\n}\nfor (const auto& kv : freq) {\n    std::cout << kv.first << \": \" << kv.second << \"\\n\";\n}",
+    "Language": 1,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Data Structures"
+  },
+  {
+    "Id": "78b070e3-db04-4b97-b78d-3168400618fa",
+    "CodeText": "std::queue<std::string> jobs;\njobs.push(\"compile\");\njobs.push(\"test\");\njobs.push(\"deploy\");\nwhile (!jobs.empty()) {\n    std::cout << jobs.front() << \"\\n\";\n    jobs.pop();\n}",
+    "Language": 1,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Data Structures"
+  },
+  {
+    "Id": "1a52e3aa-21c6-409b-b070-7b44662c7924",
+    "CodeText": "bool hasBalancedBrackets(const std::string& expr) {\n    std::stack<char> open;\n    for (char c : expr) {\n        if (c == '(' || c == '[' || c == '{') {\n            open.push(c);\n        } else if (c == ')' || c == ']' || c == '}') {\n            if (open.empty()) return false;\n            char top = open.top();\n            open.pop();\n            if ((c == ')' && top != '(') || (c == ']' && top != '[') || (c == '}' && top != '{')) {\n                return false;\n            }\n        }\n    }\n    return open.empty();\n}",
+    "Language": 1,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Data Structures"
+  },
+  {
+    "Id": "82f3e19d-d74a-4ab4-a987-15cac10b780a",
+    "CodeText": "std::vector<int> uniqueSorted(const std::vector<int>& input) {\n    std::set<int> seen(input.begin(), input.end());\n    std::vector<int> result;\n    result.reserve(seen.size());\n    for (int value : seen) {\n        result.push_back(value);\n    }\n    return result;\n}",
+    "Language": 1,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Data Structures"
+  },
+  {
+    "Id": "746e089e-377e-45c2-9d7e-07d93b30d21b",
+    "CodeText": "struct Point {\n    int x;\n    int y;\n    int manhattan() const { return std::abs(x) + std::abs(y); }\n};",
+    "Language": 1,
+    "Difficulty": 0,
+    "ProgrammingConcept": "OOP"
+  },
+  {
+    "Id": "c8c3b4d0-fac6-4a25-9581-19fe2416cb3e",
+    "CodeText": "class Counter {\n    int value_ = 0;\npublic:\n    void increment() { ++value_; }\n    int value() const { return value_; }\n};",
+    "Language": 1,
+    "Difficulty": 0,
+    "ProgrammingConcept": "OOP"
+  },
+  {
+    "Id": "6bacef7e-3b1b-4a75-a89a-d6a908364f87",
+    "CodeText": "class BankAccount {\n    std::string owner_;\n    double balance_;\npublic:\n    BankAccount(std::string owner, double initial)\n        : owner_(std::move(owner)), balance_(initial) {}\n    bool withdraw(double amount) {\n        if (amount <= 0.0 || amount > balance_) return false;\n        balance_ -= amount;\n        return true;\n    }\n    double balance() const { return balance_; }\n};",
+    "Language": 1,
+    "Difficulty": 1,
+    "ProgrammingConcept": "OOP"
+  },
+  {
+    "Id": "63804e86-35f9-4897-a904-3167753318e5",
+    "CodeText": "class Shape {\npublic:\n    virtual ~Shape() = default;\n    virtual double area() const = 0;\n};\n\nclass Rectangle : public Shape {\n    double w_, h_;\npublic:\n    Rectangle(double w, double h) : w_(w), h_(h) {}\n    double area() const override { return w_ * h_; }\n};",
+    "Language": 1,
+    "Difficulty": 1,
+    "ProgrammingConcept": "OOP"
+  },
+  {
+    "Id": "688850b7-5752-434f-b1d8-5b1bda652d0f",
+    "CodeText": "template <typename T>\nclass BoundedStack {\n    std::vector<T> data_;\n    std::size_t maxSize_;\npublic:\n    explicit BoundedStack(std::size_t maxSize) : maxSize_(maxSize) {}\n    bool push(const T& item) {\n        if (data_.size() >= maxSize_) return false;\n        data_.push_back(item);\n        return true;\n    }\n    bool empty() const { return data_.empty(); }\n    const T& top() const { return data_.back(); }\n};",
+    "Language": 1,
+    "Difficulty": 2,
+    "ProgrammingConcept": "OOP"
+  },
+  {
+    "Id": "873c946b-c788-4cd1-a58a-2d5398fd5aeb",
+    "CodeText": "class TimerStats {\n    int count_ = 0;\n    double totalMs_ = 0.0;\n    double bestMs_ = 0.0;\npublic:\n    void record(double ms) {\n        if (count_ == 0 || ms < bestMs_) {\n            bestMs_ = ms;\n        }\n        totalMs_ += ms;\n        ++count_;\n    }\n    double average() const { return count_ == 0 ? 0.0 : totalMs_ / count_; }\n    double best() const { return bestMs_; }\n};",
+    "Language": 1,
+    "Difficulty": 2,
+    "ProgrammingConcept": "OOP"
+  },
+  {
+    "Id": "abe8d0de-3faa-42ec-90da-59dbc3752c59",
+    "CodeText": "try {\n    throw std::runtime_error(\"Disk full\");\n} catch (const std::exception& ex) {\n    std::cout << ex.what() << \"\\n\";\n}",
+    "Language": 1,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Error Handling"
+  },
+  {
+    "Id": "7824f458-6642-4ca7-a47e-812b46133112",
+    "CodeText": "int safeDivide(int a, int b) {\n    if (b == 0) {\n        throw std::invalid_argument(\"Division by zero\");\n    }\n    return a / b;\n}",
+    "Language": 1,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Error Handling"
+  },
+  {
+    "Id": "3d4af1ce-3f38-47dd-b3f7-3a1ddfd85da7",
+    "CodeText": "int parsePositiveInt(const std::string& text) {\n    try {\n        int value = std::stoi(text);\n        if (value <= 0) {\n            throw std::out_of_range(\"Value must be positive\");\n        }\n        return value;\n    } catch (const std::invalid_argument&) {\n        throw std::runtime_error(\"Input is not a valid integer\");\n    }\n}",
+    "Language": 1,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Error Handling"
+  },
+  {
+    "Id": "28e36f4a-8c5b-49fa-8c36-e7e730eeec42",
+    "CodeText": "double safeSqrt(double value) {\n    if (value < 0.0) {\n        throw std::domain_error(\"Cannot take square root of negative number\");\n    }\n    return std::sqrt(value);\n}",
+    "Language": 1,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Error Handling"
+  },
+  {
+    "Id": "e3594abd-c008-431e-9bbe-70b42a5ef539",
+    "CodeText": "int parsePort(const std::string& raw) {\n    std::size_t pos = 0;\n    int port = 0;\n    try {\n        port = std::stoi(raw, &pos);\n    } catch (const std::exception&) {\n        throw std::invalid_argument(\"Port must be numeric\");\n    }\n    if (pos != raw.size() || port < 1 || port > 65535) {\n        throw std::out_of_range(\"Port must be between 1 and 65535\");\n    }\n    return port;\n}",
+    "Language": 1,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Error Handling"
+  },
+  {
+    "Id": "4f292f9a-0573-4f3d-809e-12cb877d9f28",
+    "CodeText": "class ConfigError : public std::runtime_error {\n    std::string key_;\npublic:\n    ConfigError(std::string key, const std::string& msg)\n        : std::runtime_error(msg), key_(std::move(key)) {}\n    const std::string& key() const noexcept { return key_; }\n};\n\nstd::string requireSetting(const std::map<std::string, std::string>& cfg, const std::string& key) {\n    auto it = cfg.find(key);\n    if (it == cfg.end() || it->second.empty()) {\n        throw ConfigError(key, \"Missing required setting: \" + key);\n    }\n    return it->second;\n}",
+    "Language": 1,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Error Handling"
+  },
+  {
+    "Id": "9c84500e-a0dc-4d37-ab48-fd70a3d21b62",
+    "CodeText": "std::vector<int> nums = {8, 2, 15, 4};\nstd::sort(nums.begin(), nums.end());\nstd::cout << nums.back() << \"\\n\";",
+    "Language": 1,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Algorithms"
+  },
+  {
+    "Id": "2edba1e5-0abc-40a5-af40-a0978d74dd0d",
+    "CodeText": "int findMax(const std::vector<int>& nums) {\n    int best = nums[0];\n    for (int n : nums) {\n        if (n > best) best = n;\n    }\n    return best;\n}",
+    "Language": 1,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Algorithms"
+  },
+  {
+    "Id": "73af8d25-c68f-423c-94fc-fce2e47ebd38",
+    "CodeText": "int binarySearch(const std::vector<int>& sorted, int target) {\n    int left = 0;\n    int right = static_cast<int>(sorted.size()) - 1;\n    while (left <= right) {\n        int mid = left + (right - left) / 2;\n        if (sorted[mid] == target) return mid;\n        if (sorted[mid] < target) left = mid + 1;\n        else right = mid - 1;\n    }\n    return -1;\n}",
+    "Language": 1,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Algorithms"
+  },
+  {
+    "Id": "683be086-fd59-4480-9e3f-f2d248b98ea9",
+    "CodeText": "std::pair<int, int> twoSum(const std::vector<int>& nums, int target) {\n    std::unordered_map<int, int> seen;\n    for (int i = 0; i < static_cast<int>(nums.size()); ++i) {\n        int need = target - nums[i];\n        auto it = seen.find(need);\n        if (it != seen.end()) {\n            return {it->second, i};\n        }\n        seen[nums[i]] = i;\n    }\n    return {-1, -1};\n}",
+    "Language": 1,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Algorithms"
+  },
+  {
+    "Id": "ae468a2f-cfdb-4f01-a743-95b3bcbd63d5",
+    "CodeText": "std::vector<int> mergeSorted(const std::vector<int>& a, const std::vector<int>& b) {\n    std::vector<int> out;\n    out.reserve(a.size() + b.size());\n    std::size_t i = 0, j = 0;\n    while (i < a.size() && j < b.size()) {\n        out.push_back(a[i] <= b[j] ? a[i++] : b[j++]);\n    }\n    while (i < a.size()) out.push_back(a[i++]);\n    while (j < b.size()) out.push_back(b[j++]);\n    return out;\n}",
+    "Language": 1,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Algorithms"
+  },
+  {
+    "Id": "41996d2e-6086-4a8a-9eda-c01a4dd8eefd",
+    "CodeText": "int maxSubarraySum(const std::vector<int>& nums) {\n    int best = nums[0];\n    int current = nums[0];\n    for (std::size_t i = 1; i < nums.size(); ++i) {\n        current = std::max(nums[i], current + nums[i]);\n        if (current > best) {\n            best = current;\n        }\n    }\n    return best;\n}",
+    "Language": 1,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Algorithms"
+  },
+  {
+    "Id": "fe861c7b-7c37-42c0-95d4-914f726e3a19",
+    "CodeText": "app = \"CodeRacer\"\nversion = 1\nprint(f\"Welcome to {app} v{version}!\")",
+    "Language": 2,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Output"
+  },
+  {
+    "Id": "b5f5c3d9-6976-41bc-a3e1-8e9dae374310",
     "CodeText": "name = input(\"Enter your name: \")\nprint(\"Hello\", name)",
     "Language": 2,
     "Difficulty": 0,
-    "ProgrammingConcept": "Input and Output"
+    "ProgrammingConcept": "Output"
+  },
+  {
+    "Id": "922dfa62-c13d-4959-ae44-0277417f118d",
+    "CodeText": "player = \"Alex\"\nlevel = 4\nprint(f\"Player {player} reached level {level}.\")",
+    "Language": 2,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Output"
+  },
+  {
+    "Id": "d4ab888a-0693-412f-bcbf-1cc3550d95dd",
+    "CodeText": "items = [(\"Keyboard\", 79.99), (\"Mouse\", 39.5), (\"Monitor\", 249.0)]\nfor index, (name, price) in enumerate(items, start=1):\n    print(f\"{index}. {name:<10} ${price:6.2f}\")",
+    "Language": 2,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Output"
+  },
+  {
+    "Id": "0e0c95bb-5f32-4b8b-a8f1-146f884c34c1",
+    "CodeText": "scores = {\"Mia\": 92, \"Noah\": 85, \"Liam\": 97}\nfor name, points in sorted(scores.items()):\n    print(f\"{name}: {points} pts\")",
+    "Language": 2,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Output"
+  },
+  {
+    "Id": "cc8a69dd-033d-472a-9753-ccc6a7c1b073",
+    "CodeText": "results = [\n    (\"Ada\", 94.5, 98.2),\n    (\"Grace\", 102.3, 99.1),\n    (\"Linus\", 88.0, 96.4),\n]\nprint(f\"{'Player':<10} | {'WPM':>6} | {'Accuracy':>8}\")\nprint(\"-\" * 30)\nfor name, wpm, acc in sorted(results, key=lambda r: r[1], reverse=True):\n    print(f\"{name:<10} | {wpm:6.1f} | {acc:7.1f}%\")",
+    "Language": 2,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Output"
+  },
+  {
+    "Id": "e9828f36-e773-4330-9c10-80a1bdd428b6",
+    "CodeText": "logs = [\n    (\"INFO\", \"Server started on port 5000\"),\n    (\"WARN\", \"Cache miss for leaderboard\"),\n    (\"ERROR\", \"Database timeout after 30s\"),\n]\nlines = [\n    f\"[{idx:02d}] [{level:<5}] {message}\"\n    for idx, (level, message) in enumerate(logs, start=1)\n]\nprint(\"\\n\".join(lines))",
+    "Language": 2,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Output"
+  },
+  {
+    "Id": "1efd3119-49e1-47ff-ae33-87fd6e7c316b",
+    "CodeText": "age = 20\nif age >= 18:\n    print(\"Access granted\")",
+    "Language": 2,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Conditionals"
+  },
+  {
+    "Id": "b9e8c51f-5b52-497f-b5d3-8e8776aee54c",
+    "CodeText": "number = 7\nparity = \"Even\" if number % 2 == 0 else \"Odd\"\nprint(parity)",
+    "Language": 2,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Conditionals"
+  },
+  {
+    "Id": "f6cb722c-574b-4b5b-be36-bb6cdc931399",
+    "CodeText": "score = 84\nif score >= 90:\n    grade = \"A\"\nelif score >= 80:\n    grade = \"B\"\nelif score >= 70:\n    grade = \"C\"\nelse:\n    grade = \"F\"\nprint(f\"Grade: {grade}\")",
+    "Language": 2,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Conditionals"
+  },
+  {
+    "Id": "188d5a17-b984-49e6-9a28-788825c05870",
+    "CodeText": "year = 2024\nis_leap = (year % 4 == 0 and year % 100 != 0) or (year % 400 == 0)\nif is_leap:\n    print(f\"{year} is a leap year\")\nelse:\n    print(f\"{year} is not a leap year\")",
+    "Language": 2,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Conditionals"
+  },
+  {
+    "Id": "ede985f4-67bb-4f72-b772-26d6c7b40013",
+    "CodeText": "def calculate_shipping(total, is_member, region):\n    if total <= 0:\n        return 0.0\n    if is_member and region in (\"EU\", \"US\") and total >= 50:\n        return 0.0\n    if is_member:\n        return 4.99\n    if region == \"EU\" and total >= 100:\n        return 5.0\n    return 9.99 if region == \"US\" else 14.99\n\nprint(calculate_shipping(75.0, True, \"EU\"))",
+    "Language": 2,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Conditionals"
+  },
+  {
+    "Id": "5ac1076c-bd90-453e-b388-26ebeba23139",
+    "CodeText": "def classify_token(raw):\n    token = raw.strip()\n    if not token:\n        return \"Empty\"\n    digits = token[1:] if token.startswith(\"-\") else token\n    if digits.isdigit():\n        return \"NegativeInt\" if token.startswith(\"-\") else \"PositiveInt\"\n    if token[0].isalpha() and all(ch.isalnum() or ch == \"_\" for ch in token):\n        return \"Identifier\"\n    return \"Symbol\"\n\nprint(classify_token(\"max_speed\"))",
+    "Language": 2,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Conditionals"
+  },
+  {
+    "Id": "b4f22cae-771d-4269-a24e-370fc2ad6b96",
+    "CodeText": "for i in range(1, 6):\n    print(i)",
+    "Language": 2,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Loops"
+  },
+  {
+    "Id": "27489d88-1648-4171-b3c4-c8031a4a37d8",
+    "CodeText": "count = 3\nwhile count > 0:\n    print(count)\n    count -= 1",
+    "Language": 2,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Loops"
+  },
+  {
+    "Id": "26eed073-288b-4d4b-be21-0506906787a3",
+    "CodeText": "values = [4, 7, 12, 5, 8, 3]\neven_sum = 0\nfor value in values:\n    if value % 2 == 0:\n        even_sum += value\nprint(f\"Even sum: {even_sum}\")",
+    "Language": 2,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Loops"
+  },
+  {
+    "Id": "b5dfca2b-e44d-4af2-b2be-92e95b317e0d",
+    "CodeText": "rows = 4\nfor i in range(1, rows + 1):\n    line = \"\"\n    for _ in range(i):\n        line += \"*\"\n    print(line)",
+    "Language": 2,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Loops"
+  },
+  {
+    "Id": "5eaac306-a1c0-45fd-bdc9-e05a032ec597",
+    "CodeText": "primes = []\nfor n in range(2, 31):\n    is_prime = True\n    d = 2\n    while d * d <= n:\n        if n % d == 0:\n            is_prime = False\n            break\n        d += 1\n    if is_prime:\n        primes.append(n)\nprint(primes)",
+    "Language": 2,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Loops"
+  },
+  {
+    "Id": "9c82bf1a-ea02-4e66-bc54-1349b6302c33",
+    "CodeText": "matrix = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]\ndiagonal = 0\nfor row_idx, row in enumerate(matrix):\n    row_sum = 0\n    for col_idx, val in enumerate(row):\n        row_sum += val\n        if row_idx == col_idx:\n            diagonal += val\n    print(f\"Row {row_idx}: {row_sum}\")\nprint(f\"Diagonal: {diagonal}\")",
+    "Language": 2,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Loops"
+  },
+  {
+    "Id": "e705025e-a6c8-4856-badb-b752a163dfbe",
+    "CodeText": "def add(a, b):\n    return a + b\n\nprint(add(4, 6))",
+    "Language": 2,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Functions"
+  },
+  {
+    "Id": "c23e017f-1acb-4c42-b012-27b846cf6aa9",
+    "CodeText": "def to_fahrenheit(celsius):\n    return celsius * 9 / 5 + 32\n\nprint(to_fahrenheit(25))",
+    "Language": 2,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Functions"
+  },
+  {
+    "Id": "34cc530d-41f7-45fe-9415-82b1ff645410",
+    "CodeText": "def calculate_average(numbers, decimals=2):\n    if not numbers:\n        return 0.0\n    return round(sum(numbers) / len(numbers), decimals)\n\nprint(calculate_average([10, 15, 22]))",
+    "Language": 2,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Functions"
+  },
+  {
+    "Id": "cd06d34a-3eb0-4e7b-bf8b-ebbf15414cf6",
+    "CodeText": "def factorial(n):\n    if n <= 1:\n        return 1\n    return n * factorial(n - 1)\n\nprint(factorial(5))",
+    "Language": 2,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Functions"
+  },
+  {
+    "Id": "856888a7-4ae4-463c-b7b7-0d7e4c765e4e",
+    "CodeText": "def filter_and_map(items, predicate, transform):\n    for item in items:\n        if predicate(item):\n            yield transform(item)\n\nsquares = list(filter_and_map([1, 2, 3, 4, 5], lambda x: x % 2 == 1, lambda x: x * x))\nprint(squares)",
+    "Language": 2,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Functions"
+  },
+  {
+    "Id": "c560307f-fef4-4b81-8aa0-b56609726dfe",
+    "CodeText": "def memoize(fn):\n    cache = {}\n    def wrapper(*args):\n        if args not in cache:\n            cache[args] = fn(*args)\n        return cache[args]\n    return wrapper\n\n@memoize\ndef fib(n):\n    return n if n <= 1 else fib(n - 1) + fib(n - 2)\n\nprint(fib(10))",
+    "Language": 2,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Functions"
+  },
+  {
+    "Id": "ef5c88a8-5842-4e54-b1b6-3efd294649d9",
+    "CodeText": "word = \"CodeRacer\"\nprint(word.upper())\nprint(len(word))",
+    "Language": 2,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Strings"
+  },
+  {
+    "Id": "ad5d14b9-e87b-48f9-a47d-da3a16b74f7f",
+    "CodeText": "text = \"  hello python  \"\nclean = text.strip().replace(\"python\", \"Python\")\nprint(clean)",
+    "Language": 2,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Strings"
+  },
+  {
+    "Id": "eed8ce59-01bd-42f8-a529-d00c0b29d45a",
+    "CodeText": "sentence = \"fast typing builds muscle memory\"\nwords = [w.capitalize() for w in sentence.split()]\nprint(\" \".join(words))",
+    "Language": 2,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Strings"
+  },
+  {
+    "Id": "4167737f-28e7-4894-ae69-5f202b3f6bee",
+    "CodeText": "def is_palindrome(text):\n    normalized = text.lower().replace(\" \", \"\")\n    return normalized == normalized[::-1]\n\nprint(is_palindrome(\"Race Car\"))",
+    "Language": 2,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Strings"
+  },
+  {
+    "Id": "cb3d6e6f-21ee-4d60-8543-40df159b174b",
+    "CodeText": "def run_length_encode(text):\n    if not text:\n        return \"\"\n    parts = []\n    count = 1\n    for i in range(1, len(text) + 1):\n        if i < len(text) and text[i] == text[i - 1]:\n            count += 1\n        else:\n            parts.append(f\"{text[i - 1]}{count}\")\n            count = 1\n    return \"\".join(parts)\n\nprint(run_length_encode(\"aaabbcddd\"))",
+    "Language": 2,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Strings"
+  },
+  {
+    "Id": "2ccb49e5-f404-42ba-af54-2e7aeea35b0f",
+    "CodeText": "def to_snake_case(name):\n    chars = []\n    for idx, ch in enumerate(name):\n        if ch.isupper() and idx > 0 and name[idx - 1] != \"_\":\n            chars.append(\"_\")\n        chars.append(ch.lower())\n    return \"\".join(chars)\n\nprint(to_snake_case(\"UserProfileStats\"))",
+    "Language": 2,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Strings"
+  },
+  {
+    "Id": "86973976-4115-4aec-9832-dba56168b6e0",
+    "CodeText": "languages = [\"C#\", \"C++\", \"Python\"]\nlanguages.append(\"JavaScript\")\nprint(len(languages))",
+    "Language": 2,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Data Structures"
+  },
+  {
+    "Id": "dd980cac-15c9-4fcb-8ece-a46ef75e12cf",
+    "CodeText": "stack = []\nstack.append(10)\nstack.append(20)\nprint(stack.pop())",
+    "Language": 2,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Data Structures"
+  },
+  {
+    "Id": "cf868470-b40b-44a8-91bf-9631022bd572",
+    "CodeText": "tags = [\"loops\", \"oop\", \"loops\", \"strings\", \"oop\"]\ncounts = {}\nfor tag in tags:\n    counts[tag] = counts.get(tag, 0) + 1\nfor key, value in counts.items():\n    print(f\"{key}: {value}\")",
+    "Language": 2,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Data Structures"
+  },
+  {
+    "Id": "3855876e-59cd-405d-b4dd-2111ce06cb37",
+    "CodeText": "from collections import deque\n\nqueue = deque([\"Alice\", \"Bob\", \"Cara\"])\nwhile queue:\n    current = queue.popleft()\n    print(f\"Serving {current}\")",
+    "Language": 2,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Data Structures"
+  },
+  {
+    "Id": "c54bc0eb-fa9b-4632-99a5-b1e8654d3d9f",
+    "CodeText": "def has_balanced_brackets(expr):\n    pairs = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\n    stack = []\n    for ch in expr:\n        if ch in pairs.values():\n            stack.append(ch)\n        elif ch in pairs:\n            if not stack or stack.pop() != pairs[ch]:\n                return False\n    return len(stack) == 0\n\nprint(has_balanced_brackets(\"fn(a[0], {b})\"))",
+    "Language": 2,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Data Structures"
+  },
+  {
+    "Id": "38a8ee45-2c57-45bb-84ed-b67fd518deeb",
+    "CodeText": "scores_by_lang = {\n    \"C#\": [78, 84, 91],\n    \"Python\": [82, 88, 95],\n    \"C++\": [65, 72, 79],\n}\nsummary = [\n    (lang, max(vals), sum(vals) / len(vals))\n    for lang, vals in scores_by_lang.items()\n]\nfor lang, best, avg in sorted(summary, key=lambda x: x[2], reverse=True):\n    print(f\"{lang}: avg={avg:.1f}, best={best}\")",
+    "Language": 2,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Data Structures"
+  },
+  {
+    "Id": "46bb1eaf-abfb-4fe8-864a-d09588b1a021",
+    "CodeText": "class Counter:\n    def __init__(self):\n        self.value = 0\n\n    def increment(self):\n        self.value += 1",
+    "Language": 2,
+    "Difficulty": 0,
+    "ProgrammingConcept": "OOP"
+  },
+  {
+    "Id": "c514a068-005a-40d6-ab0d-a268adb10f69",
+    "CodeText": "from dataclasses import dataclass\n\n@dataclass(frozen=True)\nclass Point:\n    x: int\n    y: int",
+    "Language": 2,
+    "Difficulty": 0,
+    "ProgrammingConcept": "OOP"
+  },
+  {
+    "Id": "23bf8dcf-d9c4-4e64-acb4-022b9b50c54a",
+    "CodeText": "class BankAccount:\n    def __init__(self, owner, balance=0.0):\n        self.owner = owner\n        self.balance = balance\n\n    def withdraw(self, amount):\n        if amount <= 0 or amount > self.balance:\n            return False\n        self.balance -= amount\n        return True",
+    "Language": 2,
+    "Difficulty": 1,
+    "ProgrammingConcept": "OOP"
+  },
+  {
+    "Id": "79ad13df-3b40-46fe-a52f-2301ed948a80",
+    "CodeText": "class Shape:\n    def area(self):\n        raise NotImplementedError\n\nclass Rectangle(Shape):\n    def __init__(self, width, height):\n        self.width = width\n        self.height = height\n\n    def area(self):\n        return self.width * self.height",
+    "Language": 2,
+    "Difficulty": 1,
+    "ProgrammingConcept": "OOP"
+  },
+  {
+    "Id": "f9cd4a05-5d96-4c32-af22-2123f90025b9",
+    "CodeText": "class RingBuffer:\n    def __init__(self, capacity):\n        self._capacity = capacity\n        self._items = []\n\n    def push(self, item):\n        if len(self._items) == self._capacity:\n            self._items.pop(0)\n        self._items.append(item)\n\n    def snapshot(self):\n        return tuple(self._items)",
+    "Language": 2,
+    "Difficulty": 2,
+    "ProgrammingConcept": "OOP"
+  },
+  {
+    "Id": "175e0f60-37c7-45d3-8194-b8b6ef9e4acb",
+    "CodeText": "class Vehicle:\n    def __init__(self, model, top_speed):\n        self.model = model\n        self.top_speed = top_speed\n\n    def describe(self):\n        return f\"{self.model} ({self.top_speed} km/h)\"\n\nclass ElectricCar(Vehicle):\n    def __init__(self, model, range_km):\n        super().__init__(model, 210)\n        self.range_km = range_km\n\n    def describe(self):\n        return f\"{super().describe()}, range {self.range_km} km\"",
+    "Language": 2,
+    "Difficulty": 2,
+    "ProgrammingConcept": "OOP"
+  },
+  {
+    "Id": "1ffa46ca-1b91-4fe7-aff6-bf2824637f4a",
+    "CodeText": "try:\n    value = int(\"abc\")\n    print(value)\nexcept ValueError:\n    print(\"Invalid number\")",
+    "Language": 2,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Error Handling"
+  },
+  {
+    "Id": "e1b02f87-c681-441e-a268-6fa6d4ca80ad",
+    "CodeText": "def safe_divide(a, b):\n    if b == 0:\n        raise ZeroDivisionError(\"Divisor cannot be zero\")\n    return a / b\n\nprint(safe_divide(10, 2))",
+    "Language": 2,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Error Handling"
+  },
+  {
+    "Id": "14f440df-f2d8-43e1-9b86-cbe2610377ce",
+    "CodeText": "def parse_port(raw):\n    try:\n        port = int(raw)\n    except ValueError as err:\n        raise ValueError(\"Port must be numeric\") from err\n    if not (1 <= port <= 65535):\n        raise ValueError(\"Port out of range\")\n    return port\n\nprint(parse_port(\"8080\"))",
+    "Language": 2,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Error Handling"
+  },
+  {
+    "Id": "162d14e4-0bee-4c06-a8af-cc7c541dd090",
+    "CodeText": "data = {\"host\": \"localhost\"}\ntry:\n    port = data[\"port\"]\nexcept KeyError as err:\n    print(f\"Missing key: {err}\")\n    port = 5432\nfinally:\n    print(f\"Using port {port}\")",
+    "Language": 2,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Error Handling"
+  },
+  {
+    "Id": "29a3fafc-4241-4738-aa91-cd646bf39597",
+    "CodeText": "def parse_percentage(raw):\n    try:\n        cleaned = raw.strip().rstrip(\"%\")\n        if not cleaned:\n            raise ValueError(\"Input is required\")\n        value = float(cleaned)\n        if not (0.0 <= value <= 100.0):\n            raise ValueError(\"Must be between 0 and 100\")\n        return True, value, None\n    except ValueError as err:\n        return False, 0.0, str(err)\n\nprint(parse_percentage(\"98.5%\"))",
+    "Language": 2,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Error Handling"
+  },
+  {
+    "Id": "07a7cf6c-689f-448e-8f0b-6a9ffabe5ca6",
+    "CodeText": "class ConfigError(Exception):\n    def __init__(self, key, message):\n        super().__init__(message)\n        self.key = key\n\ndef require_setting(config, key):\n    value = config.get(key, \"\").strip()\n    if not value:\n        raise ConfigError(key, f\"Missing required setting: {key}\")\n    return value\n\nprint(require_setting({\"env\": \"prod\"}, \"env\"))",
+    "Language": 2,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Error Handling"
+  },
+  {
+    "Id": "61fa51f1-c1e1-45f8-80e5-db053c65f111",
+    "CodeText": "nums = [9, 3, 14, 6, 2]\nbest = nums[0]\nfor n in nums:\n    if n > best:\n        best = n\nprint(best)",
+    "Language": 2,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Algorithms"
+  },
+  {
+    "Id": "f2641feb-b625-4563-a716-f37ac88a0859",
+    "CodeText": "values = [5, 1, 9, 3]\nordered = sorted(values)\nprint(ordered)",
+    "Language": 2,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Algorithms"
+  },
+  {
+    "Id": "347f0c28-40bd-465a-b43c-94435ecf7163",
+    "CodeText": "def binary_search(sorted_nums, target):\n    left, right = 0, len(sorted_nums) - 1\n    while left <= right:\n        mid = (left + right) // 2\n        if sorted_nums[mid] == target:\n            return mid\n        if sorted_nums[mid] < target:\n            left = mid + 1\n        else:\n            right = mid - 1\n    return -1\n\nprint(binary_search([2, 5, 8, 12, 16], 12))",
+    "Language": 2,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Algorithms"
+  },
+  {
+    "Id": "b65d764e-b385-420c-afea-f623d8675dfc",
+    "CodeText": "def two_sum(nums, target):\n    seen = {}\n    for idx, value in enumerate(nums):\n        need = target - value\n        if need in seen:\n            return seen[need], idx\n        seen[value] = idx\n    return -1, -1\n\nprint(two_sum([2, 7, 11, 15], 9))",
+    "Language": 2,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Algorithms"
+  },
+  {
+    "Id": "83e0ce47-31d1-4baa-8878-78fb69f05b9e",
+    "CodeText": "def merge_sorted(a, b):\n    result = []\n    i = j = 0\n    while i < len(a) and j < len(b):\n        if a[i] <= b[j]:\n            result.append(a[i])\n            i += 1\n        else:\n            result.append(b[j])\n            j += 1\n    result.extend(a[i:])\n    result.extend(b[j:])\n    return result\n\nprint(merge_sorted([1, 4, 7], [2, 3, 9]))",
+    "Language": 2,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Algorithms"
+  },
+  {
+    "Id": "eed79e46-6b56-48d5-81fb-c556e8e715ec",
+    "CodeText": "def max_subarray_sum(nums):\n    best = current = nums[0]\n    for value in nums[1:]:\n        current = max(value, current + value)\n        if current > best:\n            best = current\n    return best\n\nprint(max_subarray_sum([-2, 1, -3, 4, -1, 2, 1, -5, 4]))",
+    "Language": 2,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Algorithms"
+  },
+  {
+    "Id": "fac8c99c-715d-443d-b2b4-0d97781cfca3",
+    "CodeText": "const app = \"CodeRacer\";\nconst version = 1;\nconsole.log(`Welcome to ${app} v${version}!`);",
+    "Language": 3,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Output"
+  },
+  {
+    "Id": "72f9337d-2951-4578-a763-72c8aea8a51f",
+    "CodeText": "const user = \"Alex\";\nconst level = 3;\nconsole.log(`Player ${user} reached level ${level}.`);",
+    "Language": 3,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Output"
+  },
+  {
+    "Id": "b262493a-95ed-4a5a-a0a6-c034e5c6e3ef",
+    "CodeText": "const items = [\n    { name: \"Keyboard\", price: 79.99 },\n    { name: \"Mouse\", price: 39.5 },\n    { name: \"Monitor\", price: 249.0 }\n];\nitems.forEach((item, index) => {\n    console.log(`${index + 1}. ${item.name.padEnd(10)} $${item.price.toFixed(2)}`);\n});",
+    "Language": 3,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Output"
+  },
+  {
+    "Id": "a0a1466e-6f86-4c26-ac98-d0505e922801",
+    "CodeText": "const scores = { Mia: 92, Noah: 85, Liam: 97 };\nfor (const [name, points] of Object.entries(scores)) {\n    console.log(`${name}: ${points} pts`);\n}",
+    "Language": 3,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Output"
+  },
+  {
+    "Id": "a0c5a18a-9913-46b8-8364-8897600d9377",
+    "CodeText": "const results = [\n    { name: \"Ada\", wpm: 94.5, accuracy: 98.2 },\n    { name: \"Grace\", wpm: 102.3, accuracy: 99.1 },\n    { name: \"Linus\", wpm: 88.0, accuracy: 96.4 }\n];\nconst header = `${\"Player\".padEnd(10)} | ${\"WPM\".padStart(6)} | ${\"Accuracy\".padStart(8)}`;\nconsole.log(header);\nconsole.log(\"-\".repeat(header.length));\nfor (const r of [...results].sort((a, b) => b.wpm - a.wpm)) {\n    console.log(`${r.name.padEnd(10)} | ${r.wpm.toFixed(1).padStart(6)} | ${(r.accuracy.toFixed(1) + \"%\").padStart(8)}`);\n}",
+    "Language": 3,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Output"
+  },
+  {
+    "Id": "ad587e12-115e-45c4-bcb3-28b5c108e451",
+    "CodeText": "const logs = [\n    { level: \"INFO\", message: \"Server started on port 5000\" },\n    { level: \"WARN\", message: \"Cache miss for leaderboard\" },\n    { level: \"ERROR\", message: \"Database timeout after 30s\" }\n];\nconst output = logs\n    .map((entry, idx) => `[${String(idx + 1).padStart(2, \"0\")}] [${entry.level.padEnd(5)}] ${entry.message}`)\n    .join(\"\\n\");\nconsole.log(output);",
+    "Language": 3,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Output"
+  },
+  {
+    "Id": "0b0fc38c-ed13-4671-8f65-8733f2de9282",
+    "CodeText": "const age = 20;\nif (age >= 18) {\n    console.log(\"Access granted\");\n}",
+    "Language": 3,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Conditionals"
+  },
+  {
+    "Id": "29a38989-449f-40bb-8f76-4e3936a4f0a3",
+    "CodeText": "const number = 7;\nconst parity = number % 2 === 0 ? \"Even\" : \"Odd\";\nconsole.log(parity);",
+    "Language": 3,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Conditionals"
+  },
+  {
+    "Id": "ec34ac0a-9f97-4ad8-9d60-1a45da9aad7d",
+    "CodeText": "const score = 84;\nlet grade = \"F\";\nif (score >= 90) {\n    grade = \"A\";\n} else if (score >= 80) {\n    grade = \"B\";\n} else if (score >= 70) {\n    grade = \"C\";\n}\nconsole.log(`Grade: ${grade}`);",
+    "Language": 3,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Conditionals"
+  },
+  {
+    "Id": "74e7ad01-6776-4931-b5c0-9b55909b36ca",
+    "CodeText": "const year = 2024;\nconst isLeap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;\nif (isLeap) {\n    console.log(`${year} is a leap year.`);\n} else {\n    console.log(`${year} is not a leap year.`);\n}",
+    "Language": 3,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Conditionals"
+  },
+  {
+    "Id": "3d997299-820d-4194-823b-345837f19919",
+    "CodeText": "function calculateShipping(total, isMember, region) {\n    if (total <= 0) {\n        return 0;\n    }\n    if (isMember && (region === \"EU\" || region === \"US\") && total >= 50) {\n        return 0;\n    }\n    if (isMember) {\n        return 4.99;\n    }\n    if (region === \"EU\" && total >= 100) {\n        return 5.0;\n    }\n    return region === \"US\" ? 9.99 : 14.99;\n}\nconsole.log(calculateShipping(75, true, \"EU\"));",
+    "Language": 3,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Conditionals"
+  },
+  {
+    "Id": "f2ce2702-b9ef-4024-b0d2-e7f60857dbcd",
+    "CodeText": "function classifyToken(raw) {\n    const token = raw.trim();\n    if (!token) {\n        return \"Empty\";\n    }\n    if (/^-?\\d+$/.test(token)) {\n        return token.startsWith(\"-\") ? \"NegativeInt\" : \"PositiveInt\";\n    }\n    return /^[a-zA-Z][a-zA-Z0-9_]*$/.test(token) ? \"Identifier\" : \"Symbol\";\n}\nconsole.log(classifyToken(\"max_speed\"));",
+    "Language": 3,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Conditionals"
+  },
+  {
+    "Id": "2ddde796-2f1b-45c8-8984-7eafe4d31d23",
+    "CodeText": "for (let i = 1; i <= 5; i++) {\n    console.log(i);\n}",
+    "Language": 3,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Loops"
+  },
+  {
+    "Id": "5004d86a-fc9f-49cf-95a1-aa142ca416c3",
+    "CodeText": "let count = 3;\nwhile (count > 0) {\n    console.log(count);\n    count--;\n}",
+    "Language": 3,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Loops"
+  },
+  {
+    "Id": "33a78c6e-53e4-4a7d-961d-878bc2cd922f",
+    "CodeText": "const values = [4, 7, 12, 5, 8, 3];\nlet evenSum = 0;\nfor (const value of values) {\n    if (value % 2 === 0) {\n        evenSum += value;\n    }\n}\nconsole.log(`Even sum: ${evenSum}`);",
+    "Language": 3,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Loops"
+  },
+  {
+    "Id": "b4ab05c6-4d28-4b3a-bfc2-3873ccc5118c",
+    "CodeText": "const rows = 4;\nfor (let i = 1; i <= rows; i++) {\n    let line = \"\";\n    for (let j = 0; j < i; j++) {\n        line += \"*\";\n    }\n    console.log(line);\n}",
+    "Language": 3,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Loops"
+  },
+  {
+    "Id": "5bc58405-e0ee-4dc8-bf1f-c5868eed9d3b",
+    "CodeText": "const primes = [];\nfor (let n = 2; n <= 30; n++) {\n    let isPrime = true;\n    for (let d = 2; d * d <= n; d++) {\n        if (n % d === 0) {\n            isPrime = false;\n            break;\n        }\n    }\n    if (isPrime) {\n        primes.push(n);\n    }\n}\nconsole.log(primes.join(\", \"));",
+    "Language": 3,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Loops"
+  },
+  {
+    "Id": "3d732d72-1887-488c-af54-58285b68b404",
+    "CodeText": "const matrix = [\n    [1, 2, 3],\n    [4, 5, 6],\n    [7, 8, 9]\n];\nlet diagonal = 0;\nfor (let r = 0; r < matrix.length; r++) {\n    let rowSum = 0;\n    for (let c = 0; c < matrix[r].length; c++) {\n        rowSum += matrix[r][c];\n        if (r === c) {\n            diagonal += matrix[r][c];\n        }\n    }\n    console.log(`Row ${r}: ${rowSum}`);\n}\nconsole.log(`Diagonal: ${diagonal}`);",
+    "Language": 3,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Loops"
+  },
+  {
+    "Id": "7ec8aa81-1ef9-432f-a5cb-82336df924dd",
+    "CodeText": "function add(a, b) {\n    return a + b;\n}\nconsole.log(add(4, 6));",
+    "Language": 3,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Functions"
+  },
+  {
+    "Id": "54794772-7ca9-4666-9f1d-bce905fb442f",
+    "CodeText": "const toFahrenheit = (celsius) => (celsius * 9) / 5 + 32;\nconsole.log(toFahrenheit(25));",
+    "Language": 3,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Functions"
+  },
+  {
+    "Id": "faf09917-a4b5-43d4-b527-29625acd4e92",
+    "CodeText": "function calculateAverage(numbers, decimals = 2) {\n    if (numbers.length === 0) {\n        return 0;\n    }\n    const total = numbers.reduce((sum, n) => sum + n, 0);\n    return Number((total / numbers.length).toFixed(decimals));\n}\nconsole.log(calculateAverage([10, 15, 22]));",
+    "Language": 3,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Functions"
+  },
+  {
+    "Id": "7197241e-72cc-40a9-8b1a-0f1968142e28",
+    "CodeText": "function factorial(n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}\nconsole.log(factorial(5));",
+    "Language": 3,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Functions"
+  },
+  {
+    "Id": "a9ba2a24-70cd-467d-a63b-ff46cfe28665",
+    "CodeText": "function memoize(fn) {\n    const cache = new Map();\n    return (...args) => {\n        const key = JSON.stringify(args);\n        if (!cache.has(key)) {\n            cache.set(key, fn(...args));\n        }\n        return cache.get(key);\n    };\n}\nconst square = memoize((n) => n * n);\nconsole.log(square(9));",
+    "Language": 3,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Functions"
+  },
+  {
+    "Id": "af9ea051-ecad-4f5d-982a-f049f906ee2d",
+    "CodeText": "function compose(...fns) {\n    return (initialValue) => fns.reduceRight((acc, fn) => fn(acc), initialValue);\n}\nconst trim = (s) => s.trim();\nconst lower = (s) => s.toLowerCase();\nconst slug = (s) => s.replace(/\\s+/g, \"-\");\nconst slugify = compose(slug, lower, trim);\nconsole.log(slugify(\"  Code Racer Pro  \"));",
+    "Language": 3,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Functions"
+  },
+  {
+    "Id": "f31c4a52-14b4-40c8-bf4a-96ca56f1a191",
+    "CodeText": "const word = \"CodeRacer\";\nconsole.log(word.toUpperCase());\nconsole.log(word.length);",
+    "Language": 3,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Strings"
+  },
+  {
+    "Id": "9d338548-bd9e-4971-930e-8e5e60f4b8c1",
+    "CodeText": "const text = \"  hello js  \";\nconst clean = text.trim().replace(\"js\", \"JavaScript\");\nconsole.log(clean);",
+    "Language": 3,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Strings"
+  },
+  {
+    "Id": "ee113e85-4d51-4ccf-9140-e4fba10b394b",
+    "CodeText": "const sentence = \"fast typing builds muscle memory\";\nconst titled = sentence\n    .split(\" \")\n    .map((word) => word[0].toUpperCase() + word.slice(1))\n    .join(\" \");\nconsole.log(titled);",
+    "Language": 3,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Strings"
+  },
+  {
+    "Id": "ee95cf7f-f22f-404d-bfa7-89817f8911c4",
+    "CodeText": "function isPalindrome(text) {\n    const clean = text.toLowerCase().replace(/[^a-z0-9]/g, \"\");\n    return clean === clean.split(\"\").reverse().join(\"\");\n}\nconsole.log(isPalindrome(\"Race Car\"));",
+    "Language": 3,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Strings"
+  },
+  {
+    "Id": "b5ddc18d-db3b-457c-98bc-59c6c12e75fe",
+    "CodeText": "function runLengthEncode(input) {\n    if (!input) {\n        return \"\";\n    }\n    let result = \"\";\n    let count = 1;\n    for (let i = 1; i <= input.length; i++) {\n        if (i < input.length && input[i] === input[i - 1]) {\n            count++;\n        } else {\n            result += input[i - 1] + count;\n            count = 1;\n        }\n    }\n    return result;\n}\nconsole.log(runLengthEncode(\"aaabbcddd\"));",
+    "Language": 3,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Strings"
+  },
+  {
+    "Id": "16427b66-7558-4d40-8aa7-6b5df78adf13",
+    "CodeText": "function toSnakeCase(input) {\n    let output = \"\";\n    for (let i = 0; i < input.length; i++) {\n        const ch = input[i];\n        const isUpper = ch >= \"A\" && ch <= \"Z\";\n        if (isUpper && i > 0 && input[i - 1] !== \"_\") {\n            output += \"_\";\n        }\n        output += ch.toLowerCase();\n    }\n    return output;\n}\nconsole.log(toSnakeCase(\"UserProfileStats\"));",
+    "Language": 3,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Strings"
+  },
+  {
+    "Id": "1f42cdfd-4739-4f75-9462-5a577e8af8fb",
+    "CodeText": "const languages = [\"C#\", \"C++\", \"Python\"];\nlanguages.push(\"JavaScript\");\nconsole.log(languages.length);",
+    "Language": 3,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Data Structures"
+  },
+  {
+    "Id": "a40e10e1-aa43-478e-887b-acb66c688178",
+    "CodeText": "const stack = [];\nstack.push(10, 20);\nconsole.log(stack.pop());",
+    "Language": 3,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Data Structures"
+  },
+  {
+    "Id": "e64c28dc-1bd9-47b6-8811-23855d8670eb",
+    "CodeText": "const tags = [\"loops\", \"oop\", \"loops\", \"strings\", \"oop\"];\nconst counts = new Map();\nfor (const tag of tags) {\n    counts.set(tag, (counts.get(tag) ?? 0) + 1);\n}\nfor (const [key, value] of counts) {\n    console.log(`${key}: ${value}`);\n}",
+    "Language": 3,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Data Structures"
+  },
+  {
+    "Id": "de15a8cd-fb41-4f9d-bb10-9272bad67c68",
+    "CodeText": "const queue = [\"Alice\", \"Bob\", \"Cara\"];\nwhile (queue.length > 0) {\n    const next = queue.shift();\n    console.log(`Serving ${next}`);\n}",
+    "Language": 3,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Data Structures"
+  },
+  {
+    "Id": "18883b2d-1ff9-43cc-ad1f-ef13be477a5d",
+    "CodeText": "function hasBalancedBrackets(expr) {\n    const pairs = { \")\": \"(\", \"]\": \"[\", \"}\": \"{\" };\n    const opens = new Set(Object.values(pairs));\n    const stack = [];\n    for (const ch of expr) {\n        if (opens.has(ch)) {\n            stack.push(ch);\n        } else if (pairs[ch]) {\n            if (stack.pop() !== pairs[ch]) {\n                return false;\n            }\n        }\n    }\n    return stack.length === 0;\n}\nconsole.log(hasBalancedBrackets(\"fn(a[0], {b})\"));",
+    "Language": 3,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Data Structures"
+  },
+  {
+    "Id": "3180c36c-295e-4395-a2ea-abaa7f71ac24",
+    "CodeText": "const scoresByLang = {\n    \"C#\": [78, 84, 91],\n    Python: [82, 88, 95],\n    \"C++\": [65, 72, 79]\n};\nconst summary = Object.entries(scoresByLang)\n    .map(([lang, vals]) => ({\n        lang,\n        best: Math.max(...vals),\n        avg: vals.reduce((a, b) => a + b, 0) / vals.length\n    }))\n    .sort((a, b) => b.avg - a.avg);\nconsole.log(summary);",
+    "Language": 3,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Data Structures"
+  },
+  {
+    "Id": "82d6a20f-046d-47d3-92cc-88fe4a68b3d8",
+    "CodeText": "class Counter {\n    constructor() {\n        this.value = 0;\n    }\n    increment() {\n        this.value += 1;\n    }\n}",
+    "Language": 3,
+    "Difficulty": 0,
+    "ProgrammingConcept": "OOP"
+  },
+  {
+    "Id": "7daf3e3f-be01-4efe-9db6-aa578042b3ae",
+    "CodeText": "class Point {\n    constructor(x, y) {\n        this.x = x;\n        this.y = y;\n    }\n    distance() {\n        return Math.hypot(this.x, this.y);\n    }\n}",
+    "Language": 3,
+    "Difficulty": 0,
+    "ProgrammingConcept": "OOP"
+  },
+  {
+    "Id": "2482f00b-18c1-4619-8c06-20ac1f7c0211",
+    "CodeText": "class BankAccount {\n    #balance;\n    constructor(owner, initialBalance = 0) {\n        this.owner = owner;\n        this.#balance = initialBalance;\n    }\n    get balance() {\n        return this.#balance;\n    }\n    withdraw(amount) {\n        if (amount <= 0 || amount > this.#balance) return false;\n        this.#balance -= amount;\n        return true;\n    }\n}",
+    "Language": 3,
+    "Difficulty": 1,
+    "ProgrammingConcept": "OOP"
+  },
+  {
+    "Id": "81586242-2614-4e69-9b7d-af698359c0a1",
+    "CodeText": "class Shape {\n    area() {\n        throw new Error(\"Method area() must be implemented\");\n    }\n}\nclass Rectangle extends Shape {\n    constructor(width, height) {\n        super();\n        this.width = width;\n        this.height = height;\n    }\n    area() {\n        return this.width * this.height;\n    }\n}",
+    "Language": 3,
+    "Difficulty": 1,
+    "ProgrammingConcept": "OOP"
+  },
+  {
+    "Id": "738b7168-2ef2-41b8-8678-41ce29b883a3",
+    "CodeText": "class RingBuffer {\n    #items = [];\n    #capacity;\n    constructor(capacity) {\n        this.#capacity = capacity;\n    }\n    push(item) {\n        if (this.#items.length === this.#capacity) {\n            this.#items.shift();\n        }\n        this.#items.push(item);\n    }\n    toArray() {\n        return [...this.#items];\n    }\n}",
+    "Language": 3,
+    "Difficulty": 2,
+    "ProgrammingConcept": "OOP"
+  },
+  {
+    "Id": "faf1b9c9-30fa-498c-bdc4-676ba6fc6a32",
+    "CodeText": "class Vehicle {\n    constructor(model, topSpeed) {\n        this.model = model;\n        this.topSpeed = topSpeed;\n    }\n    describe() {\n        return `${this.model} (${this.topSpeed} km/h)`;\n    }\n}\nclass ElectricCar extends Vehicle {\n    constructor(model, rangeKm) {\n        super(model, 210);\n        this.rangeKm = rangeKm;\n    }\n    describe() {\n        return `${super.describe()}, range ${this.rangeKm} km`;\n    }\n}",
+    "Language": 3,
+    "Difficulty": 2,
+    "ProgrammingConcept": "OOP"
+  },
+  {
+    "Id": "5c472705-bc8e-497f-aa60-5532c437ca36",
+    "CodeText": "try {\n    JSON.parse(\"{invalid}\");\n} catch (err) {\n    console.log(\"Invalid JSON:\", err.message);\n}",
+    "Language": 3,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Error Handling"
+  },
+  {
+    "Id": "80dc392f-ef36-4334-a579-25b01424a28e",
+    "CodeText": "function safeDivide(a, b) {\n    if (b === 0) {\n        throw new RangeError(\"Divisor cannot be zero\");\n    }\n    return a / b;\n}\nconsole.log(safeDivide(10, 2));",
+    "Language": 3,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Error Handling"
+  },
+  {
+    "Id": "3276b19d-cbce-4375-ac58-40f479b50fa6",
+    "CodeText": "function parsePort(raw) {\n    const port = Number(raw);\n    if (!Number.isInteger(port)) {\n        throw new TypeError(\"Port must be an integer\");\n    }\n    if (port < 1 || port > 65535) {\n        throw new RangeError(\"Port out of range\");\n    }\n    return port;\n}\nconsole.log(parsePort(\"8080\"));",
+    "Language": 3,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Error Handling"
+  },
+  {
+    "Id": "adb109e3-0208-4af2-8f7f-f0ee7726a85e",
+    "CodeText": "let resourceOpen = true;\ntry {\n    if (!resourceOpen) {\n        throw new Error(\"Resource closed\");\n    }\n    console.log(\"Reading data\");\n} catch (err) {\n    console.error(err.message);\n} finally {\n    resourceOpen = false;\n}",
+    "Language": 3,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Error Handling"
+  },
+  {
+    "Id": "c2f39be1-1509-4df5-a7ce-d08532a4904a",
+    "CodeText": "function parsePercentage(raw) {\n    try {\n        const trimmed = String(raw).trim().replace(/%$/, \"\");\n        if (!trimmed) {\n            throw new Error(\"Input is required\");\n        }\n        const value = Number(trimmed);\n        if (Number.isNaN(value) || value < 0 || value > 100) {\n            throw new RangeError(\"Must be between 0 and 100\");\n        }\n        return { ok: true, value, error: null };\n    } catch (err) {\n        return { ok: false, value: 0, error: err.message };\n    }\n}\nconsole.log(parsePercentage(\"98.5%\"));",
+    "Language": 3,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Error Handling"
+  },
+  {
+    "Id": "9860d2f5-d8d1-4d22-8f29-a6a233a46773",
+    "CodeText": "class ConfigError extends Error {\n    constructor(key, message) {\n        super(message);\n        this.name = \"ConfigError\";\n        this.key = key;\n    }\n}\nfunction requireSetting(config, key) {\n    const value = config[key]?.trim();\n    if (!value) {\n        throw new ConfigError(key, `Missing required setting: ${key}`);\n    }\n    return value;\n}\nconsole.log(requireSetting({ env: \"prod\" }, \"env\"));",
+    "Language": 3,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Error Handling"
+  },
+  {
+    "Id": "826cb6fa-f0f0-4b5e-8cc8-5d2a4d8d270c",
+    "CodeText": "const nums = [9, 3, 14, 6, 2];\nlet max = nums[0];\nfor (const n of nums) {\n    if (n > max) max = n;\n}\nconsole.log(max);",
+    "Language": 3,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Algorithms"
+  },
+  {
+    "Id": "ee4695b1-c733-4451-b608-a493ddcab555",
+    "CodeText": "const values = [5, 1, 9, 3];\nconst sorted = [...values].sort((a, b) => a - b);\nconsole.log(sorted);",
+    "Language": 3,
+    "Difficulty": 0,
+    "ProgrammingConcept": "Algorithms"
+  },
+  {
+    "Id": "23692a8d-cf6a-447e-9cb6-0e1c6bdce5ef",
+    "CodeText": "function binarySearch(sorted, target) {\n    let left = 0;\n    let right = sorted.length - 1;\n    while (left <= right) {\n        const mid = Math.floor((left + right) / 2);\n        if (sorted[mid] === target) return mid;\n        if (sorted[mid] < target) left = mid + 1;\n        else right = mid - 1;\n    }\n    return -1;\n}\nconsole.log(binarySearch([2, 5, 8, 12, 16], 12));",
+    "Language": 3,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Algorithms"
+  },
+  {
+    "Id": "a76877e3-d197-438c-b85e-22493002fae6",
+    "CodeText": "function twoSum(nums, target) {\n    const seen = new Map();\n    for (let i = 0; i < nums.length; i++) {\n        const need = target - nums[i];\n        if (seen.has(need)) {\n            return [seen.get(need), i];\n        }\n        seen.set(nums[i], i);\n    }\n    return [-1, -1];\n}\nconsole.log(twoSum([2, 7, 11, 15], 9));",
+    "Language": 3,
+    "Difficulty": 1,
+    "ProgrammingConcept": "Algorithms"
+  },
+  {
+    "Id": "02cfc318-2482-4aa6-9294-6d7bb1eb9d20",
+    "CodeText": "function mergeSorted(a, b) {\n    const result = [];\n    let i = 0;\n    let j = 0;\n    while (i < a.length && j < b.length) {\n        result.push(a[i] <= b[j] ? a[i++] : b[j++]);\n    }\n    return result.concat(a.slice(i), b.slice(j));\n}\nconsole.log(mergeSorted([1, 4, 7], [2, 3, 9]));",
+    "Language": 3,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Algorithms"
+  },
+  {
+    "Id": "833387a5-2211-4b69-a167-c4196e6410c9",
+    "CodeText": "function maxSubarraySum(nums) {\n    let best = nums[0];\n    let current = nums[0];\n    for (let i = 1; i < nums.length; i++) {\n        current = Math.max(nums[i], current + nums[i]);\n        if (current > best) {\n            best = current;\n        }\n    }\n    return best;\n}\nconsole.log(maxSubarraySum([-2, 1, -3, 4, -1, 2, 1, -5, 4]));",
+    "Language": 3,
+    "Difficulty": 2,
+    "ProgrammingConcept": "Algorithms"
   }
 ]
