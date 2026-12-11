@@ -80,8 +80,7 @@ function useSaveRaceResult({
             .catch(error => {
                 if (token && error.status === 401) {
                     // End the session only if it is still the one this request was sent with.
-                    const endsSession =
-                        isMountedRef.current && tokenRef.current === token;
+                    const endsSession = isMountedRef.current && tokenRef.current === token;
 
                     if (endsSession) {
                         onSessionExpired();

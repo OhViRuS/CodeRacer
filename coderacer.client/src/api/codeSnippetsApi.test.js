@@ -29,9 +29,7 @@ describe('fetchCodeSnippetById', () => {
 
         const result = await fetchCodeSnippetById('snippet-1');
 
-        expect(fetchMock).toHaveBeenCalledWith(
-            '/api/codesnippets/snippet-1'
-        );
+        expect(fetchMock).toHaveBeenCalledWith('/api/codesnippets/snippet-1');
 
         expect(result).toEqual(snippet);
     });
@@ -47,9 +45,7 @@ describe('fetchCodeSnippetById', () => {
 
         await fetchCodeSnippetById('snippet/1');
 
-        expect(fetchMock).toHaveBeenCalledWith(
-            '/api/codesnippets/snippet%2F1'
-        );
+        expect(fetchMock).toHaveBeenCalledWith('/api/codesnippets/snippet%2F1');
     });
 
     it('shows an appropriate error when the snippet no longer exists', async () => {
@@ -58,10 +54,9 @@ describe('fetchCodeSnippetById', () => {
             status: 404
         });
 
-        await expect(fetchCodeSnippetById('snippet-1'))
-            .rejects.toThrow(
-                'Recommended code snippet is no longer available'
-            );
+        await expect(fetchCodeSnippetById('snippet-1')).rejects.toThrow(
+            'Recommended code snippet is no longer available'
+        );
     });
 
     it('rejects unsuccessful server responses', async () => {
@@ -70,8 +65,9 @@ describe('fetchCodeSnippetById', () => {
             status: 500
         });
 
-        await expect(fetchCodeSnippetById('snippet-1'))
-            .rejects.toThrow('Failed to load code snippet');
+        await expect(fetchCodeSnippetById('snippet-1')).rejects.toThrow(
+            'Failed to load code snippet'
+        );
     });
 
     it.each([
@@ -81,20 +77,20 @@ describe('fetchCodeSnippetById', () => {
         { id: 'snippet-1' },
         { id: 'snippet-1', codeText: 123 },
         { id: 'snippet-1', codeText: '' }
-    ])('rejects invalid snippet data: %j', async (data) => {
+    ])('rejects invalid snippet data: %j', async data => {
         fetchMock.mockResolvedValue({
             ok: true,
             json: async () => data
         });
 
-        await expect(fetchCodeSnippetById('snippet-1'))
-            .rejects.toThrow('Invalid code snippet response');
+        await expect(fetchCodeSnippetById('snippet-1')).rejects.toThrow(
+            'Invalid code snippet response'
+        );
     });
 
     it('returns a consistent error message for network failures', async () => {
         fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
 
-        await expect(fetchCodeSnippetById('snippet-1'))
-            .rejects.toThrow(NETWORK_ERROR_MESSAGE);
+        await expect(fetchCodeSnippetById('snippet-1')).rejects.toThrow(NETWORK_ERROR_MESSAGE);
     });
 });

@@ -98,9 +98,7 @@ export async function fetchCodeSnippetById(snippetId) {
     let response;
 
     try {
-        response = await fetch(
-            `/api/codesnippets/${encodeURIComponent(snippetId)}`
-        );
+        response = await fetch(`/api/codesnippets/${encodeURIComponent(snippetId)}`);
     } catch {
         throw new Error(NETWORK_ERROR_MESSAGE);
     }

@@ -29,7 +29,12 @@ function LeaderboardPanel() {
     const [difficulty, setDifficulty] = useState('Easy');
     const [topic, setTopic] = useState(null);
 
-    const [availableLanguages, setAvailableLanguages] = useState(['Python', 'JavaScript', 'CSharp', 'Cpp']);
+    const [availableLanguages, setAvailableLanguages] = useState([
+        'Python',
+        'JavaScript',
+        'CSharp',
+        'Cpp'
+    ]);
     const [availableDifficulties, setAvailableDifficulties] = useState(['Easy', 'Medium', 'Hard']);
     const [availableTopics, setAvailableTopics] = useState([]);
 
@@ -176,9 +181,7 @@ function LeaderboardPanel() {
                     {loading ? 'Refreshing...' : 'Refresh'}
                 </button>
             </div>
-            <p className="leaderboard-note">
-                New results can take up to 30 seconds to appear.
-            </p>
+            <p className="leaderboard-note">New results can take up to 30 seconds to appear.</p>
 
             <div className="leaderboard-filters">
                 <div className="leaderboard-filter-group">
@@ -255,7 +258,11 @@ function LeaderboardPanel() {
                 )}
             </div>
 
-            {error && <p className="auth-error" role="alert">{error}</p>}
+            {error && (
+                <p className="auth-error" role="alert">
+                    {error}
+                </p>
+            )}
 
             {loading && <p className="auth-status">Loading leaderboard...</p>}
 
@@ -286,7 +293,9 @@ function LeaderboardPanel() {
                                         <RankBadge rank={entry.rank} />
                                     </td>
                                     <td className="leaderboard-user">{entry.userName}</td>
-                                    <td className="leaderboard-speed">{entry.typingSpeed.toFixed(1)}</td>
+                                    <td className="leaderboard-speed">
+                                        {entry.typingSpeed.toFixed(1)}
+                                    </td>
                                     <td>{entry.accuracy.toFixed(1)}%</td>
                                     <td>{formatDuration(parseTimeSpan(entry.completionTime))}</td>
                                     <td>{entry.mistakes}</td>

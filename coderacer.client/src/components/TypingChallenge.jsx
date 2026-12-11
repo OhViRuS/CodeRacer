@@ -8,10 +8,7 @@ import useTypingChallenge from '../hooks/useTypingChallenge';
 import { updateProgress } from '../api/raceHubApi';
 
 function PlayerLane({ player, position = null }) {
-    const percent = Math.min(
-        100,
-        Math.max(0, Math.round(player.progressPercentage))
-    );
+    const percent = Math.min(100, Math.max(0, Math.round(player.progressPercentage)));
 
     return (
         <div className="multiplayer-player">
@@ -23,19 +20,13 @@ function PlayerLane({ player, position = null }) {
 
                 <span className="lane-stats">
                     {percent}% · {Math.round(player.wpm)} WPM
-                    {player.isFinished && (
-                        <span className="lane-finished"> · Finished</span>
-                    )}
+                    {player.isFinished && <span className="lane-finished"> · Finished</span>}
                 </span>
             </div>
 
             <div className="lane-track">
                 <div
-                    className={
-                        player.isFinished
-                            ? 'lane-fill is-finished'
-                            : 'lane-fill'
-                    }
+                    className={player.isFinished ? 'lane-fill is-finished' : 'lane-fill'}
                     style={{ width: `${percent}%` }}
                 />
             </div>
@@ -72,8 +63,8 @@ function TypingChallenge({
     const snippet = multiplayerSnippet
         ? multiplayerSnippet
         : importedSnippet
-            ? { codeText: importedSnippet.code }
-            : codeSnippet ?? fetchedSnippet;
+          ? { codeText: importedSnippet.code }
+          : (codeSnippet ?? fetchedSnippet);
 
     useEffect(() => {
         if (importedSnippet || multiplayerSnippet || codeSnippet) {
@@ -98,14 +89,7 @@ function TypingChallenge({
         return () => {
             cancelled = true;
         };
-    }, [
-        language,
-        difficulty,
-        topic,
-        codeSnippet,
-        importedSnippet,
-        multiplayerSnippet
-    ]);
+    }, [language, difficulty, topic, codeSnippet, importedSnippet, multiplayerSnippet]);
 
     const {
         typedText,
@@ -122,9 +106,7 @@ function TypingChallenge({
     } = useTypingChallenge(snippet);
 
     function handleChallengeTyping(event) {
-        const value = event.target.value
-            .replace(/\r\n/g, '\n')
-            .replace(/\r/g, '\n');
+        const value = event.target.value.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
 
         handleTyping(event);
 
@@ -140,10 +122,9 @@ function TypingChallenge({
                 progressTimeoutRef.current = null;
             }
 
-            void updateProgress(raceConnection, value)
-                .catch(() => {
-                    // Progress updates are best-effort.
-                });
+            void updateProgress(raceConnection, value).catch(() => {
+                // Progress updates are best-effort.
+            });
 
             return;
         }
@@ -155,10 +136,7 @@ function TypingChallenge({
         progressTimeoutRef.current = setTimeout(() => {
             progressTimeoutRef.current = null;
 
-            void updateProgress(
-                raceConnection,
-                pendingProgressRef.current
-            ).catch(() => {
+            void updateProgress(raceConnection, pendingProgressRef.current).catch(() => {
                 // Progress updates are best-effort.
             });
         }, 150);
@@ -173,30 +151,27 @@ function TypingChallenge({
         };
     }, []);
 
-    const displayedMultiplayerPlayers =
-        (multiplayerFinishedLobby?.players ?? multiplayerPlayers)
-            .map(player => {
-                if (multiplayerFinishedLobby) {
-                    return player;
-                }
+    const displayedMultiplayerPlayers = (multiplayerFinishedLobby?.players ?? multiplayerPlayers)
+        .map(player => {
+            if (multiplayerFinishedLobby) {
+                return player;
+            }
 
-                const progress = playerProgress[player.connectionId];
+            const progress = playerProgress[player.connectionId];
 
-                return progress
-                    ? { ...player, ...progress }
-                    : player;
-            })
-            .slice()
-            .sort((a, b) => {
-                if (a.finishedAt && b.finishedAt) {
-                    return new Date(a.finishedAt) - new Date(b.finishedAt);
-                }
+            return progress ? { ...player, ...progress } : player;
+        })
+        .slice()
+        .sort((a, b) => {
+            if (a.finishedAt && b.finishedAt) {
+                return new Date(a.finishedAt) - new Date(b.finishedAt);
+            }
 
-                if (a.finishedAt) return -1;
-                if (b.finishedAt) return 1;
+            if (a.finishedAt) return -1;
+            if (b.finishedAt) return 1;
 
-                return b.progressPercentage - a.progressPercentage;
-            });
+            return b.progressPercentage - a.progressPercentage;
+        });
 
     const currentPlayer = displayedMultiplayerPlayers.find(
         player => player.connectionId === raceConnection?.connectionId
@@ -207,9 +182,7 @@ function TypingChallenge({
         !saveFallbackReady &&
         currentPlayer?.wpm != null;
 
-    const displayedWpm = useServerWpm
-        ? Math.round(currentPlayer.wpm)
-        : wpm;
+    const displayedWpm = useServerWpm ? Math.round(currentPlayer.wpm) : wpm;
 
     useEffect(() => {
         if (!isCompleted || !multiplayerSnippet || currentPlayer?.isFinished) {
@@ -223,11 +196,9 @@ function TypingChallenge({
         return () => clearTimeout(timeout);
     }, [isCompleted, multiplayerSnippet, currentPlayer?.isFinished]);
 
-    const isReadyToSave = isCompleted && (
-        !multiplayerSnippet ||
-        Boolean(currentPlayer?.isFinished) ||
-        saveFallbackReady
-    );
+    const isReadyToSave =
+        isCompleted &&
+        (!multiplayerSnippet || Boolean(currentPlayer?.isFinished) || saveFallbackReady);
 
     const saveResult = useSaveRaceResult({
         isCompleted: isReadyToSave,
@@ -253,11 +224,7 @@ function TypingChallenge({
             <div className="typing-challenge">
                 <p className="auth-error">{error}</p>
                 <div className="back-to-lobby">
-                    <button
-                        type="button"
-                        className="secondary-btn"
-                        onClick={onExit}
-                    >
+                    <button type="button" className="secondary-btn" onClick={onExit}>
                         Back to Lobby
                     </button>
                 </div>
@@ -282,21 +249,13 @@ function TypingChallenge({
 
                 {multiplayerSnippet && (
                     <div className="multiplayer-progress">
-                        <h3>
-                            {multiplayerFinishedLobby
-                                ? 'Final Standings'
-                                : 'Players'}
-                        </h3>
+                        <h3>{multiplayerFinishedLobby ? 'Final Standings' : 'Players'}</h3>
 
                         {displayedMultiplayerPlayers.map((player, index) => (
                             <PlayerLane
                                 key={player.connectionId}
                                 player={player}
-                                position={
-                                    multiplayerFinishedLobby
-                                        ? index + 1
-                                        : null
-                                }
+                                position={multiplayerFinishedLobby ? index + 1 : null}
                             />
                         ))}
                     </div>
@@ -311,10 +270,7 @@ function TypingChallenge({
                 />
 
                 {importedSnippet && hasNextSnippet ? (
-                    <button
-                        className="primary-btn"
-                        onClick={handleNextSnippet}
-                    >
+                    <button className="primary-btn" onClick={handleNextSnippet}>
                         Next Snippet
                     </button>
                 ) : multiplayerSnippet && !multiplayerFinishedLobby ? (
@@ -323,24 +279,14 @@ function TypingChallenge({
                             Waiting for other players to finish...
                         </p>
 
-                        {multiplayerError && (
-                            <p className="auth-error">
-                                {multiplayerError}
-                            </p>
-                        )}
+                        {multiplayerError && <p className="auth-error">{multiplayerError}</p>}
 
-                        <button
-                            className="secondary-btn"
-                            onClick={onLeaveMultiplayer}
-                        >
+                        <button className="secondary-btn" onClick={onLeaveMultiplayer}>
                             Leave Lobby
                         </button>
                     </>
                 ) : (
-                    <button
-                        className="primary-btn"
-                        onClick={onExit}
-                    >
+                    <button className="primary-btn" onClick={onExit}>
                         Back to Lobby
                     </button>
                 )}
@@ -357,10 +303,7 @@ function TypingChallenge({
                     <h3>Players</h3>
 
                     {displayedMultiplayerPlayers.map(player => (
-                        <PlayerLane
-                            key={player.connectionId}
-                            player={player}
-                        />
+                        <PlayerLane key={player.connectionId} player={player} />
                     ))}
                 </div>
             )}
@@ -368,9 +311,7 @@ function TypingChallenge({
             <div className="code-area">
                 <p className="section-label">CODE TO TYPE</p>
 
-                <pre className="code-display">
-                    {snippet.codeText}
-                </pre>
+                <pre className="code-display">{snippet.codeText}</pre>
 
                 <div className="progress-section">
                     <div className="progress-labels">
@@ -397,18 +338,12 @@ function TypingChallenge({
                     </div>
 
                     <div className="progress-percentage">
-                        {Math.round(
-                            (correctCharacters / normalizedSnippetText.length) * 100
-                        )}%
+                        {Math.round((correctCharacters / normalizedSnippetText.length) * 100)}%
                     </div>
                 </div>
 
                 <div className="typing-warning-container">
-                    {!isCorrectSoFar && (
-                        <div className="typing-warning">
-                            ✕ Incorrect character
-                        </div>
-                    )}
+                    {!isCorrectSoFar && <div className="typing-warning">✕ Incorrect character</div>}
                 </div>
 
                 <p className="section-label">YOUR INPUT</p>
@@ -432,19 +367,12 @@ function TypingChallenge({
                 <StatCard label="WPM" value={wpm} />
                 <StatCard label="Accuracy" value={`${accuracy}%`} />
                 <StatCard label="Mistakes" value={mistakes} />
-                <StatCard
-                    label="Time"
-                    value={`${elapsedTime.toFixed(1)}s`}
-                />
+                <StatCard label="Time" value={`${elapsedTime.toFixed(1)}s`} />
             </div>
 
             {multiplayerSnippet && (
                 <>
-                    {multiplayerError && (
-                        <p className="auth-error">
-                            {multiplayerError}
-                        </p>
-                    )}
+                    {multiplayerError && <p className="auth-error">{multiplayerError}</p>}
 
                     <div className="lobby-actions">
                         <button
@@ -460,11 +388,7 @@ function TypingChallenge({
 
             {!multiplayerSnippet && !importedSnippet && (
                 <div className="lobby-actions">
-                    <button
-                        type="button"
-                        className="secondary-btn"
-                        onClick={onExit}
-                    >
+                    <button type="button" className="secondary-btn" onClick={onExit}>
                         Back to Lobby
                     </button>
                 </div>

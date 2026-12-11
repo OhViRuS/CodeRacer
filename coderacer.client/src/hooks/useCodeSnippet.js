@@ -20,9 +20,9 @@ function useCodeSnippet(selectedLanguage, selectedDifficulty = null, selectedTop
         const request = cachedSnippet
             ? Promise.resolve(cachedSnippet)
             : fetchCodeSnippet(selectedLanguage, selectedDifficulty, selectedTopic).then(data => {
-                cacheRef.current.set(cacheKey, data);
-                return data;
-            });
+                  cacheRef.current.set(cacheKey, data);
+                  return data;
+              });
 
         request
             .then(data => {

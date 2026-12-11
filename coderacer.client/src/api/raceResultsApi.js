@@ -1,7 +1,4 @@
-import {
-    createResponseError,
-    NETWORK_ERROR_MESSAGE
-} from './apiErrors';
+import { createResponseError, NETWORK_ERROR_MESSAGE } from './apiErrors';
 
 async function sendRequest(url, options, fallbackMessage) {
     let response;

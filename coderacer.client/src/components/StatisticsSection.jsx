@@ -17,11 +17,7 @@ function StatisticsSection({ user, token, onSessionExpired }) {
             </button>
 
             {isOpen && (
-                <StatisticsPanel
-                    user={user}
-                    token={token}
-                    onSessionExpired={onSessionExpired}
-                />
+                <StatisticsPanel user={user} token={token} onSessionExpired={onSessionExpired} />
             )}
         </div>
     );

@@ -35,11 +35,7 @@ function TopicSelector({ selectedLanguage, selectedTopic, onTopicSelected }) {
             <div className="button-container wrap-buttons">
                 <button
                     type="button"
-                    className={
-                        !selectedTopic
-                            ? 'primary-btn selected'
-                            : 'secondary-btn'
-                    }
+                    className={!selectedTopic ? 'primary-btn selected' : 'secondary-btn'}
                     aria-pressed={!selectedTopic}
                     onClick={() => onTopicSelected(null)}
                 >
@@ -50,9 +46,7 @@ function TopicSelector({ selectedLanguage, selectedTopic, onTopicSelected }) {
                         key={topic}
                         type="button"
                         className={
-                            selectedTopic === topic
-                                ? 'primary-btn selected'
-                                : 'secondary-btn'
+                            selectedTopic === topic ? 'primary-btn selected' : 'secondary-btn'
                         }
                         aria-pressed={selectedTopic === topic}
                         onClick={() => onTopicSelected(topic)}

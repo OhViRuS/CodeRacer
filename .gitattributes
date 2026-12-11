@@ -1,0 +1,2 @@
+# Enforce LF line endings for frontend files
+coderacer.client/** text=auto eol=lf

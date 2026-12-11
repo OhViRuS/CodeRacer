@@ -25,19 +25,10 @@ function Lobby({
     connectionError,
     lobbyState
 }) {
-    const {
-        lobby,
-        error,
-        createLobby,
-        joinLobby,
-        closeLobby,
-        leaveLobby,
-        startGame,
-        clearError
-    } = lobbyState;
+    const { lobby, error, createLobby, joinLobby, closeLobby, leaveLobby, startGame, clearError } =
+        lobbyState;
 
-    const isHost =
-        lobby?.hostConnectionId === raceConnection?.connectionId;
+    const isHost = lobby?.hostConnectionId === raceConnection?.connectionId;
     const { selectedLanguage, selectLanguage } = useLanguage();
 
     const [selectedDifficulty, setSelectedDifficulty] = useState(null);
@@ -69,17 +60,11 @@ function Lobby({
 
                     <ul>
                         {lobby.players.map(player => (
-                            <li key={player.connectionId}>
-                                {player.userName}
-                            </li>
+                            <li key={player.connectionId}>{player.userName}</li>
                         ))}
                     </ul>
 
-                    {error && (
-                        <p className="auth-error">
-                            {error}
-                        </p>
-                    )}
+                    {error && <p className="auth-error">{error}</p>}
 
                     {isHost && (
                         <CodeSnippetDisplay
@@ -113,10 +98,7 @@ function Lobby({
                                 </button>
                             </>
                         ) : (
-                            <button
-                                className="secondary-btn"
-                                onClick={leaveLobby}
-                            >
+                            <button className="secondary-btn" onClick={leaveLobby}>
                                 Leave Lobby
                             </button>
                         )}
@@ -147,25 +129,18 @@ function Lobby({
             />
 
             {connectionError && (
-                <p className="auth-error">
-                    Unable to connect to the race server. Retrying...
-                </p>
+                <p className="auth-error">Unable to connect to the race server. Retrying...</p>
             )}
 
             {error && !createLobbyModalOpen && !joinLobbyModalOpen && (
-                <p className="auth-error">
-                    {error}
-                </p>
+                <p className="auth-error">{error}</p>
             )}
 
             <div className="button-container">
                 <button
                     className="primary-btn"
                     disabled={
-                        isSessionLoading ||
-                        isAuthenticating ||
-                        !isRaceConnected ||
-                        isCreatingLobby
+                        isSessionLoading || isAuthenticating || !isRaceConnected || isCreatingLobby
                     }
                     onClick={async () => {
                         if (user) {
@@ -194,11 +169,7 @@ function Lobby({
 
                 <button
                     className="primary-btn"
-                    disabled={
-                        isSessionLoading ||
-                        isAuthenticating ||
-                        !isRaceConnected
-                    }
+                    disabled={isSessionLoading || isAuthenticating || !isRaceConnected}
                     onClick={() => {
                         clearError();
                         setJoinLobbyModalOpen(true);

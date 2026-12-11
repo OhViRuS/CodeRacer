@@ -31,19 +31,13 @@ function useRaceEvents(connection) {
                 gameStarted,
                 gameFinished: null,
                 playerProgress,
-                raceVersion:
-                    current.connection === connection
-                        ? current.raceVersion + 1
-                        : 1
+                raceVersion: current.connection === connection ? current.raceVersion + 1 : 1
             }));
         }
 
         function handlePlayerProgressUpdated(progress) {
             setState(current => {
-                if (
-                    current.connection !== connection ||
-                    !current.gameStarted
-                ) {
+                if (current.connection !== connection || !current.gameStarted) {
                     return current;
                 }
 
@@ -93,10 +87,7 @@ function useRaceEvents(connection) {
 
         connection.on('GameStarted', handleGameStarted);
 
-        connection.on(
-            'PlayerProgressUpdated',
-            handlePlayerProgressUpdated
-        );
+        connection.on('PlayerProgressUpdated', handlePlayerProgressUpdated);
 
         connection.on('GameFinished', handleGameFinished);
         connection.on('LobbyClosed', handleLobbyClosed);
@@ -104,10 +95,7 @@ function useRaceEvents(connection) {
         return () => {
             connection.off('GameStarted', handleGameStarted);
 
-            connection.off(
-                'PlayerProgressUpdated',
-                handlePlayerProgressUpdated
-            );
+            connection.off('PlayerProgressUpdated', handlePlayerProgressUpdated);
 
             connection.off('GameFinished', handleGameFinished);
             connection.off('LobbyClosed', handleLobbyClosed);
@@ -132,18 +120,10 @@ function useRaceEvents(connection) {
     }
 
     return {
-        gameStarted: isCurrentConnection
-            ? state.gameStarted
-            : null,
-        gameFinished: isCurrentConnection
-            ? state.gameFinished
-            : null,
-        playerProgress: isCurrentConnection
-            ? state.playerProgress
-            : {},
-        raceVersion: isCurrentConnection
-            ? state.raceVersion
-            : 0,
+        gameStarted: isCurrentConnection ? state.gameStarted : null,
+        gameFinished: isCurrentConnection ? state.gameFinished : null,
+        playerProgress: isCurrentConnection ? state.playerProgress : {},
+        raceVersion: isCurrentConnection ? state.raceVersion : 0,
         clearGameStarted
     };
 }

@@ -1,7 +1,4 @@
-import {
-    createResponseError,
-    NETWORK_ERROR_MESSAGE
-} from './apiErrors';
+import { createResponseError, NETWORK_ERROR_MESSAGE } from './apiErrors';
 
 export async function fetchMyProfile(token) {
     let response;

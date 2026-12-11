@@ -24,9 +24,7 @@ function LanguageSelector({ selectedLanguage, onLanguageSelected }) {
                     <button
                         key={name}
                         className={
-                            selectedLanguage === name
-                                ? 'primary-btn selected'
-                                : 'secondary-btn'
+                            selectedLanguage === name ? 'primary-btn selected' : 'secondary-btn'
                         }
                         aria-pressed={selectedLanguage === name}
                         onClick={() => onLanguageSelected(name)}

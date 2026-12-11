@@ -1,5 +1,6 @@
 /* ---------- Layout ---------- */
-th, td {
+th,
+td {
     padding-left: 1rem;
     padding-right: 1rem;
 }
@@ -51,11 +52,11 @@ th, td {
     color: var(--text-h);
 }
 
-    /* Blinking-cursor feel, without the blinking */
-    .brand::after {
-        content: '_';
-        color: var(--accent);
-    }
+/* Blinking-cursor feel, without the blinking */
+.brand::after {
+    content: '_';
+    color: var(--accent);
+}
 
 .tagline {
     margin: 0;
@@ -64,10 +65,10 @@ th, td {
     color: var(--green);
 }
 
-    .tagline::before {
-        content: '// ';
-        color: var(--text-dim);
-    }
+.tagline::before {
+    content: '// ';
+    color: var(--text-dim);
+}
 
 .hero-description {
     max-width: 560px;
@@ -77,7 +78,9 @@ th, td {
 }
 
 @media (max-width: 600px) {
-    .brand { font-size: 36px; }
+    .brand {
+        font-size: 36px;
+    }
 }
 
 /* ---------- Buttons ---------- */
@@ -88,8 +91,11 @@ th, td {
     border-radius: var(--radius);
     outline: 2px solid transparent;
     outline-offset: 2px;
-    transition: background-color 0.15s ease, border-color 0.15s ease,
-                outline-color 0.15s ease, transform 0.1s ease;
+    transition:
+        background-color 0.15s ease,
+        border-color 0.15s ease,
+        outline-color 0.15s ease,
+        transform 0.1s ease;
 }
 
 .primary-btn {
@@ -101,26 +107,26 @@ th, td {
     border: 1px solid var(--primary-border);
 }
 
-    .primary-btn:hover:not(:disabled) {
-        background: var(--primary-hover);
-    }
+.primary-btn:hover:not(:disabled) {
+    background: var(--primary-hover);
+}
 
-    .primary-btn:disabled {
-        background: var(--surface-2);
-        border-color: var(--line);
-        color: var(--text-dim);
-        cursor: not-allowed;
-    }
+.primary-btn:disabled {
+    background: var(--surface-2);
+    border-color: var(--line);
+    color: var(--text-dim);
+    cursor: not-allowed;
+}
 
-    /* Selected filter chips (language / difficulty / topic) */
-    .primary-btn.selected {
-        background: var(--selected);
-        border-color: var(--accent);
-    }
+/* Selected filter chips (language / difficulty / topic) */
+.primary-btn.selected {
+    background: var(--selected);
+    border-color: var(--accent);
+}
 
-        .primary-btn.selected:hover:not(:disabled) {
-            background: var(--selected-hover);
-        }
+.primary-btn.selected:hover:not(:disabled) {
+    background: var(--selected-hover);
+}
 
 .secondary-btn {
     padding: 9px 16px;
@@ -131,16 +137,16 @@ th, td {
     border: 1px solid var(--line);
 }
 
-    .secondary-btn:hover:not(:disabled) {
-        background: var(--surface-3);
-        border-color: var(--text-dim);
-    }
+.secondary-btn:hover:not(:disabled) {
+    background: var(--surface-3);
+    border-color: var(--text-dim);
+}
 
-    .secondary-btn:disabled {
-        color: var(--text-dim);
-        cursor: not-allowed;
-        opacity: 0.6;
-    }
+.secondary-btn:disabled {
+    color: var(--text-dim);
+    cursor: not-allowed;
+    opacity: 0.6;
+}
 
 /* Keyboard focus must stay visible despite the transparent base outline */
 .primary-btn:focus-visible,
@@ -165,68 +171,69 @@ th, td {
     text-align: left;
 }
 
-    .lobby-card h2 {
-        margin: 0 0 14px;
-        font-size: 22px;
-        color: var(--text-h);
-    }
+.lobby-card h2 {
+    margin: 0 0 14px;
+    font-size: 22px;
+    color: var(--text-h);
+}
 
-    .lobby-card p {
-        margin: 6px 0;
-        color: var(--text);
-    }
+.lobby-card p {
+    margin: 6px 0;
+    color: var(--text);
+}
 
-    .lobby-card strong {
-        color: var(--text-h);
-    }
+.lobby-card strong {
+    color: var(--text-h);
+}
 
-    /* Players in the lobby as "driver" chips */
-    .lobby-card ul {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin: 8px 0 0;
-        padding: 0;
-        list-style: none;
-    }
+/* Players in the lobby as "driver" chips */
+.lobby-card ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+}
 
-    .lobby-card li {
-        margin: 0;
-        padding: 4px 12px;
-        border-radius: 999px;
-        font-family: var(--mono);
-        background: var(--bg);
-        border: 1px solid var(--line);
-        color: var(--text-h);
-        font-weight: 600;
-        font-size: 14px;
-    }
+.lobby-card li {
+    margin: 0;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-family: var(--mono);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    color: var(--text-h);
+    font-weight: 600;
+    font-size: 14px;
+}
 
-        .lobby-card li::before {
-            content: '';
-            display: inline-block;
-            width: 8px;
-            height: 8px;
-            margin-right: 8px;
-            border-radius: 50%;
-            background: var(--green);
+.lobby-card li::before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 8px;
+    border-radius: 50%;
+    background: var(--green);
+}
 
-        }
-
-    .lobby-card pre {
-        background: var(--bg);
-        color: var(--text-h);
-        padding: 14px;
-        border: 1px solid var(--line);
-        border-radius: var(--radius);
-        overflow-x: auto;
-        margin-top: 16px;
-        font-family: var(--mono);
-        font-variant-ligatures: none;
-        font-feature-settings: 'liga' 0, 'calt' 0;
-        font-size: 14px;
-        line-height: 1.6;
-    }
+.lobby-card pre {
+    background: var(--bg);
+    color: var(--text-h);
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow-x: auto;
+    margin-top: 16px;
+    font-family: var(--mono);
+    font-variant-ligatures: none;
+    font-feature-settings:
+        'liga' 0,
+        'calt' 0;
+    font-size: 14px;
+    line-height: 1.6;
+}
 
 .code-snippet-section {
     border-top: 1px solid var(--line);
@@ -302,10 +309,10 @@ th, td {
     text-align: left;
 }
 
-    .race-results h2 {
-        margin-bottom: 16px;
-        color: var(--text-h);
-    }
+.race-results h2 {
+    margin-bottom: 16px;
+    color: var(--text-h);
+}
 
 .race-stats {
     display: grid;
@@ -358,7 +365,9 @@ th, td {
     color: var(--text-h);
     font-family: var(--mono);
     font-variant-ligatures: none;
-    font-feature-settings: 'liga' 0, 'calt' 0;
+    font-feature-settings:
+        'liga' 0,
+        'calt' 0;
     font-size: 17px;
     line-height: 1.65;
     text-align: left;
@@ -377,22 +386,26 @@ th, td {
     color: var(--text-h);
     font-family: var(--mono);
     font-variant-ligatures: none;
-    font-feature-settings: 'liga' 0, 'calt' 0;
+    font-feature-settings:
+        'liga' 0,
+        'calt' 0;
     font-size: 17px;
     line-height: 1.65;
     resize: vertical;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    transition:
+        border-color 0.15s ease,
+        box-shadow 0.15s ease;
 }
 
-    .typing-input:focus {
-        outline: none;
-        border-color: var(--accent);
-        box-shadow: var(--focus-ring);
-    }
+.typing-input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: var(--focus-ring);
+}
 
-    .typing-input::placeholder {
-        color: var(--text-dim);
-    }
+.typing-input::placeholder {
+    color: var(--text-dim);
+}
 
 .typing-input-error,
 .typing-input-error:focus {
@@ -497,11 +510,11 @@ th, td {
     text-align: left;
 }
 
-    .multiplayer-progress h3 {
-        margin: 0 0 8px;
-        color: var(--text-h);
-        font-size: 15px;
-    }
+.multiplayer-progress h3 {
+    margin: 0 0 8px;
+    color: var(--text-h);
+    font-size: 15px;
+}
 
 .multiplayer-player {
     display: flex;
@@ -512,9 +525,9 @@ th, td {
     color: var(--text);
 }
 
-    .multiplayer-player:last-child {
-        border-bottom: none;
-    }
+.multiplayer-player:last-child {
+    border-bottom: none;
+}
 
 .lane-head {
     display: flex;
@@ -589,12 +602,12 @@ th, td {
     gap: 16px;
 }
 
-    .auth-form h2 {
-        margin: 0 0 4px;
-        color: var(--text-h);
-        text-align: center;
-        font-size: 20px;
-    }
+.auth-form h2 {
+    margin: 0 0 4px;
+    color: var(--text-h);
+    text-align: center;
+    font-size: 20px;
+}
 
 .auth-field {
     display: flex;
@@ -605,25 +618,27 @@ th, td {
     font-weight: 700;
 }
 
-    .auth-field input {
-        width: 100%;
-        padding: 12px 14px;
-        box-sizing: border-box;
-        background: var(--bg);
-        border: 1px solid var(--line);
-        border-radius: var(--radius);
-        color: var(--text-h);
-        font-family: var(--sans);
-        font-size: 16px;
-        text-transform: none;
-        transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    }
+.auth-field input {
+    width: 100%;
+    padding: 12px 14px;
+    box-sizing: border-box;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    color: var(--text-h);
+    font-family: var(--sans);
+    font-size: 16px;
+    text-transform: none;
+    transition:
+        border-color 0.15s ease,
+        box-shadow 0.15s ease;
+}
 
-        .auth-field input:focus {
-            outline: none;
-            border-color: var(--accent);
-            box-shadow: var(--focus-ring);
-        }
+.auth-field input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: var(--focus-ring);
+}
 
 .auth-error {
     margin: 8px 0;
@@ -649,10 +664,10 @@ th, td {
     font-size: 14px;
 }
 
-    .auth-link-btn:hover {
-        color: var(--text-h);
-        text-decoration: underline;
-    }
+.auth-link-btn:hover {
+    color: var(--text-h);
+    text-decoration: underline;
+}
 
 .auth-user {
     display: flex;
@@ -661,12 +676,12 @@ th, td {
     gap: 20px;
 }
 
-    .auth-user strong {
-        display: block;
-        margin-top: 3px;
-        color: var(--text-h);
-        font-size: 17px;
-    }
+.auth-user strong {
+    display: block;
+    margin-top: 3px;
+    color: var(--text-h);
+    font-size: 17px;
+}
 
 .auth-label,
 .auth-status {
@@ -681,8 +696,12 @@ th, td {
 
 /* ---------- Motion ---------- */
 @keyframes fade-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
 }
 
 .screen-enter,

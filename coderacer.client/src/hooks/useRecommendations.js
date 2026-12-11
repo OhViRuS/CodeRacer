@@ -42,11 +42,7 @@ function useRecommendations(token) {
     }, [token, retryCount]);
 
     const currentState =
-        token &&
-            state?.token === token &&
-            state.retryCount === retryCount
-            ? state
-            : null;
+        token && state?.token === token && state.retryCount === retryCount ? state : null;
 
     function retry() {
         setRetryCount(count => count + 1);

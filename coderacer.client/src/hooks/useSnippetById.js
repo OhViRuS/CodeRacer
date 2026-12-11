@@ -48,13 +48,9 @@ function useSnippetById(snippetId) {
         };
     }, [snippetId]);
 
-    const snippet = state.snippetId === snippetId
-        ? state.snippet
-        : null;
+    const snippet = state.snippetId === snippetId ? state.snippet : null;
 
-    const error = state.snippetId === snippetId
-        ? state.error
-        : null;
+    const error = state.snippetId === snippetId ? state.error : null;
 
     return {
         snippet,

@@ -6,12 +6,12 @@
     text-align: left;
 }
 
-    .recommendations-section h2 {
-        margin: 0 0 16px;
-        color: var(--text-h);
-        font-size: 22px;
-        text-align: center;
-    }
+.recommendations-section h2 {
+    margin: 0 0 16px;
+    color: var(--text-h);
+    font-size: 22px;
+    text-align: center;
+}
 
 .recommendations-list {
     display: grid;
@@ -32,11 +32,11 @@
     overflow-wrap: anywhere;
 }
 
-    .recommendation-card h3 {
-        margin: 0;
-        color: var(--accent);
-        font-size: 17px;
-    }
+.recommendation-card h3 {
+    margin: 0;
+    color: var(--accent);
+    font-size: 17px;
+}
 
 .recommendation-meta {
     margin: 0;

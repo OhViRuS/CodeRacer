@@ -18,9 +18,7 @@ function getHubErrorMessage(error, fallback) {
     const prefixIndex = message.indexOf(hubExceptionPrefix);
 
     if (prefixIndex >= 0) {
-        return message.slice(
-            prefixIndex + hubExceptionPrefix.length
-        );
+        return message.slice(prefixIndex + hubExceptionPrefix.length);
     }
 
     return message;
@@ -51,10 +49,7 @@ function useLobby(connection) {
 
         function handleLobbyUpdated(updatedLobby) {
             setState(current => {
-                if (
-                    current.connection !== connection ||
-                    current.lobby?.id !== updatedLobby.id
-                ) {
+                if (current.connection !== connection || current.lobby?.id !== updatedLobby.id) {
                     return current;
                 }
 
@@ -83,10 +78,7 @@ function useLobby(connection) {
 
         function handleLobbyClosed(lobbyId) {
             setState(current => {
-                if (
-                    current.connection !== connection ||
-                    current.lobby?.id !== lobbyId
-                ) {
+                if (current.connection !== connection || current.lobby?.id !== lobbyId) {
                     return current;
                 }
 
@@ -153,11 +145,7 @@ function useLobby(connection) {
         }
 
         try {
-            const room = await joinLobbyRequest(
-                connection,
-                lobbyId,
-                userName
-            );
+            const room = await joinLobbyRequest(connection, lobbyId, userName);
 
             setState({
                 connection,
@@ -231,11 +219,7 @@ function useLobby(connection) {
         }
 
         try {
-            await startGameRequest(
-                connection,
-                lobby.id,
-                snippetId
-            );
+            await startGameRequest(connection, lobby.id, snippetId);
 
             setState(current => {
                 if (current.connection !== connection) {

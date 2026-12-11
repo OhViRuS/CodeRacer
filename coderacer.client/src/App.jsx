@@ -19,15 +19,7 @@ function App() {
     const [recommendedSnippetId, setRecommendedSnippetId] = useState(null);
     const [recommendationsVersion, setRecommendationsVersion] = useState(0);
 
-    const {
-        user,
-        token,
-        isSessionLoading,
-        isAuthenticating,
-        login,
-        register,
-        logout
-    } = useAuth();
+    const { user, token, isSessionLoading, isAuthenticating, login, register, logout } = useAuth();
 
     const {
         connection: raceConnection,
@@ -37,13 +29,8 @@ function App() {
 
     const lobbyState = useLobby(raceConnection);
 
-    const {
-        gameStarted,
-        gameFinished,
-        playerProgress,
-        raceVersion,
-        clearGameStarted
-    } = useRaceEvents(raceConnection);
+    const { gameStarted, gameFinished, playerProgress, raceVersion, clearGameStarted } =
+        useRaceEvents(raceConnection);
 
     const handleResultSaved = useCallback(() => {
         setRecommendationsVersion(version => version + 1);
@@ -82,11 +69,9 @@ function App() {
         }
     }
 
-    const importedSnippet =
-        importedSnippets[currentSnippetIndex] ?? null;
+    const importedSnippet = importedSnippets[currentSnippetIndex] ?? null;
     const hasNextSnippet =
-        importedSnippets.length > 0 &&
-        currentSnippetIndex < importedSnippets.length - 1;
+        importedSnippets.length > 0 && currentSnippetIndex < importedSnippets.length - 1;
 
     if (gameStarted) {
         return (
@@ -96,9 +81,7 @@ function App() {
                 <TypingChallenge
                     key={raceVersion}
                     multiplayerSnippet={gameStarted.snippet}
-                    multiplayerPlayers={
-                        lobbyState.lobby?.players ?? gameStarted.lobby.players
-                    }
+                    multiplayerPlayers={lobbyState.lobby?.players ?? gameStarted.lobby.players}
                     playerProgress={playerProgress}
                     raceConnection={raceConnection}
                     multiplayerFinishedLobby={gameFinished}
@@ -121,13 +104,9 @@ function App() {
                 {isRecommendedSnippetLoading || recommendedSnippetError ? (
                     <div className="typing-challenge">
                         {recommendedSnippetError ? (
-                            <p className="auth-error">
-                                {recommendedSnippetError}
-                            </p>
+                            <p className="auth-error">{recommendedSnippetError}</p>
                         ) : (
-                            <p className="challenge-placeholder">
-                                Loading challenge...
-                            </p>
+                            <p className="challenge-placeholder">Loading challenge...</p>
                         )}
 
                         <div className="back-to-lobby">
@@ -193,13 +172,11 @@ function App() {
             </div>
             <h1 className="brand">CodeRacer</h1>
 
-            <p className="tagline">
-                Become the fastest coder.
-            </p>
+            <p className="tagline">Become the fastest coder.</p>
 
             <p className="hero-description">
-                Practice real code snippets, improve your typing speed,
-                and race against other programmers.
+                Practice real code snippets, improve your typing speed, and race against other
+                programmers.
             </p>
 
             <Lobby

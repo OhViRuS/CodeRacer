@@ -10,8 +10,7 @@ describe('RaceResults', () => {
             <RaceResults time={12.34} wpm={85} accuracy={92} mistakes={7} />
         );
 
-        expect(screen.getByRole('heading', { name: 'Race Results' }))
-            .toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Race Results' })).toBeInTheDocument();
 
         const text = container.textContent;
 

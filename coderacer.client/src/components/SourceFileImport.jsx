@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { fetchImportRules, formatMegabytes, importSourceFile, validateSourceFile } from '../api/importApi';
+import {
+    fetchImportRules,
+    formatMegabytes,
+    importSourceFile,
+    validateSourceFile
+} from '../api/importApi';
 import { LANGUAGE_LABELS } from '../utils/languageLabels';
 import '../styles/SourceFileImport.css';
 
@@ -61,7 +66,7 @@ function SourceFileImport({ onStartChallenge }) {
             <p>
                 {rules
                     ? `Supported: ${rules.supportedExtensions.join(', ')} (max ${formatMegabytes(rules.maxFileSizeBytes)})`
-                    : rulesError ?? 'Loading import rules...'}
+                    : (rulesError ?? 'Loading import rules...')}
             </p>
 
             <input
@@ -80,7 +85,11 @@ function SourceFileImport({ onStartChallenge }) {
                 {isImporting ? 'Importing...' : 'Choose file'}
             </button>
 
-            {error && <p className="import-error" role="alert">{error}</p>}
+            {error && (
+                <p className="import-error" role="alert">
+                    {error}
+                </p>
+            )}
 
             {imported && (
                 <>
@@ -102,9 +111,7 @@ function SourceFileImport({ onStartChallenge }) {
                     {currentSnippet ? (
                         <>
                             <p>
-                                <strong>
-                                    First snippet of {snippets.length}
-                                </strong>
+                                <strong>First snippet of {snippets.length}</strong>
                             </p>
 
                             <pre>{currentSnippet.code}</pre>

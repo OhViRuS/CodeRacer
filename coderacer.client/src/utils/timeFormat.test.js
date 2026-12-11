@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    formatDateTime,
-    formatDuration,
-    parseTimeSpan,
-    toTimeSpanString
-} from './timeFormat';
+import { formatDateTime, formatDuration, parseTimeSpan, toTimeSpanString } from './timeFormat';
 
 describe('toTimeSpanString', () => {
     it('formats seconds as a server TimeSpan', () => {

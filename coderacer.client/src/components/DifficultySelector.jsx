@@ -35,11 +35,7 @@ function DifficultySelector({ selectedDifficulty, onDifficultySelected }) {
             <div className="button-container wrap-buttons">
                 <button
                     type="button"
-                    className={
-                        !selectedDifficulty
-                            ? 'primary-btn selected'
-                            : 'secondary-btn'
-                    }
+                    className={!selectedDifficulty ? 'primary-btn selected' : 'secondary-btn'}
                     aria-pressed={!selectedDifficulty}
                     onClick={() => onDifficultySelected(null)}
                 >

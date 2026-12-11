@@ -1,13 +1,12 @@
 //  The supported extensions and the maximum size are defined only on the server (SourceFileImporter).
 export function fetchImportRules() {
-    return fetch('/api/import/rules')
-        .then(response => {
-            if (!response.ok) {
-                throw new Error('Failed to load import rules');
-            }
+    return fetch('/api/import/rules').then(response => {
+        if (!response.ok) {
+            throw new Error('Failed to load import rules');
+        }
 
-            return response.json();
-        });
+        return response.json();
+    });
 }
 
 export function formatMegabytes(bytes) {
@@ -37,20 +36,20 @@ export function importSourceFile(file) {
     const formData = new FormData();
     formData.append('file', file);
 
-    return fetch('/api/import', { method: 'POST', body: formData })
-        .then(response => {
-            if (response.ok) {
-                return response.json();
-            }
+    return fetch('/api/import', { method: 'POST', body: formData }).then(response => {
+        if (response.ok) {
+            return response.json();
+        }
 
-            if (response.status === 413) {
-                throw new Error('The file is too large.');
-            }
+        if (response.status === 413) {
+            throw new Error('The file is too large.');
+        }
 
-            return response.json()
-                .catch(() => null)
-                .then(body => {
-                    throw new Error(body?.message ?? 'Failed to import file');
-                });
-        });
+        return response
+            .json()
+            .catch(() => null)
+            .then(body => {
+                throw new Error(body?.message ?? 'Failed to import file');
+            });
+    });
 }

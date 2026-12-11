@@ -1,26 +1,13 @@
 import { useEffect, useState } from 'react';
-import {
-    fetchCurrentUser,
-    loginUser,
-    registerUser
-} from '../api/authApi';
-import {
-    readStorage,
-    removeStorage,
-    STORAGE_KEYS,
-    writeStorage
-} from '../utils/storage';
+import { fetchCurrentUser, loginUser, registerUser } from '../api/authApi';
+import { readStorage, removeStorage, STORAGE_KEYS, writeStorage } from '../utils/storage';
 
 export function useAuth() {
-    const [initialToken] = useState(() =>
-        readStorage(STORAGE_KEYS.AUTH_TOKEN)
-    );
+    const [initialToken] = useState(() => readStorage(STORAGE_KEYS.AUTH_TOKEN));
 
     const [token, setToken] = useState(initialToken);
     const [user, setUser] = useState(null);
-    const [isSessionLoading, setIsSessionLoading] = useState(
-        () => Boolean(initialToken)
-    );
+    const [isSessionLoading, setIsSessionLoading] = useState(() => Boolean(initialToken));
     const [isAuthenticating, setIsAuthenticating] = useState(false);
 
     useEffect(() => {
@@ -60,15 +47,9 @@ export function useAuth() {
         setIsAuthenticating(true);
 
         try {
-            const result = await loginUser(
-                userNameOrEmail,
-                password
-            );
+            const result = await loginUser(userNameOrEmail, password);
 
-            writeStorage(
-                STORAGE_KEYS.AUTH_TOKEN,
-                result.token
-            );
+            writeStorage(STORAGE_KEYS.AUTH_TOKEN, result.token);
 
             setToken(result.token);
             setUser(result.user);
@@ -79,26 +60,13 @@ export function useAuth() {
         }
     }
 
-    async function register(
-        userName,
-        email,
-        password,
-        confirmPassword
-    ) {
+    async function register(userName, email, password, confirmPassword) {
         setIsAuthenticating(true);
 
         try {
-            const result = await registerUser(
-                userName,
-                email,
-                password,
-                confirmPassword
-            );
+            const result = await registerUser(userName, email, password, confirmPassword);
 
-            writeStorage(
-                STORAGE_KEYS.AUTH_TOKEN,
-                result.token
-            );
+            writeStorage(STORAGE_KEYS.AUTH_TOKEN, result.token);
 
             setToken(result.token);
             setUser(result.user);

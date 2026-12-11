@@ -32,11 +32,7 @@ function SaveStatus({ status, sessionExpired, message, canRetry, onRetry }) {
             </p>
 
             {status === 'failed' && canRetry && (
-                <button
-                    className="secondary-btn"
-                    type="button"
-                    onClick={onRetry}
-                >
+                <button className="secondary-btn" type="button" onClick={onRetry}>
                     Try again
                 </button>
             )}

@@ -37,9 +37,7 @@ function LoginForm({ onLogin, onSwitchToRegister }) {
                 <input
                     type="text"
                     value={userNameOrEmail}
-                    onChange={event =>
-                        setUserNameOrEmail(event.target.value)
-                    }
+                    onChange={event => setUserNameOrEmail(event.target.value)}
                     autoComplete="username"
                     required
                 />
@@ -50,9 +48,7 @@ function LoginForm({ onLogin, onSwitchToRegister }) {
                 <input
                     type="password"
                     value={password}
-                    onChange={event =>
-                        setPassword(event.target.value)
-                    }
+                    onChange={event => setPassword(event.target.value)}
                     autoComplete="current-password"
                     required
                 />
@@ -60,19 +56,11 @@ function LoginForm({ onLogin, onSwitchToRegister }) {
 
             {error && <p className="auth-error">{error}</p>}
 
-            <button
-                className="primary-btn auth-submit"
-                type="submit"
-                disabled={isSubmitting}
-            >
+            <button className="primary-btn auth-submit" type="submit" disabled={isSubmitting}>
                 {isSubmitting ? 'Logging in...' : 'Login'}
             </button>
 
-            <button
-                className="auth-link-btn"
-                type="button"
-                onClick={onSwitchToRegister}
-            >
+            <button className="auth-link-btn" type="button" onClick={onSwitchToRegister}>
                 Create account
             </button>
         </form>
