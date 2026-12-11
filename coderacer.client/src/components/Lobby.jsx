@@ -6,9 +6,14 @@ import CloseLobbyModal from './CloseLobbyModal';
 import SourceFileImport from './SourceFileImport';
 import useLanguage from '../hooks/useLanguage';
 import AuthPanel from './AuthPanel';
+import Recommendations from './Recommendations';
 
 function Lobby({
     onStartImportedChallenge,
+    onStartRecommendedChallenge,
+    recommendationsVersion,
+    token,
+    onSessionExpired,
     user,
     isSessionLoading,
     isAuthenticating,
@@ -212,6 +217,15 @@ function Lobby({
                 onCreate={createLobby}
                 serverError={error}
             />
+
+            {user && token && !isSessionLoading && (
+                <Recommendations
+                    key={recommendationsVersion}
+                    token={token}
+                    onStartChallenge={onStartRecommendedChallenge}
+                    onSessionExpired={onSessionExpired}
+                />
+            )}
 
             <JoinLobbyModal
                 isOpen={joinLobbyModalOpen}

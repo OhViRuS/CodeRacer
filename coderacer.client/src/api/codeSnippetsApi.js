@@ -1,3 +1,5 @@
+import { NETWORK_ERROR_MESSAGE } from './apiErrors';
+
 export function fetchLanguages() {
     return fetch('/api/codesnippets/languages')
         .then(response => {
@@ -90,4 +92,32 @@ export function fetchCodeSnippet(language, difficulty = null, topic = null) {
 
             return data;
         });
+}
+
+export async function fetchCodeSnippetById(snippetId) {
+    let response;
+
+    try {
+        response = await fetch(
+            `/api/codesnippets/${encodeURIComponent(snippetId)}`
+        );
+    } catch {
+        throw new Error(NETWORK_ERROR_MESSAGE);
+    }
+
+    if (response.status === 404) {
+        throw new Error('Recommended code snippet is no longer available');
+    }
+
+    if (!response.ok) {
+        throw new Error('Failed to load code snippet');
+    }
+
+    const data = await response.json();
+
+    if (!data?.id || typeof data.codeText !== 'string' || !data.codeText.length) {
+        throw new Error('Invalid code snippet response');
+    }
+
+    return data;
 }

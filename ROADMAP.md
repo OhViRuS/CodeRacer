@@ -62,7 +62,7 @@ functionality to the requirements of each lab assignment.
 - [x] Real-time player progress.
 - [x] Global rankings.
 - [x] Advanced statistics.
-- [ ] Personalized challenge recommendations.
+- [x] Personalized challenge recommendations.
 - [x] Programming skill profiles.
 
 ### Multiplayer Format

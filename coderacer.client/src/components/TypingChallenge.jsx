@@ -47,6 +47,7 @@ function TypingChallenge({
     language,
     difficulty = null,
     topic = null,
+    codeSnippet = null,
     importedSnippet,
     multiplayerSnippet,
     multiplayerPlayers = [],
@@ -59,7 +60,8 @@ function TypingChallenge({
     onExit,
     onLeaveMultiplayer,
     token,
-    onSessionExpired
+    onSessionExpired,
+    onResultSaved
 }) {
     const [fetchedSnippet, setFetchedSnippet] = useState(null);
     const [error, setError] = useState(null);
@@ -71,24 +73,36 @@ function TypingChallenge({
         ? multiplayerSnippet
         : importedSnippet
             ? { codeText: importedSnippet.code }
-            : fetchedSnippet;
+            : codeSnippet ?? fetchedSnippet;
 
     useEffect(() => {
-        if (importedSnippet || multiplayerSnippet) {
+        if (importedSnippet || multiplayerSnippet || codeSnippet) {
             return;
         }
 
+        let cancelled = false;
+
         fetchCodeSnippet(language, difficulty, topic)
             .then(data => {
-                setFetchedSnippet(data);
+                if (!cancelled) {
+                    setFetchedSnippet(data);
+                    setError(null);
+                }
             })
             .catch(error => {
-                setError(error.message);
+                if (!cancelled) {
+                    setError(error.message);
+                }
             });
+
+        return () => {
+            cancelled = true;
+        };
     }, [
         language,
         difficulty,
         topic,
+        codeSnippet,
         importedSnippet,
         multiplayerSnippet
     ]);
@@ -223,7 +237,8 @@ function TypingChallenge({
         accuracy,
         mistakes,
         token,
-        onSessionExpired
+        onSessionExpired,
+        onResultSaved
     });
 
     function handleNextSnippet() {
@@ -441,6 +456,18 @@ function TypingChallenge({
                         </button>
                     </div>
                 </>
+            )}
+
+            {!multiplayerSnippet && !importedSnippet && (
+                <div className="lobby-actions">
+                    <button
+                        type="button"
+                        className="secondary-btn"
+                        onClick={onExit}
+                    >
+                        Back to Lobby
+                    </button>
+                </div>
             )}
         </div>
     );
