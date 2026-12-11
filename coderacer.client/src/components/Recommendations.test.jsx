@@ -40,17 +40,15 @@ describe('Recommendations', () => {
         renderRecommendations(null);
 
         expect(fetchRecommendations).not.toHaveBeenCalled();
-        expect(screen.queryByText('Recommended Challenges'))
-            .not.toBeInTheDocument();
+        expect(screen.queryByText('Recommended Challenges')).not.toBeInTheDocument();
     });
 
     it('shows a loading message while fetching recommendations', () => {
-        fetchRecommendations.mockReturnValue(new Promise(() => { }));
+        fetchRecommendations.mockReturnValue(new Promise(() => {}));
 
         renderRecommendations();
 
-        expect(screen.getByText('Loading recommendations...'))
-            .toBeInTheDocument();
+        expect(screen.getByText('Loading recommendations...')).toBeInTheDocument();
     });
 
     it('shows recommendations with readable language labels', async () => {
@@ -66,20 +64,15 @@ describe('Recommendations', () => {
 
         renderRecommendations();
 
-        expect(await screen.findByText('Starter'))
-            .toBeInTheDocument();
+        expect(await screen.findByText('Starter')).toBeInTheDocument();
 
-        expect(screen.getByText('Level Up'))
-            .toBeInTheDocument();
+        expect(screen.getByText('Level Up')).toBeInTheDocument();
 
-        expect(screen.getByText('C# · Easy · Loops'))
-            .toBeInTheDocument();
+        expect(screen.getByText('C# · Easy · Loops')).toBeInTheDocument();
 
-        expect(screen.getByText('C++ · Easy · Loops'))
-            .toBeInTheDocument();
+        expect(screen.getByText('C++ · Easy · Loops')).toBeInTheDocument();
 
-        expect(screen.getAllByText('Great starter challenge.'))
-            .toHaveLength(2);
+        expect(screen.getAllByText('Great starter challenge.')).toHaveLength(2);
     });
 
     it('shows an error and allows retrying the request', async () => {
@@ -89,18 +82,15 @@ describe('Recommendations', () => {
 
         renderRecommendations();
 
-        expect(await screen.findByText('Failed to load recommendations'))
-            .toBeInTheDocument();
+        expect(await screen.findByText('Failed to load recommendations')).toBeInTheDocument();
 
         fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
-        expect(await screen.findByText('Starter'))
-            .toBeInTheDocument();
+        expect(await screen.findByText('Starter')).toBeInTheDocument();
 
         expect(fetchRecommendations).toHaveBeenCalledTimes(2);
 
-        expect(screen.queryByText('Failed to load recommendations'))
-            .not.toBeInTheDocument();
+        expect(screen.queryByText('Failed to load recommendations')).not.toBeInTheDocument();
     });
 
     it('ends the session when the server returns 401', async () => {
@@ -116,8 +106,7 @@ describe('Recommendations', () => {
             expect(onSessionExpired).toHaveBeenCalledTimes(1);
         });
 
-        expect(screen.queryByText('Recommended Challenges'))
-            .not.toBeInTheDocument();
+        expect(screen.queryByText('Recommended Challenges')).not.toBeInTheDocument();
     });
 
     it('shows an empty state when no recommendations are available', async () => {
@@ -125,11 +114,9 @@ describe('Recommendations', () => {
 
         renderRecommendations();
 
-        expect(await screen.findByText('No recommendations available.'))
-            .toBeInTheDocument();
+        expect(await screen.findByText('No recommendations available.')).toBeInTheDocument();
 
-        expect(screen.queryByRole('button', { name: 'Start Challenge' }))
-            .not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Start Challenge' })).not.toBeInTheDocument();
     });
 
     it('starts the challenge with the selected snippet ID', async () => {
@@ -137,9 +124,7 @@ describe('Recommendations', () => {
 
         const { onStartChallenge } = renderRecommendations();
 
-        fireEvent.click(
-            await screen.findByRole('button', { name: 'Start Challenge' })
-        );
+        fireEvent.click(await screen.findByRole('button', { name: 'Start Challenge' }));
 
         expect(onStartChallenge).toHaveBeenCalledTimes(1);
         expect(onStartChallenge).toHaveBeenCalledWith('snippet-1');

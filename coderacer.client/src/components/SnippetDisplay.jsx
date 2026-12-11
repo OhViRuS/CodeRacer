@@ -1,10 +1,4 @@
-function SnippetDisplay({
-    selectedLanguage,
-    snippet,
-    error,
-    loading,
-    onRetry
-}) {
+function SnippetDisplay({ selectedLanguage, snippet, error, loading, onRetry }) {
     function getDifficultyName(difficulty) {
         if (typeof difficulty === 'string') {
             return difficulty;

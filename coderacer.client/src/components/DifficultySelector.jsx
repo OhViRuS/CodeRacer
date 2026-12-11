@@ -9,13 +9,13 @@ function DifficultySelector({ selectedDifficulty, onDifficultySelected }) {
         let cancelled = false;
 
         fetchDifficulties()
-            .then(data => {
+            .then((data) => {
                 if (!cancelled) {
                     setDifficulties(data);
                     setError(null);
                 }
             })
-            .catch(e => {
+            .catch((e) => {
                 if (!cancelled) {
                     setError(e.message);
                 }
@@ -35,17 +35,13 @@ function DifficultySelector({ selectedDifficulty, onDifficultySelected }) {
             <div className="button-container wrap-buttons">
                 <button
                     type="button"
-                    className={
-                        !selectedDifficulty
-                            ? 'primary-btn selected'
-                            : 'secondary-btn'
-                    }
+                    className={!selectedDifficulty ? 'primary-btn selected' : 'secondary-btn'}
                     aria-pressed={!selectedDifficulty}
                     onClick={() => onDifficultySelected(null)}
                 >
                     Any
                 </button>
-                {difficulties.map(difficulty => (
+                {difficulties.map((difficulty) => (
                     <button
                         key={difficulty}
                         type="button"

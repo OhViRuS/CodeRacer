@@ -33,9 +33,7 @@ describe('useRecommendations', () => {
     it('loads recommendations for the authenticated user', async () => {
         fetchRecommendations.mockResolvedValue([recommendation]);
 
-        const { result } = renderHook(() =>
-            useRecommendations('test-token')
-        );
+        const { result } = renderHook(() => useRecommendations('test-token'));
 
         expect(result.current.loading).toBe(true);
 
@@ -54,9 +52,7 @@ describe('useRecommendations', () => {
             Object.assign(new Error('Unauthorized'), { status: 401 })
         );
 
-        const { result } = renderHook(() =>
-            useRecommendations('test-token')
-        );
+        const { result } = renderHook(() => useRecommendations('test-token'));
 
         await waitFor(() => {
             expect(result.current.loading).toBe(false);
@@ -72,9 +68,7 @@ describe('useRecommendations', () => {
             .mockRejectedValueOnce(new Error('Network error'))
             .mockResolvedValueOnce([recommendation]);
 
-        const { result } = renderHook(() =>
-            useRecommendations('test-token')
-        );
+        const { result } = renderHook(() => useRecommendations('test-token'));
 
         await waitFor(() => {
             expect(result.current.error).toBe('Network error');
@@ -98,10 +92,9 @@ describe('useRecommendations', () => {
     it('clears recommendations when the user logs out', async () => {
         fetchRecommendations.mockResolvedValue([recommendation]);
 
-        const { result, rerender } = renderHook(
-            ({ token }) => useRecommendations(token),
-            { initialProps: { token: 'test-token' } }
-        );
+        const { result, rerender } = renderHook(({ token }) => useRecommendations(token), {
+            initialProps: { token: 'test-token' }
+        });
 
         await waitFor(() => {
             expect(result.current.recommendations).toEqual([recommendation]);
@@ -124,29 +117,28 @@ describe('useRecommendations', () => {
         };
 
         fetchRecommendations
-            .mockReturnValueOnce(new Promise(resolve => {
-                resolveFirstRequest = resolve;
-            }))
+            .mockReturnValueOnce(
+                new Promise((resolve) => {
+                    resolveFirstRequest = resolve;
+                })
+            )
             .mockResolvedValueOnce([secondRecommendation]);
 
-        const { result, rerender } = renderHook(
-            ({ token }) => useRecommendations(token),
-            { initialProps: { token: 'first-token' } }
-        );
+        const { result, rerender } = renderHook(({ token }) => useRecommendations(token), {
+            initialProps: { token: 'first-token' }
+        });
 
         rerender({ token: 'second-token' });
 
         await waitFor(() => {
-            expect(result.current.recommendations)
-                .toEqual([secondRecommendation]);
+            expect(result.current.recommendations).toEqual([secondRecommendation]);
         });
 
         await act(async () => {
             resolveFirstRequest([recommendation]);
         });
 
-        expect(result.current.recommendations)
-            .toEqual([secondRecommendation]);
+        expect(result.current.recommendations).toEqual([secondRecommendation]);
 
         expect(fetchRecommendations).toHaveBeenNthCalledWith(1, 'first-token');
         expect(fetchRecommendations).toHaveBeenNthCalledWith(2, 'second-token');

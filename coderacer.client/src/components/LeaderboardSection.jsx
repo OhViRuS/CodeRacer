@@ -9,7 +9,7 @@ function LeaderboardSection() {
             <button
                 className="secondary-btn"
                 type="button"
-                onClick={() => setIsOpen(open => !open)}
+                onClick={() => setIsOpen((open) => !open)}
                 aria-expanded={isOpen}
             >
                 {isOpen ? 'Hide leaderboard' : 'Leaderboard'}

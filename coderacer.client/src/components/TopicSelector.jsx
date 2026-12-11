@@ -9,13 +9,13 @@ function TopicSelector({ selectedLanguage, selectedTopic, onTopicSelected }) {
         let cancelled = false;
 
         fetchTopics(selectedLanguage)
-            .then(data => {
+            .then((data) => {
                 if (!cancelled) {
                     setTopics(data);
                     setError(null);
                 }
             })
-            .catch(e => {
+            .catch((e) => {
                 if (!cancelled) {
                     setError(e.message);
                 }
@@ -35,24 +35,18 @@ function TopicSelector({ selectedLanguage, selectedTopic, onTopicSelected }) {
             <div className="button-container wrap-buttons">
                 <button
                     type="button"
-                    className={
-                        !selectedTopic
-                            ? 'primary-btn selected'
-                            : 'secondary-btn'
-                    }
+                    className={!selectedTopic ? 'primary-btn selected' : 'secondary-btn'}
                     aria-pressed={!selectedTopic}
                     onClick={() => onTopicSelected(null)}
                 >
                     Any
                 </button>
-                {topics.map(topic => (
+                {topics.map((topic) => (
                     <button
                         key={topic}
                         type="button"
                         className={
-                            selectedTopic === topic
-                                ? 'primary-btn selected'
-                                : 'secondary-btn'
+                            selectedTopic === topic ? 'primary-btn selected' : 'secondary-btn'
                         }
                         aria-pressed={selectedTopic === topic}
                         onClick={() => onTopicSelected(topic)}

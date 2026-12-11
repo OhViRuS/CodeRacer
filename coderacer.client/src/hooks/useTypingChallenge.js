@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
 
 function normalizeLineEndings(text) {
-    return text
-        .replace(/\r\n/g, '\n')
-        .replace(/\r/g, '\n');
+    return text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
 }
 
 function useTypingChallenge(snippet) {
@@ -13,17 +11,11 @@ function useTypingChallenge(snippet) {
     const [startTime, setStartTime] = useState(null);
     const [elapsedTime, setElapsedTime] = useState(0);
 
-    const normalizedSnippetText = snippet
-        ? normalizeLineEndings(snippet.codeText)
-        : '';
+    const normalizedSnippetText = snippet ? normalizeLineEndings(snippet.codeText) : '';
 
-    const isCorrectSoFar = snippet
-        ? normalizedSnippetText.startsWith(typedText)
-        : true;
+    const isCorrectSoFar = snippet ? normalizedSnippetText.startsWith(typedText) : true;
 
-    const isCompleted = snippet
-        ? typedText === normalizedSnippetText
-        : false;
+    const isCompleted = snippet ? typedText === normalizedSnippetText : false;
 
     let correctCharacters = 0;
 
@@ -48,15 +40,12 @@ function useTypingChallenge(snippet) {
         return () => clearInterval(interval);
     }, [startTime, isCompleted]);
 
-    const accuracy = totalKeystrokes === 0
-        ? 100
-        : Math.round(
-            ((totalKeystrokes - mistakes) / totalKeystrokes) * 100
-        );
+    const accuracy =
+        totalKeystrokes === 0
+            ? 100
+            : Math.round(((totalKeystrokes - mistakes) / totalKeystrokes) * 100);
 
-    const wpm = elapsedTime > 0
-        ? Math.round((correctCharacters / 5) / (elapsedTime / 60))
-        : 0;
+    const wpm = elapsedTime > 0 ? Math.round(correctCharacters / 5 / (elapsedTime / 60)) : 0;
 
     function handleTyping(event) {
         if (!snippet) {
@@ -73,23 +62,19 @@ function useTypingChallenge(snippet) {
         }
 
         if (newText.length > typedText.length) {
-            setTotalKeystrokes(count => count + 1);
+            setTotalKeystrokes((count) => count + 1);
 
             const typedIndex = newText.length - 1;
             const typedCharacter = newText[typedIndex];
             const expectedCharacter = normalizedSnippetText[typedIndex];
 
             if (typedCharacter !== expectedCharacter) {
-                setMistakes(count => count + 1);
+                setMistakes((count) => count + 1);
             }
         }
 
-        if (
-            newText === normalizedSnippetText &&
-            currentStartTime !== null
-        ) {
-            const elapsedSeconds =
-                (Date.now() - currentStartTime) / 1000;
+        if (newText === normalizedSnippetText && currentStartTime !== null) {
+            const elapsedSeconds = (Date.now() - currentStartTime) / 1000;
 
             setElapsedTime(elapsedSeconds);
         }

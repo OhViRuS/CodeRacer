@@ -11,18 +11,8 @@ const CATEGORY_LABELS = {
     ExploreNew: 'Explore New'
 };
 
-function Recommendations({
-    token,
-    onStartChallenge,
-    onSessionExpired
-}) {
-    const {
-        recommendations,
-        loading,
-        error,
-        errorStatus,
-        retry
-    } = useRecommendations(token);
+function Recommendations({ token, onStartChallenge, onSessionExpired }) {
+    const { recommendations, loading, error, errorStatus, retry } = useRecommendations(token);
 
     useEffect(() => {
         if (errorStatus === 401) {
@@ -44,11 +34,7 @@ function Recommendations({
                 <>
                     <p className="auth-error">{error}</p>
 
-                    <button
-                        type="button"
-                        className="secondary-btn"
-                        onClick={retry}
-                    >
+                    <button type="button" className="secondary-btn" onClick={retry}>
                         Retry
                     </button>
                 </>
@@ -56,34 +42,28 @@ function Recommendations({
                 <p>No recommendations available.</p>
             ) : (
                 <div className="recommendations-list">
-                    {recommendations.map(recommendation => (
-                        <div
-                            key={recommendation.snippetId}
-                            className="recommendation-card"
-                        >
+                    {recommendations.map((recommendation) => (
+                        <div key={recommendation.snippetId} className="recommendation-card">
                             <h3>
-                                {CATEGORY_LABELS[recommendation.category]
-                                    ?? recommendation.category}
+                                {CATEGORY_LABELS[recommendation.category] ??
+                                    recommendation.category}
                             </h3>
 
                             <p className="recommendation-meta">
-                                {LANGUAGE_LABELS[recommendation.language] ?? recommendation.language}
+                                {LANGUAGE_LABELS[recommendation.language] ??
+                                    recommendation.language}
                                 {' · '}
                                 {recommendation.difficulty}
                                 {' · '}
                                 {recommendation.topic}
                             </p>
 
-                            <p className="recommendation-reason">
-                                {recommendation.reason}
-                            </p>
+                            <p className="recommendation-reason">{recommendation.reason}</p>
 
                             <button
                                 type="button"
                                 className="primary-btn"
-                                onClick={() =>
-                                    onStartChallenge(recommendation.snippetId)
-                                }
+                                onClick={() => onStartChallenge(recommendation.snippetId)}
                             >
                                 Start Challenge
                             </button>

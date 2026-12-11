@@ -1,14 +1,6 @@
-import {
-    createResponseError,
-    NETWORK_ERROR_MESSAGE
-} from './apiErrors';
+import { createResponseError, NETWORK_ERROR_MESSAGE } from './apiErrors';
 
-export async function registerUser(
-    userName,
-    email,
-    password,
-    confirmPassword
-) {
+export async function registerUser(userName, email, password, confirmPassword) {
     let response;
 
     try {
@@ -29,10 +21,7 @@ export async function registerUser(
     }
 
     if (!response.ok) {
-        throw await createResponseError(
-            response,
-            'Registration failed'
-        );
+        throw await createResponseError(response, 'Registration failed');
     }
 
     return response.json();
@@ -57,10 +46,7 @@ export async function loginUser(userNameOrEmail, password) {
     }
 
     if (!response.ok) {
-        throw await createResponseError(
-            response,
-            'Login failed'
-        );
+        throw await createResponseError(response, 'Login failed');
     }
 
     return response.json();
@@ -80,10 +66,7 @@ export async function fetchCurrentUser(token) {
     }
 
     if (!response.ok) {
-        throw await createResponseError(
-            response,
-            'Failed to load current user'
-        );
+        throw await createResponseError(response, 'Failed to load current user');
     }
 
     return response.json();

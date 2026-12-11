@@ -24,14 +24,11 @@ describe('fetchRecommendations', () => {
 
         const result = await fetchRecommendations('test-token');
 
-        expect(fetchMock).toHaveBeenCalledWith(
-            '/api/recommendations?limit=3',
-            {
-                headers: {
-                    Authorization: 'Bearer test-token'
-                }
+        expect(fetchMock).toHaveBeenCalledWith('/api/recommendations?limit=3', {
+            headers: {
+                Authorization: 'Bearer test-token'
             }
-        );
+        });
 
         expect(result).toEqual(recommendations);
     });
@@ -44,14 +41,11 @@ describe('fetchRecommendations', () => {
 
         await fetchRecommendations('test-token', 5);
 
-        expect(fetchMock).toHaveBeenCalledWith(
-            '/api/recommendations?limit=5',
-            {
-                headers: {
-                    Authorization: 'Bearer test-token'
-                }
+        expect(fetchMock).toHaveBeenCalledWith('/api/recommendations?limit=5', {
+            headers: {
+                Authorization: 'Bearer test-token'
             }
-        );
+        });
     });
 
     it('returns an empty array when no recommendations are available', async () => {
@@ -60,8 +54,7 @@ describe('fetchRecommendations', () => {
             json: async () => []
         });
 
-        await expect(fetchRecommendations('test-token'))
-            .resolves.toEqual([]);
+        await expect(fetchRecommendations('test-token')).resolves.toEqual([]);
     });
 
     it('rejects an invalid recommendations response', async () => {
@@ -70,8 +63,9 @@ describe('fetchRecommendations', () => {
             json: async () => ({ invalid: true })
         });
 
-        await expect(fetchRecommendations('test-token'))
-            .rejects.toThrow('Invalid recommendations response');
+        await expect(fetchRecommendations('test-token')).rejects.toThrow(
+            'Invalid recommendations response'
+        );
     });
 
     it('preserves the HTTP status when the session expires', async () => {
@@ -81,11 +75,10 @@ describe('fetchRecommendations', () => {
             json: async () => ({})
         });
 
-        await expect(fetchRecommendations('test-token'))
-            .rejects.toMatchObject({
-                status: 401,
-                message: 'Failed to load recommendations'
-            });
+        await expect(fetchRecommendations('test-token')).rejects.toMatchObject({
+            status: 401,
+            message: 'Failed to load recommendations'
+        });
     });
 
     it('returns a consistent error message for server errors', async () => {
@@ -94,17 +87,15 @@ describe('fetchRecommendations', () => {
             status: 500
         });
 
-        await expect(fetchRecommendations('test-token'))
-            .rejects.toMatchObject({
-                status: 500,
-                message: 'Server error, try again later'
-            });
+        await expect(fetchRecommendations('test-token')).rejects.toMatchObject({
+            status: 500,
+            message: 'Server error, try again later'
+        });
     });
 
     it('returns a consistent error message for network failures', async () => {
         fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
 
-        await expect(fetchRecommendations('test-token'))
-            .rejects.toThrow(NETWORK_ERROR_MESSAGE);
+        await expect(fetchRecommendations('test-token')).rejects.toThrow(NETWORK_ERROR_MESSAGE);
     });
 });

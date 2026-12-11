@@ -2,13 +2,7 @@ import { useState } from 'react';
 import LoginForm from './LoginForm';
 import RegisterForm from './RegisterForm';
 
-function AuthPanel({
-    user,
-    isLoading,
-    onLogin,
-    onRegister,
-    onLogout
-}) {
+function AuthPanel({ user, isLoading, onLogin, onRegister, onLogout }) {
     const [mode, setMode] = useState('login');
 
     if (isLoading) {
@@ -44,15 +38,9 @@ function AuthPanel({
     return (
         <div className="auth-card">
             {mode === 'register' ? (
-                <RegisterForm
-                    onRegister={onRegister}
-                    onSwitchToLogin={() => setMode('login')}
-                />
+                <RegisterForm onRegister={onRegister} onSwitchToLogin={() => setMode('login')} />
             ) : (
-                <LoginForm
-                    onLogin={onLogin}
-                    onSwitchToRegister={() => setMode('register')}
-                />
+                <LoginForm onLogin={onLogin} onSwitchToRegister={() => setMode('register')} />
             )}
         </div>
     );

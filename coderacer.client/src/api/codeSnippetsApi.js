@@ -2,14 +2,14 @@ import { NETWORK_ERROR_MESSAGE } from './apiErrors';
 
 export function fetchLanguages() {
     return fetch('/api/codesnippets/languages')
-        .then(response => {
+        .then((response) => {
             if (!response.ok) {
                 throw new Error('Failed to load languages');
             }
 
             return response.json();
         })
-        .then(data => {
+        .then((data) => {
             if (!Array.isArray(data)) {
                 throw new Error('Invalid languages response');
             }
@@ -20,14 +20,14 @@ export function fetchLanguages() {
 
 export function fetchDifficulties() {
     return fetch('/api/codesnippets/difficulties')
-        .then(response => {
+        .then((response) => {
             if (!response.ok) {
                 throw new Error('Failed to load difficulties');
             }
 
             return response.json();
         })
-        .then(data => {
+        .then((data) => {
             if (!Array.isArray(data)) {
                 throw new Error('Invalid difficulties response');
             }
@@ -42,14 +42,14 @@ export function fetchTopics(language = null) {
         : '/api/codesnippets/topics';
 
     return fetch(url)
-        .then(response => {
+        .then((response) => {
             if (!response.ok) {
                 throw new Error('Failed to load topics');
             }
 
             return response.json();
         })
-        .then(data => {
+        .then((data) => {
             if (!Array.isArray(data)) {
                 throw new Error('Invalid topics response');
             }
@@ -74,7 +74,7 @@ export function fetchCodeSnippet(language, difficulty = null, topic = null) {
     const url = query ? `/api/codesnippets/random?${query}` : '/api/codesnippets/random';
 
     return fetch(url)
-        .then(response => {
+        .then((response) => {
             if (response.status === 404) {
                 throw new Error('No code snippets available for the selected filters');
             }
@@ -85,7 +85,7 @@ export function fetchCodeSnippet(language, difficulty = null, topic = null) {
 
             return response.json();
         })
-        .then(data => {
+        .then((data) => {
             if (!data || typeof data !== 'object' || Array.isArray(data)) {
                 throw new Error('Invalid code snippet response');
             }
@@ -98,9 +98,7 @@ export async function fetchCodeSnippetById(snippetId) {
     let response;
 
     try {
-        response = await fetch(
-            `/api/codesnippets/${encodeURIComponent(snippetId)}`
-        );
+        response = await fetch(`/api/codesnippets/${encodeURIComponent(snippetId)}`);
     } catch {
         throw new Error(NETWORK_ERROR_MESSAGE);
     }

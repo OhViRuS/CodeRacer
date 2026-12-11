@@ -10,18 +10,14 @@ function StatisticsSection({ user, token, onSessionExpired }) {
             <button
                 className="secondary-btn"
                 type="button"
-                onClick={() => setIsOpen(open => !open)}
+                onClick={() => setIsOpen((open) => !open)}
                 aria-expanded={isOpen}
             >
                 {isOpen ? 'Hide my statistics' : 'My statistics'}
             </button>
 
             {isOpen && (
-                <StatisticsPanel
-                    user={user}
-                    token={token}
-                    onSessionExpired={onSessionExpired}
-                />
+                <StatisticsPanel user={user} token={token} onSessionExpired={onSessionExpired} />
             )}
         </div>
     );

@@ -19,19 +19,19 @@ function useCodeSnippet(selectedLanguage, selectedDifficulty = null, selectedTop
 
         const request = cachedSnippet
             ? Promise.resolve(cachedSnippet)
-            : fetchCodeSnippet(selectedLanguage, selectedDifficulty, selectedTopic).then(data => {
-                cacheRef.current.set(cacheKey, data);
-                return data;
-            });
+            : fetchCodeSnippet(selectedLanguage, selectedDifficulty, selectedTopic).then((data) => {
+                  cacheRef.current.set(cacheKey, data);
+                  return data;
+              });
 
         request
-            .then(data => {
+            .then((data) => {
                 if (!cancelled) {
                     setSnippet(data);
                     setError(null);
                 }
             })
-            .catch(e => {
+            .catch((e) => {
                 if (!cancelled) {
                     setSnippet(null);
                     setError(e.message);
@@ -55,7 +55,7 @@ function useCodeSnippet(selectedLanguage, selectedDifficulty = null, selectedTop
 
     function retry() {
         startLoading();
-        setRetryCount(count => count + 1);
+        setRetryCount((count) => count + 1);
     }
 
     return {

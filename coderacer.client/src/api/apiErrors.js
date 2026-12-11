@@ -7,9 +7,7 @@ async function getErrorMessage(response, fallbackMessage) {
         }
 
         if (data.errors) {
-            return Object.values(data.errors)
-                .flat()
-                .join(' ');
+            return Object.values(data.errors).flat().join(' ');
         }
     } catch {
         return fallbackMessage;

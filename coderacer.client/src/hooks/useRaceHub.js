@@ -2,19 +2,13 @@ import { useEffect, useState } from 'react';
 import { HubConnectionState } from '@microsoft/signalr';
 import { createRaceHubConnection } from '../api/raceHubApi';
 
-const RETRY_DELAYS = [
-    1000,
-    2000,
-    5000,
-    10000,
-    30000
-];
+const RETRY_DELAYS = [1000, 2000, 5000, 10000, 30000];
 
 export function useRaceHub(token) {
     const [hubState, setHubState] = useState({
         token: null,
         connection: null,
-        error: null,
+        error: null
     });
 
     useEffect(() => {
@@ -37,20 +31,14 @@ export function useRaceHub(token) {
 
             clearRetryTimeout();
 
-            const delay =
-                RETRY_DELAYS[
-                Math.min(
-                    retryAttempt,
-                    RETRY_DELAYS.length - 1
-                )
-                ];
+            const delay = RETRY_DELAYS[Math.min(retryAttempt, RETRY_DELAYS.length - 1)];
 
             retryAttempt += 1;
 
             setHubState({
                 token,
                 connection: null,
-                error: error ?? null,
+                error: error ?? null
             });
 
             retryTimeout = setTimeout(() => {
@@ -65,16 +53,12 @@ export function useRaceHub(token) {
 
             clearRetryTimeout();
 
-            const hubConnection =
-                createRaceHubConnection(token);
+            const hubConnection = createRaceHubConnection(token);
 
             activeConnection = hubConnection;
 
-            hubConnection.onclose(error => {
-                if (
-                    cancelled ||
-                    activeConnection !== hubConnection
-                ) {
+            hubConnection.onclose((error) => {
+                if (cancelled || activeConnection !== hubConnection) {
                     return;
                 }
 
@@ -85,10 +69,7 @@ export function useRaceHub(token) {
             try {
                 await hubConnection.start();
 
-                if (
-                    cancelled ||
-                    activeConnection !== hubConnection
-                ) {
+                if (cancelled || activeConnection !== hubConnection) {
                     await hubConnection.stop();
                     return;
                 }
@@ -98,7 +79,7 @@ export function useRaceHub(token) {
                 setHubState({
                     token,
                     connection: hubConnection,
-                    error: null,
+                    error: null
                 });
             } catch (error) {
                 if (activeConnection === hubConnection) {
@@ -116,10 +97,7 @@ export function useRaceHub(token) {
                 return;
             }
 
-            if (
-                activeConnection &&
-                activeConnection.state !== HubConnectionState.Disconnected
-            ) {
+            if (activeConnection && activeConnection.state !== HubConnectionState.Disconnected) {
                 return;
             }
 
@@ -130,10 +108,7 @@ export function useRaceHub(token) {
             void connect();
         }
 
-        window.addEventListener(
-            'pageshow',
-            handlePageShow
-        );
+        window.addEventListener('pageshow', handlePageShow);
 
         void connect();
 
@@ -141,10 +116,7 @@ export function useRaceHub(token) {
             cancelled = true;
             clearRetryTimeout();
 
-            window.removeEventListener(
-                'pageshow',
-                handlePageShow
-            );
+            window.removeEventListener('pageshow', handlePageShow);
 
             if (activeConnection) {
                 void activeConnection.stop();
@@ -152,22 +124,13 @@ export function useRaceHub(token) {
         };
     }, [token]);
 
-    const isCurrentConnection =
-        hubState.token === token;
+    const isCurrentConnection = hubState.token === token;
 
     return {
-        connection:
-            isCurrentConnection
-                ? hubState.connection
-                : null,
+        connection: isCurrentConnection ? hubState.connection : null,
 
-        isConnected:
-            isCurrentConnection &&
-            hubState.connection !== null,
+        isConnected: isCurrentConnection && hubState.connection !== null,
 
-        connectionError:
-            isCurrentConnection
-                ? hubState.error
-                : null,
+        connectionError: isCurrentConnection ? hubState.error : null
     };
 }

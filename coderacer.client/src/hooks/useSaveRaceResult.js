@@ -77,11 +77,10 @@ function useSaveRaceResult({
                     onResultSaved?.();
                 }
             })
-            .catch(error => {
+            .catch((error) => {
                 if (token && error.status === 401) {
                     // End the session only if it is still the one this request was sent with.
-                    const endsSession =
-                        isMountedRef.current && tokenRef.current === token;
+                    const endsSession = isMountedRef.current && tokenRef.current === token;
 
                     if (endsSession) {
                         onSessionExpired();
@@ -96,7 +95,7 @@ function useSaveRaceResult({
                                 });
                             }
                         })
-                        .catch(guestError => {
+                        .catch((guestError) => {
                             if (isMountedRef.current) {
                                 setOutcome({
                                     status: 'failed',
@@ -131,7 +130,7 @@ function useSaveRaceResult({
     function retry() {
         hasSavedRef.current = false;
         setOutcome(null);
-        setAttempt(count => count + 1);
+        setAttempt((count) => count + 1);
     }
 
     function reset() {

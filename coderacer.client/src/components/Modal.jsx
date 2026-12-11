@@ -28,11 +28,11 @@ function Modal({ isOpen, title, children, onClose }) {
             <div className="modal-content" inert={!isOpen} onClick={(e) => e.stopPropagation()}>
                 <div className="modal-header">
                     <h2>{title}</h2>
-                    <button className="modal-close" onClick={onClose}>✕</button>
+                    <button className="modal-close" onClick={onClose}>
+                        ✕
+                    </button>
                 </div>
-                <div className="modal-body">
-                    {children}
-                </div>
+                <div className="modal-body">{children}</div>
             </div>
         </div>
     );

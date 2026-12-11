@@ -1,13 +1,7 @@
 import { useState } from 'react';
 import Modal from './Modal';
 
-function JoinLobbyModal({
-    isOpen,
-    onClose,
-    onJoin,
-    userName,
-    serverError
-}) {
+function JoinLobbyModal({ isOpen, onClose, onJoin, userName, serverError }) {
     const [lobbyId, setLobbyId] = useState('');
     const [name, setName] = useState('');
     const [error, setError] = useState('');
@@ -59,16 +53,8 @@ function JoinLobbyModal({
     }
 
     return (
-        <Modal
-            isOpen={isOpen}
-            title="Join Lobby"
-            onClose={handleClose}
-        >
-            {(error || serverError) && (
-                <div className="modal-error">
-                    {error || serverError}
-                </div>
-            )}
+        <Modal isOpen={isOpen} title="Join Lobby" onClose={handleClose}>
+            {(error || serverError) && <div className="modal-error">{error || serverError}</div>}
 
             <input
                 type="text"
@@ -101,19 +87,11 @@ function JoinLobbyModal({
             )}
 
             <div className="modal-actions">
-                <button
-                    className="btn-primary"
-                    onClick={handleSubmit}
-                    disabled={isSubmitting}
-                >
+                <button className="btn-primary" onClick={handleSubmit} disabled={isSubmitting}>
                     Join
                 </button>
 
-                <button
-                    className="btn-secondary"
-                    onClick={handleClose}
-                    disabled={isSubmitting}
-                >
+                <button className="btn-secondary" onClick={handleClose} disabled={isSubmitting}>
                     Cancel
                 </button>
             </div>

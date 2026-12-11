@@ -21,10 +21,7 @@ function CodeSnippetDisplay({
     );
 
     useEffect(() => {
-        const snippetId =
-            snippet && !loading && !error
-                ? snippet.id
-                : null;
+        const snippetId = snippet && !loading && !error ? snippet.id : null;
 
         onSnippetLoaded?.(snippetId);
     }, [snippet, loading, error, onSnippetLoaded]);

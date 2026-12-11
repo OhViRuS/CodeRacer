@@ -31,11 +31,9 @@ describe('useSnippetById', () => {
     });
 
     it('returns a loading state while fetching', () => {
-        fetchCodeSnippetById.mockReturnValue(new Promise(() => { }));
+        fetchCodeSnippetById.mockReturnValue(new Promise(() => {}));
 
-        const { result } = renderHook(() =>
-            useSnippetById('snippet-1')
-        );
+        const { result } = renderHook(() => useSnippetById('snippet-1'));
 
         expect(result.current.isLoading).toBe(true);
         expect(result.current.snippet).toBeNull();
@@ -46,9 +44,7 @@ describe('useSnippetById', () => {
     it('returns the fetched snippet', async () => {
         fetchCodeSnippetById.mockResolvedValue(snippet);
 
-        const { result } = renderHook(() =>
-            useSnippetById('snippet-1')
-        );
+        const { result } = renderHook(() => useSnippetById('snippet-1'));
 
         await waitFor(() => {
             expect(result.current.snippet).toEqual(snippet);
@@ -59,13 +55,9 @@ describe('useSnippetById', () => {
     });
 
     it('returns an error when fetching fails', async () => {
-        fetchCodeSnippetById.mockRejectedValue(
-            new Error('Snippet not found')
-        );
+        fetchCodeSnippetById.mockRejectedValue(new Error('Snippet not found'));
 
-        const { result } = renderHook(() =>
-            useSnippetById('snippet-1')
-        );
+        const { result } = renderHook(() => useSnippetById('snippet-1'));
 
         await waitFor(() => {
             expect(result.current.error).toBe('Snippet not found');
@@ -81,14 +73,11 @@ describe('useSnippetById', () => {
             codeText: 'const y = 2;'
         };
 
-        fetchCodeSnippetById
-            .mockResolvedValueOnce(snippet)
-            .mockResolvedValueOnce(secondSnippet);
+        fetchCodeSnippetById.mockResolvedValueOnce(snippet).mockResolvedValueOnce(secondSnippet);
 
-        const { result, rerender } = renderHook(
-            ({ snippetId }) => useSnippetById(snippetId),
-            { initialProps: { snippetId: 'snippet-1' } }
-        );
+        const { result, rerender } = renderHook(({ snippetId }) => useSnippetById(snippetId), {
+            initialProps: { snippetId: 'snippet-1' }
+        });
 
         await waitFor(() => {
             expect(result.current.snippet).toEqual(snippet);
@@ -111,10 +100,9 @@ describe('useSnippetById', () => {
     it('clears the state when the snippet ID is removed', async () => {
         fetchCodeSnippetById.mockResolvedValue(snippet);
 
-        const { result, rerender } = renderHook(
-            ({ snippetId }) => useSnippetById(snippetId),
-            { initialProps: { snippetId: 'snippet-1' } }
-        );
+        const { result, rerender } = renderHook(({ snippetId }) => useSnippetById(snippetId), {
+            initialProps: { snippetId: 'snippet-1' }
+        });
 
         await waitFor(() => {
             expect(result.current.snippet).toEqual(snippet);
@@ -138,16 +126,15 @@ describe('useSnippetById', () => {
 
         fetchCodeSnippetById
             .mockReturnValueOnce(
-                new Promise(resolve => {
+                new Promise((resolve) => {
                     resolveFirst = resolve;
                 })
             )
             .mockResolvedValueOnce(secondSnippet);
 
-        const { result, rerender } = renderHook(
-            ({ snippetId }) => useSnippetById(snippetId),
-            { initialProps: { snippetId: 'snippet-1' } }
-        );
+        const { result, rerender } = renderHook(({ snippetId }) => useSnippetById(snippetId), {
+            initialProps: { snippetId: 'snippet-1' }
+        });
 
         rerender({ snippetId: 'snippet-2' });
 

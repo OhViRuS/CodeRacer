@@ -1,13 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-    fetchRecentResults,
-    fetchUserStatistics
-} from '../api/raceResultsApi';
-import {
-    formatDateTime,
-    formatDuration,
-    parseTimeSpan
-} from '../utils/timeFormat';
+import { fetchRecentResults, fetchUserStatistics } from '../api/raceResultsApi';
+import { formatDateTime, formatDuration, parseTimeSpan } from '../utils/timeFormat';
 import '../styles/Statistics.css';
 import StatCard from './StatCard';
 
@@ -28,16 +21,13 @@ function StatisticsPanel({ user, token, onSessionExpired }) {
     useEffect(() => {
         let cancelled = false;
 
-        Promise.all([
-            fetchUserStatistics(user.id),
-            fetchRecentResults(token, RECENT_RACE_COUNT)
-        ])
+        Promise.all([fetchUserStatistics(user.id), fetchRecentResults(token, RECENT_RACE_COUNT)])
             .then(([statistics, recentResults]) => {
                 if (!cancelled) {
                     setData({ statistics, recentResults });
                 }
             })
-            .catch(error => {
+            .catch((error) => {
                 if (cancelled) {
                     return;
                 }
@@ -59,7 +49,9 @@ function StatisticsPanel({ user, token, onSessionExpired }) {
     if (error) {
         return (
             <div className="stats-panel">
-                <p className="auth-error" role="alert">{error}</p>
+                <p className="auth-error" role="alert">
+                    {error}
+                </p>
             </div>
         );
     }
@@ -90,14 +82,8 @@ function StatisticsPanel({ user, token, onSessionExpired }) {
 
             <div className="stats-grid">
                 <StatCard label="Races" value={statistics.totalRaces} />
-                <StatCard
-                    label="Average WPM"
-                    value={statistics.averageTypingSpeed.toFixed(1)}
-                />
-                <StatCard
-                    label="Best WPM"
-                    value={statistics.bestTypingSpeed.toFixed(1)}
-                />
+                <StatCard label="Average WPM" value={statistics.averageTypingSpeed.toFixed(1)} />
+                <StatCard label="Best WPM" value={statistics.bestTypingSpeed.toFixed(1)} />
                 <StatCard
                     label="Average accuracy"
                     value={`${statistics.averageAccuracy.toFixed(1)}%`}
@@ -130,7 +116,7 @@ function StatisticsPanel({ user, token, onSessionExpired }) {
                     </thead>
 
                     <tbody>
-                        {recentResults.map(result => (
+                        {recentResults.map((result) => (
                             <tr key={result.id}>
                                 <td>{formatDateTime(result.createdAt)}</td>
                                 <td>{result.typingSpeed.toFixed(1)}</td>

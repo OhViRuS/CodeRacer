@@ -8,14 +8,12 @@ export function createRaceHubConnection(token) {
     if (token) {
         return builder
             .withUrl(RACE_HUB_URL, {
-                accessTokenFactory: () => token,
+                accessTokenFactory: () => token
             })
             .build();
     }
 
-    return builder
-        .withUrl(RACE_HUB_URL)
-        .build();
+    return builder.withUrl(RACE_HUB_URL).build();
 }
 
 export async function createLobby(connection, userName) {
@@ -34,16 +32,8 @@ export async function leaveLobby(connection) {
     return connection.invoke('LeaveLobby');
 }
 
-export async function startGame(
-    connection,
-    lobbyId,
-    snippetId
-) {
-    return connection.invoke(
-        'StartGame',
-        lobbyId,
-        snippetId
-    );
+export async function startGame(connection, lobbyId, snippetId) {
+    return connection.invoke('StartGame', lobbyId, snippetId);
 }
 
 export async function updateProgress(connection, typedText) {

@@ -24,7 +24,7 @@ function useSnippetById(snippetId) {
         let cancelled = false;
 
         fetchCodeSnippetById(snippetId)
-            .then(snippet => {
+            .then((snippet) => {
                 if (!cancelled) {
                     setState({
                         snippetId,
@@ -33,7 +33,7 @@ function useSnippetById(snippetId) {
                     });
                 }
             })
-            .catch(error => {
+            .catch((error) => {
                 if (!cancelled) {
                     setState({
                         snippetId,
@@ -48,13 +48,9 @@ function useSnippetById(snippetId) {
         };
     }, [snippetId]);
 
-    const snippet = state.snippetId === snippetId
-        ? state.snippet
-        : null;
+    const snippet = state.snippetId === snippetId ? state.snippet : null;
 
-    const error = state.snippetId === snippetId
-        ? state.error
-        : null;
+    const error = state.snippetId === snippetId ? state.error : null;
 
     return {
         snippet,

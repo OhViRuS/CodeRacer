@@ -33,12 +33,7 @@ function RegisterForm({ onRegister, onSwitchToLogin }) {
         setIsSubmitting(true);
 
         try {
-            await onRegister(
-                trimmedUserName,
-                trimmedEmail,
-                password,
-                confirmPassword
-            );
+            await onRegister(trimmedUserName, trimmedEmail, password, confirmPassword);
         } catch (error) {
             setError(error.message);
         } finally {
@@ -55,9 +50,7 @@ function RegisterForm({ onRegister, onSwitchToLogin }) {
                 <input
                     type="text"
                     value={userName}
-                    onChange={event =>
-                        setUserName(event.target.value)
-                    }
+                    onChange={(event) => setUserName(event.target.value)}
                     maxLength={50}
                     pattern="[^@]+"
                     title="Username cannot contain @"
@@ -71,9 +64,7 @@ function RegisterForm({ onRegister, onSwitchToLogin }) {
                 <input
                     type="email"
                     value={email}
-                    onChange={event =>
-                        setEmail(event.target.value)
-                    }
+                    onChange={(event) => setEmail(event.target.value)}
                     maxLength={320}
                     autoComplete="email"
                     required
@@ -85,9 +76,7 @@ function RegisterForm({ onRegister, onSwitchToLogin }) {
                 <input
                     type="password"
                     value={password}
-                    onChange={event =>
-                        setPassword(event.target.value)
-                    }
+                    onChange={(event) => setPassword(event.target.value)}
                     minLength={8}
                     autoComplete="new-password"
                     required
@@ -99,9 +88,7 @@ function RegisterForm({ onRegister, onSwitchToLogin }) {
                 <input
                     type="password"
                     value={confirmPassword}
-                    onChange={event =>
-                        setConfirmPassword(event.target.value)
-                    }
+                    onChange={(event) => setConfirmPassword(event.target.value)}
                     minLength={8}
                     autoComplete="new-password"
                     required
@@ -110,19 +97,11 @@ function RegisterForm({ onRegister, onSwitchToLogin }) {
 
             {error && <p className="auth-error">{error}</p>}
 
-            <button
-                className="primary-btn auth-submit"
-                type="submit"
-                disabled={isSubmitting}
-            >
+            <button className="primary-btn auth-submit" type="submit" disabled={isSubmitting}>
                 {isSubmitting ? 'Creating account...' : 'Register'}
             </button>
 
-            <button
-                className="auth-link-btn"
-                type="button"
-                onClick={onSwitchToLogin}
-            >
+            <button className="auth-link-btn" type="button" onClick={onSwitchToLogin}>
                 Back to login
             </button>
         </form>

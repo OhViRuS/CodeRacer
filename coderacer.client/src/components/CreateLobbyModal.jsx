@@ -1,12 +1,7 @@
 import { useState } from 'react';
 import Modal from './Modal';
 
-function CreateLobbyModal({
-    isOpen,
-    onClose,
-    onCreate,
-    serverError
-}) {
+function CreateLobbyModal({ isOpen, onClose, onCreate, serverError }) {
     const [name, setName] = useState('');
     const [error, setError] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -48,16 +43,8 @@ function CreateLobbyModal({
     }
 
     return (
-        <Modal
-            isOpen={isOpen}
-            title="Create Lobby"
-            onClose={handleClose}
-        >
-            {(error || serverError) && (
-                <div className="modal-error">
-                    {error || serverError}
-                </div>
-            )}
+        <Modal isOpen={isOpen} title="Create Lobby" onClose={handleClose}>
+            {(error || serverError) && <div className="modal-error">{error || serverError}</div>}
 
             <input
                 type="text"
@@ -75,19 +62,11 @@ function CreateLobbyModal({
             />
 
             <div className="modal-actions">
-                <button
-                    className="btn-primary"
-                    onClick={handleSubmit}
-                    disabled={isSubmitting}
-                >
+                <button className="btn-primary" onClick={handleSubmit} disabled={isSubmitting}>
                     Create
                 </button>
 
-                <button
-                    className="btn-secondary"
-                    onClick={handleClose}
-                    disabled={isSubmitting}
-                >
+                <button className="btn-secondary" onClick={handleClose} disabled={isSubmitting}>
                     Cancel
                 </button>
             </div>

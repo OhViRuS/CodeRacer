@@ -1,7 +1,4 @@
-import {
-    createResponseError,
-    NETWORK_ERROR_MESSAGE
-} from './apiErrors';
+import { createResponseError, NETWORK_ERROR_MESSAGE } from './apiErrors';
 
 export async function fetchRecommendations(token, limit = 3) {
     let response;
@@ -17,10 +14,7 @@ export async function fetchRecommendations(token, limit = 3) {
     }
 
     if (!response.ok) {
-        throw await createResponseError(
-            response,
-            'Failed to load recommendations'
-        );
+        throw await createResponseError(response, 'Failed to load recommendations');
     }
 
     const data = await response.json();

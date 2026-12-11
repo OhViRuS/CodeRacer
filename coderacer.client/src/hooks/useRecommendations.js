@@ -13,7 +13,7 @@ function useRecommendations(token) {
         let cancelled = false;
 
         fetchRecommendations(token)
-            .then(data => {
+            .then((data) => {
                 if (!cancelled) {
                     setState({
                         token,
@@ -24,7 +24,7 @@ function useRecommendations(token) {
                     });
                 }
             })
-            .catch(error => {
+            .catch((error) => {
                 if (!cancelled) {
                     setState({
                         token,
@@ -42,14 +42,10 @@ function useRecommendations(token) {
     }, [token, retryCount]);
 
     const currentState =
-        token &&
-            state?.token === token &&
-            state.retryCount === retryCount
-            ? state
-            : null;
+        token && state?.token === token && state.retryCount === retryCount ? state : null;
 
     function retry() {
-        setRetryCount(count => count + 1);
+        setRetryCount((count) => count + 1);
     }
 
     return {
