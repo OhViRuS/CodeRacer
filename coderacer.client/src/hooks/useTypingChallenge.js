@@ -62,14 +62,14 @@ function useTypingChallenge(snippet) {
         }
 
         if (newText.length > typedText.length) {
-            setTotalKeystrokes((count) => count + 1);
+            setTotalKeystrokes(count => count + 1);
 
             const typedIndex = newText.length - 1;
             const typedCharacter = newText[typedIndex];
             const expectedCharacter = normalizedSnippetText[typedIndex];
 
             if (typedCharacter !== expectedCharacter) {
-                setMistakes((count) => count + 1);
+                setMistakes(count => count + 1);
             }
         }
 

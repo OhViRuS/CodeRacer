@@ -37,7 +37,7 @@ function LoginForm({ onLogin, onSwitchToRegister }) {
                 <input
                     type="text"
                     value={userNameOrEmail}
-                    onChange={(event) => setUserNameOrEmail(event.target.value)}
+                    onChange={event => setUserNameOrEmail(event.target.value)}
                     autoComplete="username"
                     required
                 />
@@ -48,7 +48,7 @@ function LoginForm({ onLogin, onSwitchToRegister }) {
                 <input
                     type="password"
                     value={password}
-                    onChange={(event) => setPassword(event.target.value)}
+                    onChange={event => setPassword(event.target.value)}
                     autoComplete="current-password"
                     required
                 />

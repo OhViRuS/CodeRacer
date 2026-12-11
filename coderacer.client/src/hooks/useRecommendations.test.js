@@ -118,7 +118,7 @@ describe('useRecommendations', () => {
 
         fetchRecommendations
             .mockReturnValueOnce(
-                new Promise((resolve) => {
+                new Promise(resolve => {
                     resolveFirstRequest = resolve;
                 })
             )

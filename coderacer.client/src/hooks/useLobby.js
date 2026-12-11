@@ -32,7 +32,7 @@ function useLobby(connection) {
     });
 
     function clearError() {
-        setState((current) => ({
+        setState(current => ({
             ...current,
             error: null
         }));
@@ -48,7 +48,7 @@ function useLobby(connection) {
         }
 
         function handleLobbyUpdated(updatedLobby) {
-            setState((current) => {
+            setState(current => {
                 if (current.connection !== connection || current.lobby?.id !== updatedLobby.id) {
                     return current;
                 }
@@ -61,7 +61,7 @@ function useLobby(connection) {
         }
 
         function handlePlayerLeft(playerLeft) {
-            setState((current) => {
+            setState(current => {
                 if (
                     current.connection !== connection ||
                     current.lobby?.id !== playerLeft.lobby.id
@@ -77,7 +77,7 @@ function useLobby(connection) {
         }
 
         function handleLobbyClosed(lobbyId) {
-            setState((current) => {
+            setState(current => {
                 if (current.connection !== connection || current.lobby?.id !== lobbyId) {
                     return current;
                 }
@@ -221,7 +221,7 @@ function useLobby(connection) {
         try {
             await startGameRequest(connection, lobby.id, snippetId);
 
-            setState((current) => {
+            setState(current => {
                 if (current.connection !== connection) {
                     return current;
                 }
@@ -234,7 +234,7 @@ function useLobby(connection) {
 
             return true;
         } catch (error) {
-            setState((current) => {
+            setState(current => {
                 if (current.connection !== connection) {
                     return current;
                 }

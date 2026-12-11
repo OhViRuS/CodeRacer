@@ -25,7 +25,7 @@ function Modal({ isOpen, title, children, onClose }) {
             onAnimationEnd={handleAnimationEnd}
         >
             {/* inert while closing: no clicks, focus or key presses reach the content, so it cannot trigger a second action */}
-            <div className="modal-content" inert={!isOpen} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-content" inert={!isOpen} onClick={e => e.stopPropagation()}>
                 <div className="modal-header">
                     <h2>{title}</h2>
                     <button className="modal-close" onClick={onClose}>

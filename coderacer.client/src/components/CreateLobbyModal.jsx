@@ -51,8 +51,8 @@ function CreateLobbyModal({ isOpen, onClose, onCreate, serverError }) {
                 placeholder="Enter your name"
                 maxLength={50}
                 value={name}
-                onChange={(e) => setName(e.target.value)}
-                onKeyDown={(e) => {
+                onChange={e => setName(e.target.value)}
+                onKeyDown={e => {
                     if (e.key === 'Enter' && !isSubmitting) {
                         void handleSubmit();
                     }

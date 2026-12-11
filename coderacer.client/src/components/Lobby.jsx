@@ -59,7 +59,7 @@ function Lobby({
                     </p>
 
                     <ul>
-                        {lobby.players.map((player) => (
+                        {lobby.players.map(player => (
                             <li key={player.connectionId}>{player.userName}</li>
                         ))}
                     </ul>

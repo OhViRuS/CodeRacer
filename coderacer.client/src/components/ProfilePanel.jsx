@@ -12,7 +12,7 @@ function TrendChart({ points }) {
 
     const width = 520;
     const height = 170;
-    const speeds = points.map((point) => point.typingSpeed);
+    const speeds = points.map(point => point.typingSpeed);
     const maximumSpeed = Math.max(...speeds, 1);
     const getCoordinates = (getValue, maximum) =>
         points
@@ -22,8 +22,8 @@ function TrendChart({ points }) {
                 return `${x},${y}`;
             })
             .join(' ');
-    const speedCoordinates = getCoordinates((point) => point.typingSpeed, maximumSpeed);
-    const accuracyCoordinates = getCoordinates((point) => point.accuracy, 100);
+    const speedCoordinates = getCoordinates(point => point.typingSpeed, maximumSpeed);
+    const accuracyCoordinates = getCoordinates(point => point.accuracy, 100);
 
     return (
         <div>
@@ -102,12 +102,12 @@ function ProfilePanel({ token, onClose, onSessionExpired, onLogout }) {
         let cancelled = false;
 
         fetchMyProfile(token)
-            .then((data) => {
+            .then(data => {
                 if (!cancelled) {
                     setProfile(data);
                 }
             })
-            .catch((fetchError) => {
+            .catch(fetchError => {
                 if (cancelled) {
                     return;
                 }
@@ -132,7 +132,7 @@ function ProfilePanel({ token, onClose, onSessionExpired, onLogout }) {
         <div
             className="profile-overlay"
             role="presentation"
-            onMouseDown={(event) => {
+            onMouseDown={event => {
                 if (event.target === event.currentTarget) {
                     onClose();
                 }
@@ -226,7 +226,7 @@ function ProfilePanel({ token, onClose, onSessionExpired, onLogout }) {
                                 </p>
                             ) : (
                                 <div className="profile-language-list">
-                                    {profile.languageStats.map((stat) => (
+                                    {profile.languageStats.map(stat => (
                                         <div key={stat.language} className="profile-language-row">
                                             <div>
                                                 <div className="profile-language-header">
@@ -293,7 +293,7 @@ function ProfilePanel({ token, onClose, onSessionExpired, onLogout }) {
                                 </p>
                             ) : (
                                 <div className="profile-races">
-                                    {profile.recentResults.slice(0, 5).map((result) => (
+                                    {profile.recentResults.slice(0, 5).map(result => (
                                         <div className="profile-race-row" key={result.id}>
                                             <span>{formatDateTime(result.createdAt)}</span>
                                             <strong>{result.typingSpeed.toFixed(1)} WPM</strong>

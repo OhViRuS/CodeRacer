@@ -126,7 +126,7 @@ describe('useSnippetById', () => {
 
         fetchCodeSnippetById
             .mockReturnValueOnce(
-                new Promise((resolve) => {
+                new Promise(resolve => {
                     resolveFirst = resolve;
                 })
             )

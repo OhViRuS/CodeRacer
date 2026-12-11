@@ -33,7 +33,7 @@ function App() {
         useRaceEvents(raceConnection);
 
     const handleResultSaved = useCallback(() => {
-        setRecommendationsVersion((version) => version + 1);
+        setRecommendationsVersion(version => version + 1);
     }, []);
 
     const {
@@ -58,7 +58,7 @@ function App() {
     }
 
     function handleNextSnippet() {
-        setCurrentSnippetIndex((index) => index + 1);
+        setCurrentSnippetIndex(index => index + 1);
     }
 
     async function handleLeaveMultiplayer() {

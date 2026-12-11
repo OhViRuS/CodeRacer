@@ -57,7 +57,7 @@ export function useRaceHub(token) {
 
             activeConnection = hubConnection;
 
-            hubConnection.onclose((error) => {
+            hubConnection.onclose(error => {
                 if (cancelled || activeConnection !== hubConnection) {
                     return;
                 }

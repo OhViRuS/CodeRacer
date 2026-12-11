@@ -27,7 +27,7 @@ function StatisticsPanel({ user, token, onSessionExpired }) {
                     setData({ statistics, recentResults });
                 }
             })
-            .catch((error) => {
+            .catch(error => {
                 if (cancelled) {
                     return;
                 }
@@ -116,7 +116,7 @@ function StatisticsPanel({ user, token, onSessionExpired }) {
                     </thead>
 
                     <tbody>
-                        {recentResults.map((result) => (
+                        {recentResults.map(result => (
                             <tr key={result.id}>
                                 <td>{formatDateTime(result.createdAt)}</td>
                                 <td>{result.typingSpeed.toFixed(1)}</td>

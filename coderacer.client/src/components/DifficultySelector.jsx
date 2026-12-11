@@ -9,13 +9,13 @@ function DifficultySelector({ selectedDifficulty, onDifficultySelected }) {
         let cancelled = false;
 
         fetchDifficulties()
-            .then((data) => {
+            .then(data => {
                 if (!cancelled) {
                     setDifficulties(data);
                     setError(null);
                 }
             })
-            .catch((e) => {
+            .catch(e => {
                 if (!cancelled) {
                     setError(e.message);
                 }
@@ -41,7 +41,7 @@ function DifficultySelector({ selectedDifficulty, onDifficultySelected }) {
                 >
                     Any
                 </button>
-                {difficulties.map((difficulty) => (
+                {difficulties.map(difficulty => (
                     <button
                         key={difficulty}
                         type="button"

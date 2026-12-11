@@ -69,7 +69,7 @@ function LeaderboardPanel() {
         let cancelled = false;
 
         fetchTopics(language)
-            .then((topics) => {
+            .then(topics => {
                 if (!cancelled) {
                     setAvailableTopics(topics);
                 }
@@ -101,13 +101,13 @@ function LeaderboardPanel() {
             difficulty,
             topic
         })
-            .then((data) => {
+            .then(data => {
                 if (!cancelled) {
                     setEntries(data);
                     setError(null);
                 }
             })
-            .catch((err) => {
+            .catch(err => {
                 if (!cancelled) {
                     setError(err.message);
                 }
@@ -164,7 +164,7 @@ function LeaderboardPanel() {
     function handleRefresh() {
         setLoading(true);
         setError(null);
-        setRefreshKey((k) => k + 1);
+        setRefreshKey(k => k + 1);
     }
 
     return (
@@ -187,7 +187,7 @@ function LeaderboardPanel() {
                 <div className="leaderboard-filter-group">
                     <span className="leaderboard-filter-label">Sort By:</span>
                     <div className="leaderboard-filter-buttons">
-                        {SORT_OPTIONS.map((opt) => (
+                        {SORT_OPTIONS.map(opt => (
                             <button
                                 key={opt.value}
                                 type="button"
@@ -203,7 +203,7 @@ function LeaderboardPanel() {
                 <div className="leaderboard-filter-group">
                     <span className="leaderboard-filter-label">Language:</span>
                     <div className="leaderboard-filter-buttons">
-                        {availableLanguages.map((lang) => (
+                        {availableLanguages.map(lang => (
                             <button
                                 key={lang}
                                 type="button"
@@ -219,7 +219,7 @@ function LeaderboardPanel() {
                 <div className="leaderboard-filter-group">
                     <span className="leaderboard-filter-label">Difficulty:</span>
                     <div className="leaderboard-filter-buttons">
-                        {availableDifficulties.map((diff) => (
+                        {availableDifficulties.map(diff => (
                             <button
                                 key={diff}
                                 type="button"
@@ -243,7 +243,7 @@ function LeaderboardPanel() {
                             >
                                 All Topics
                             </button>
-                            {availableTopics.map((t) => (
+                            {availableTopics.map(t => (
                                 <button
                                     key={t}
                                     type="button"
@@ -287,7 +287,7 @@ function LeaderboardPanel() {
                             </tr>
                         </thead>
                         <tbody>
-                            {entries.map((entry) => (
+                            {entries.map(entry => (
                                 <tr key={entry.raceResultId}>
                                     <td className="leaderboard-rank">
                                         <RankBadge rank={entry.rank} />

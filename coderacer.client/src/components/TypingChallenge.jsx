@@ -74,13 +74,13 @@ function TypingChallenge({
         let cancelled = false;
 
         fetchCodeSnippet(language, difficulty, topic)
-            .then((data) => {
+            .then(data => {
                 if (!cancelled) {
                     setFetchedSnippet(data);
                     setError(null);
                 }
             })
-            .catch((error) => {
+            .catch(error => {
                 if (!cancelled) {
                     setError(error.message);
                 }
@@ -152,7 +152,7 @@ function TypingChallenge({
     }, []);
 
     const displayedMultiplayerPlayers = (multiplayerFinishedLobby?.players ?? multiplayerPlayers)
-        .map((player) => {
+        .map(player => {
             if (multiplayerFinishedLobby) {
                 return player;
             }
@@ -174,7 +174,7 @@ function TypingChallenge({
         });
 
     const currentPlayer = displayedMultiplayerPlayers.find(
-        (player) => player.connectionId === raceConnection?.connectionId
+        player => player.connectionId === raceConnection?.connectionId
     );
     const useServerWpm =
         Boolean(multiplayerSnippet) &&
@@ -302,7 +302,7 @@ function TypingChallenge({
                 <div className="multiplayer-progress">
                     <h3>Players</h3>
 
-                    {displayedMultiplayerPlayers.map((player) => (
+                    {displayedMultiplayerPlayers.map(player => (
                         <PlayerLane key={player.connectionId} player={player} />
                     ))}
                 </div>
@@ -352,7 +352,7 @@ function TypingChallenge({
                     className={`typing-input ${!isCorrectSoFar ? 'typing-input-error' : ''}`}
                     value={typedText}
                     onChange={handleChallengeTyping}
-                    onPaste={(event) => event.preventDefault()}
+                    onPaste={event => event.preventDefault()}
                     placeholder="Start typing here..."
                     rows={6}
                     disabled={isCompleted}

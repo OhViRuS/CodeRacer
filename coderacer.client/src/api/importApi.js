@@ -1,6 +1,6 @@
 //  The supported extensions and the maximum size are defined only on the server (SourceFileImporter).
 export function fetchImportRules() {
-    return fetch('/api/import/rules').then((response) => {
+    return fetch('/api/import/rules').then(response => {
         if (!response.ok) {
             throw new Error('Failed to load import rules');
         }
@@ -17,7 +17,7 @@ export function formatMegabytes(bytes) {
 export function validateSourceFile(file, rules) {
     const name = file.name.toLowerCase();
 
-    if (!rules.supportedExtensions.some((extension) => name.endsWith(extension))) {
+    if (!rules.supportedExtensions.some(extension => name.endsWith(extension))) {
         return `Unsupported file type. Supported: ${rules.supportedExtensions.join(', ')}`;
     }
 
@@ -36,7 +36,7 @@ export function importSourceFile(file) {
     const formData = new FormData();
     formData.append('file', file);
 
-    return fetch('/api/import', { method: 'POST', body: formData }).then((response) => {
+    return fetch('/api/import', { method: 'POST', body: formData }).then(response => {
         if (response.ok) {
             return response.json();
         }
@@ -48,7 +48,7 @@ export function importSourceFile(file) {
         return response
             .json()
             .catch(() => null)
-            .then((body) => {
+            .then(body => {
                 throw new Error(body?.message ?? 'Failed to import file');
             });
     });

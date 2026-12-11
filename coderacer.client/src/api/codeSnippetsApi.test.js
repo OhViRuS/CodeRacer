@@ -77,7 +77,7 @@ describe('fetchCodeSnippetById', () => {
         { id: 'snippet-1' },
         { id: 'snippet-1', codeText: 123 },
         { id: 'snippet-1', codeText: '' }
-    ])('rejects invalid snippet data: %j', async (data) => {
+    ])('rejects invalid snippet data: %j', async data => {
         fetchMock.mockResolvedValue({
             ok: true,
             json: async () => data

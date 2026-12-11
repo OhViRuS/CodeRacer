@@ -22,7 +22,7 @@ function SourceFileImport({ onStartChallenge }) {
     useEffect(() => {
         fetchImportRules()
             .then(setRules)
-            .catch((e) => setRulesError(e.message));
+            .catch(e => setRulesError(e.message));
     }, []);
 
     function handleFileChange(event) {
@@ -48,7 +48,7 @@ function SourceFileImport({ onStartChallenge }) {
 
         importSourceFile(file)
             .then(setImported)
-            .catch((e) => {
+            .catch(e => {
                 setImported(null);
                 setError(e.message);
             })

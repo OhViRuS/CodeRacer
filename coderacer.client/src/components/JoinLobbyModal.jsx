@@ -60,8 +60,8 @@ function JoinLobbyModal({ isOpen, onClose, onJoin, userName, serverError }) {
                 type="text"
                 placeholder="Enter lobby ID"
                 value={lobbyId}
-                onChange={(e) => setLobbyId(e.target.value)}
-                onKeyDown={(e) => {
+                onChange={e => setLobbyId(e.target.value)}
+                onKeyDown={e => {
                     if (e.key === 'Enter' && !isSubmitting) {
                         void handleSubmit();
                     }
@@ -76,8 +76,8 @@ function JoinLobbyModal({ isOpen, onClose, onJoin, userName, serverError }) {
                     placeholder="Enter your name"
                     maxLength={50}
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    onKeyDown={(e) => {
+                    onChange={e => setName(e.target.value)}
+                    onKeyDown={e => {
                         if (e.key === 'Enter' && !isSubmitting) {
                             void handleSubmit();
                         }

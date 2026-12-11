@@ -26,7 +26,7 @@ function useRaceEvents(connection) {
                 };
             }
 
-            setState((current) => ({
+            setState(current => ({
                 connection,
                 gameStarted,
                 gameFinished: null,
@@ -36,7 +36,7 @@ function useRaceEvents(connection) {
         }
 
         function handlePlayerProgressUpdated(progress) {
-            setState((current) => {
+            setState(current => {
                 if (current.connection !== connection || !current.gameStarted) {
                     return current;
                 }
@@ -52,7 +52,7 @@ function useRaceEvents(connection) {
         }
 
         function handleGameFinished(finishedLobby) {
-            setState((current) => {
+            setState(current => {
                 if (
                     current.connection !== connection ||
                     current.gameStarted?.lobby.id !== finishedLobby.id
@@ -68,7 +68,7 @@ function useRaceEvents(connection) {
         }
 
         function handleLobbyClosed(lobbyId) {
-            setState((current) => {
+            setState(current => {
                 if (
                     current.connection !== connection ||
                     current.gameStarted?.lobby.id !== lobbyId
@@ -105,7 +105,7 @@ function useRaceEvents(connection) {
     const isCurrentConnection = state.connection === connection;
 
     function clearGameStarted() {
-        setState((current) => {
+        setState(current => {
             if (current.connection !== connection) {
                 return current;
             }

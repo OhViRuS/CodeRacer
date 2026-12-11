@@ -9,13 +9,13 @@ function TopicSelector({ selectedLanguage, selectedTopic, onTopicSelected }) {
         let cancelled = false;
 
         fetchTopics(selectedLanguage)
-            .then((data) => {
+            .then(data => {
                 if (!cancelled) {
                     setTopics(data);
                     setError(null);
                 }
             })
-            .catch((e) => {
+            .catch(e => {
                 if (!cancelled) {
                     setError(e.message);
                 }
@@ -41,7 +41,7 @@ function TopicSelector({ selectedLanguage, selectedTopic, onTopicSelected }) {
                 >
                     Any
                 </button>
-                {topics.map((topic) => (
+                {topics.map(topic => (
                     <button
                         key={topic}
                         type="button"

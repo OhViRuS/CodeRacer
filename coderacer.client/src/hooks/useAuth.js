@@ -18,12 +18,12 @@ export function useAuth() {
         let cancelled = false;
 
         fetchCurrentUser(initialToken)
-            .then((currentUser) => {
+            .then(currentUser => {
                 if (!cancelled) {
                     setUser(currentUser);
                 }
             })
-            .catch((error) => {
+            .catch(error => {
                 if (cancelled) {
                     return;
                 }

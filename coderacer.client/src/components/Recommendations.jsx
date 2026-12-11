@@ -42,7 +42,7 @@ function Recommendations({ token, onStartChallenge, onSessionExpired }) {
                 <p>No recommendations available.</p>
             ) : (
                 <div className="recommendations-list">
-                    {recommendations.map((recommendation) => (
+                    {recommendations.map(recommendation => (
                         <div key={recommendation.snippetId} className="recommendation-card">
                             <h3>
                                 {CATEGORY_LABELS[recommendation.category] ??

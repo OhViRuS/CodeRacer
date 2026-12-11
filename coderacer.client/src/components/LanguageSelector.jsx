@@ -10,7 +10,7 @@ function LanguageSelector({ selectedLanguage, onLanguageSelected }) {
     useEffect(() => {
         fetchLanguages()
             .then(setLanguages)
-            .catch((e) => setError(e.message));
+            .catch(e => setError(e.message));
     }, []);
 
     return (
@@ -20,7 +20,7 @@ function LanguageSelector({ selectedLanguage, onLanguageSelected }) {
             {error && <p className="filter-error">{error}</p>}
 
             <div className="button-container wrap-buttons">
-                {languages.map((name) => (
+                {languages.map(name => (
                     <button
                         key={name}
                         className={
