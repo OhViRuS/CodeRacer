@@ -29,7 +29,8 @@ function useSaveRaceResult({
     accuracy,
     mistakes,
     token,
-    onSessionExpired
+    onSessionExpired,
+    onResultSaved
 }) {
     const [outcome, setOutcome] = useState(null);
     const [attempt, setAttempt] = useState(0);
@@ -70,6 +71,10 @@ function useSaveRaceResult({
             .then(() => {
                 if (isMountedRef.current) {
                     setOutcome({ status: token ? 'saved' : 'guest' });
+                }
+
+                if (token) {
+                    onResultSaved?.();
                 }
             })
             .catch(error => {
@@ -119,6 +124,7 @@ function useSaveRaceResult({
         mistakes,
         token,
         onSessionExpired,
+        onResultSaved,
         attempt
     ]);
 

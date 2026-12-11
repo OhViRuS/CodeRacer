@@ -1,5 +1,5 @@
 import './App.css';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import TypingChallenge from './components/TypingChallenge';
 import Lobby from './components/Lobby';
 import { useAuth } from './hooks/useAuth';
@@ -8,6 +8,7 @@ import useRaceEvents from './hooks/useRaceEvents';
 import useLobby from './hooks/useLobby';
 import ProfilePanel from './components/ProfilePanel';
 import LeaderboardSection from './components/LeaderboardSection';
+import useSnippetById from './hooks/useSnippetById';
 
 function App() {
     const [gameLanguage, setGameLanguage] = useState(null);
@@ -15,6 +16,8 @@ function App() {
     const [currentSnippetIndex, setCurrentSnippetIndex] = useState(0);
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [wasGameStarted, setWasGameStarted] = useState(false);
+    const [recommendedSnippetId, setRecommendedSnippetId] = useState(null);
+    const [recommendationsVersion, setRecommendationsVersion] = useState(0);
 
     const {
         user,
@@ -42,10 +45,22 @@ function App() {
         clearGameStarted
     } = useRaceEvents(raceConnection);
 
+    const handleResultSaved = useCallback(() => {
+        setRecommendationsVersion(version => version + 1);
+    }, []);
+
+    const {
+        snippet: recommendedSnippet,
+        error: recommendedSnippetError,
+        isLoading: isRecommendedSnippetLoading
+    } = useSnippetById(recommendedSnippetId);
+
     if (Boolean(gameStarted) !== wasGameStarted) {
         setWasGameStarted(Boolean(gameStarted));
-        if (gameStarted && isProfileOpen) {
+
+        if (gameStarted) {
             setIsProfileOpen(false);
+            setRecommendedSnippetId(null);
         }
     }
 
@@ -90,9 +105,51 @@ function App() {
                     multiplayerError={lobbyState.error}
                     token={token}
                     onSessionExpired={logout}
+                    onResultSaved={handleResultSaved}
                     onExit={clearGameStarted}
                     onLeaveMultiplayer={handleLeaveMultiplayer}
                 />
+            </div>
+        );
+    }
+
+    if (recommendedSnippetId) {
+        return (
+            <div className="center-container">
+                <h1 className="brand">CodeRacer</h1>
+
+                {isRecommendedSnippetLoading || recommendedSnippetError ? (
+                    <div className="typing-challenge">
+                        {recommendedSnippetError ? (
+                            <p className="auth-error">
+                                {recommendedSnippetError}
+                            </p>
+                        ) : (
+                            <p className="challenge-placeholder">
+                                Loading challenge...
+                            </p>
+                        )}
+
+                        <div className="back-to-lobby">
+                            <button
+                                type="button"
+                                className="secondary-btn"
+                                onClick={() => setRecommendedSnippetId(null)}
+                            >
+                                Back to Lobby
+                            </button>
+                        </div>
+                    </div>
+                ) : (
+                    <TypingChallenge
+                        key={recommendedSnippetId}
+                        codeSnippet={recommendedSnippet}
+                        token={token}
+                        onSessionExpired={logout}
+                        onResultSaved={handleResultSaved}
+                        onExit={() => setRecommendedSnippetId(null)}
+                    />
+                )}
             </div>
         );
     }
@@ -109,6 +166,7 @@ function App() {
                     onNextSnippet={handleNextSnippet}
                     token={token}
                     onSessionExpired={logout}
+                    onResultSaved={handleResultSaved}
                     onExit={() => {
                         setGameLanguage(null);
                         setImportedSnippets([]);
@@ -146,6 +204,8 @@ function App() {
 
             <Lobby
                 onStartImportedChallenge={handleStartImportedChallenge}
+                onStartRecommendedChallenge={setRecommendedSnippetId}
+                recommendationsVersion={recommendationsVersion}
                 user={user}
                 token={token}
                 onSessionExpired={logout}

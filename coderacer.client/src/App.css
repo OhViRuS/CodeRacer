@@ -222,6 +222,8 @@ th, td {
         overflow-x: auto;
         margin-top: 16px;
         font-family: var(--mono);
+        font-variant-ligatures: none;
+        font-feature-settings: 'liga' 0, 'calt' 0;
         font-size: 14px;
         line-height: 1.6;
     }
@@ -355,6 +357,8 @@ th, td {
     border-radius: var(--radius);
     color: var(--text-h);
     font-family: var(--mono);
+    font-variant-ligatures: none;
+    font-feature-settings: 'liga' 0, 'calt' 0;
     font-size: 17px;
     line-height: 1.65;
     text-align: left;
@@ -372,6 +376,8 @@ th, td {
     border-radius: var(--radius);
     color: var(--text-h);
     font-family: var(--mono);
+    font-variant-ligatures: none;
+    font-feature-settings: 'liga' 0, 'calt' 0;
     font-size: 17px;
     line-height: 1.65;
     resize: vertical;
