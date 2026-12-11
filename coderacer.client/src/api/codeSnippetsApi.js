@@ -71,10 +71,14 @@ export function fetchCodeSnippet(language, difficulty = null, topic = null) {
     }
 
     const query = params.toString();
-    const url = query ? `/api/codesnippets?${query}` : '/api/codesnippets';
+    const url = query ? `/api/codesnippets/random?${query}` : '/api/codesnippets/random';
 
     return fetch(url)
         .then(response => {
+            if (response.status === 404) {
+                throw new Error('No code snippets available for the selected filters');
+            }
+
             if (!response.ok) {
                 throw new Error('Failed to load code snippet');
             }
@@ -82,15 +86,11 @@ export function fetchCodeSnippet(language, difficulty = null, topic = null) {
             return response.json();
         })
         .then(data => {
-            if (!Array.isArray(data)) {
+            if (!data || typeof data !== 'object' || Array.isArray(data)) {
                 throw new Error('Invalid code snippet response');
             }
 
-            if (data.length === 0) {
-                throw new Error('No code snippets available for the selected filters');
-            }
-
-            return data[0];
+            return data;
         });
 }
 

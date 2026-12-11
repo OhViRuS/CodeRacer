@@ -83,6 +83,7 @@ function Lobby({
 
                     {isHost && (
                         <CodeSnippetDisplay
+                            key={lobby.id}
                             selectedLanguage={selectedLanguage}
                             onLanguageSelected={selectLanguage}
                             selectedDifficulty={selectedDifficulty}
