@@ -1,12 +1,19 @@
 # Code coverage
 
-Run the complete unit and integration test suite with coverage:
+Run the back-end and front-end tests with coverage:
 
 ```powershell
+cd coderacer.client
+npm ci
+cd ..
 .\scripts\coverage.ps1
 ```
 
-The script restores the pinned ReportGenerator tool, runs tests against the PostgreSQL Testcontainer, enforces the 80% total line-coverage threshold, and creates the HTML report at:
+The script restores the pinned ReportGenerator tool, runs the back-end tests against the PostgreSQL Testcontainer, runs the front-end tests with Vitest coverage, and prints line and branch coverage for the back end, the front end and both together.
+
+The check uses the **combined** numbers: covered lines of both parts divided by all lines of both, and the same for branches. The lower of the combined line and branch percentage must be at least 80%. Generated code (migrations) is excluded from the back end, and only test files are excluded from the front end. To try another minimum locally, run `.\scripts\coverage.ps1 -MinimumCoveragePercent 60`; CI sets it with `COVERAGE_MINIMUM_PERCENT`. On GitHub the numbers also appear on the workflow run summary.
+
+The script then creates one merged HTML report at:
 
 ```text
 coverage-report/index.html

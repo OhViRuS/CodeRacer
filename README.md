@@ -103,7 +103,7 @@ npm run build
   - `GET /health/live` — liveness probe (confirms the process is running).
   - `GET /health/ready` — readiness probe (verifies PostgreSQL connectivity, no pending EF Core migrations, and core tables).
 - **Live metrics:** `GET /metrics` exposes Prometheus metrics (ASP.NET Core, SignalR, EF Core, runtime, and custom CodeRacer lobby/race/result counters).
-- **Tests and coverage:** Run `.\scripts\coverage.ps1` from the repository root to execute the full backend unit and PostgreSQL integration test suite with the 80% line-coverage gate (see [coverage.md](coverage.md)).
+- **Tests and coverage:** Run `.\scripts\coverage.ps1` from the repository root to run the backend unit and PostgreSQL integration tests and the front-end tests with one combined coverage gate: the lower of the combined line and branch coverage must be at least 80% (see [coverage.md](coverage.md)).
 
 ## Technologies
 

@@ -18,8 +18,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Backend tests: every test in CodeRacer.Server.Tests against a real
-  # Postgres container, plus the 80% line coverage minimum.
+  # Back-end tests against a real Postgres container, front-end tests, and the combined
+  # coverage check: the lower of the combined line and branch coverage must reach 80%.
   test-and-coverage:
     runs-on: ubuntu-latest
     timeout-minutes: 15          # instead of the default 6 hours, if anything hangs
@@ -33,8 +33,21 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Run tests and generate coverage
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 'lts/*'
+          cache: npm
+          cache-dependency-path: coderacer.client/package-lock.json
+
+      - name: Install front-end dependencies
+        working-directory: coderacer.client
+        run: npm ci
+
+      - name: Run tests and check combined coverage
         shell: pwsh
+        env:
+          COVERAGE_MINIMUM_PERCENT: '80'
         run: ./scripts/coverage.ps1
 
       - name: Upload coverage report
