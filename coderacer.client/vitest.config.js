@@ -11,7 +11,18 @@ export default mergeConfig(
         test: {
             environment: 'jsdom',
             setupFiles: ['./src/test/setup.js'],
-            include: ['src/**/*.test.{js,jsx}']
+            include: ['src/**/*.test.{js,jsx}'],
+            coverage: {
+                provider: 'v8',
+                // Cobertura is the format scripts/coverage.ps1 merges with the back-end report.
+                reporter: ['cobertura', 'text-summary'],
+                reportsDirectory: './coverage',
+                // Every source file counts, so code that no test imports shows up as 0%
+                // instead of disappearing from the report. Only the tests themselves and
+                // their setup are left out.
+                include: ['src/**/*.{js,jsx}'],
+                exclude: ['src/**/*.test.{js,jsx}', 'src/test/**']
+            }
         }
     })
 );

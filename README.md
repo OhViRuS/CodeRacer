@@ -103,7 +103,7 @@ npm run build
   - `GET /health/live` — liveness probe (confirms the process is running).
   - `GET /health/ready` — readiness probe (verifies PostgreSQL connectivity, no pending EF Core migrations, and core tables).
 - **Live metrics:** `GET /metrics` exposes Prometheus metrics (ASP.NET Core, SignalR, EF Core, runtime, and custom CodeRacer lobby/race/result counters).
-- **Tests and coverage:** Run `.\scripts\coverage.ps1` from the repository root to execute the full backend unit and PostgreSQL integration test suite with the 80% line-coverage gate (see [coverage.md](coverage.md)).
+- **Tests and coverage:** Run `.\scripts\coverage.ps1` from the repository root to run the backend unit and PostgreSQL integration tests and the front-end tests with one combined coverage gate (see [coverage.md](coverage.md)). The final target, and the script's default minimum, is 80% for the lower of the combined line and branch coverage. CI currently enforces a lower minimum of 35%, which is raised as tests are added.
 
 ## Technologies
 
@@ -156,4 +156,4 @@ main
 
 ## Current Status
 
-Alpha and Beta milestones are complete, and the Final milestone is in active completion: user accounts, PostgreSQL persistence with automatic EF Core migrations, source file import, global leaderboards, SignalR real-time multiplayer rooms, advanced statistics and skill profiles, health checks, Prometheus metrics, and CI-gated pull requests (with an 80% backend coverage gate) are implemented. See [ROADMAP.md](ROADMAP.md) for remaining Final items.
+Alpha and Beta milestones are complete, and the Final milestone is in active completion: user accounts, PostgreSQL persistence with automatic EF Core migrations, source file import, global leaderboards, SignalR real-time multiplayer rooms, advanced statistics and skill profiles, health checks, Prometheus metrics, and CI-gated pull requests (with a combined back-end and front-end coverage gate, targeting 80%) are implemented. See [ROADMAP.md](ROADMAP.md) for remaining Final items.
