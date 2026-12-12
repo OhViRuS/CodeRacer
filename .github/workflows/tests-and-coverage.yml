@@ -19,7 +19,8 @@ concurrency:
 
 jobs:
   # Back-end tests against a real Postgres container, front-end tests, and the combined
-  # coverage check: the lower of the combined line and branch coverage must reach 80%.
+  # coverage check: the lower of the combined line and branch coverage must reach the minimum
+  # below (target 80%, currently 35%).
   test-and-coverage:
     runs-on: ubuntu-latest
     timeout-minutes: 15          # instead of the default 6 hours, if anything hangs
@@ -61,7 +62,8 @@ jobs:
           path: coverage-report/
           if-no-files-found: warn
 
-  # Frontend: lint, every Vitest test, a production build, and formatting.
+  # Frontend: lint, a production build, and formatting. The Vitest tests are not run here:
+  # the test-and-coverage job runs them (with coverage), and a failing test fails that job.
   frontend-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 15          # instead of the default 6 hours, if anything hangs
@@ -86,9 +88,6 @@ jobs:
 
       - name: Lint
         run: npm run lint -- --max-warnings 0
-
-      - name: Run tests
-        run: npm test
 
       - name: Build
         run: npm run build

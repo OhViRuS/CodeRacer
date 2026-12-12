@@ -11,7 +11,7 @@ cd ..
 
 The script restores the pinned ReportGenerator tool, runs the back-end tests against the PostgreSQL Testcontainer, runs the front-end tests with Vitest coverage, and prints line and branch coverage for the back end, the front end and both together.
 
-The check uses the **combined** numbers: covered lines of both parts divided by all lines of both, and the same for branches. The lower of the combined line and branch percentage must be at least 80%. Generated code (migrations) is excluded from the back end, and only test files are excluded from the front end. To try another minimum locally, run `.\scripts\coverage.ps1 -MinimumCoveragePercent 60`; CI sets it with `COVERAGE_MINIMUM_PERCENT`. On GitHub the numbers also appear on the workflow run summary.
+The check uses the **combined** numbers: covered lines of both parts divided by all lines of both, and the same for branches. The lower of the combined line and branch percentage must reach the minimum. The final target, and the script's default minimum, is **80%**. CI currently enforces a lower minimum of **35%** (`COVERAGE_MINIMUM_PERCENT` in `.github/workflows/tests-and-coverage.yml`) because the front end is still mostly untested; it is raised as tests are added, until it reaches 80%. Generated code (migrations) is excluded from the back end, and only test files are excluded from the front end. To try another minimum locally, run `.\scripts\coverage.ps1 -MinimumCoveragePercent 60`; CI sets it the same way. The front-end tests run only in this script (so also in the `test-and-coverage` CI job), not a second time in `frontend-tests`. On GitHub the numbers also appear on the workflow run summary.
 
 The script then creates one merged HTML report at:
 
