@@ -14,8 +14,16 @@ export function useRaceHub(token) {
     useEffect(() => {
         let cancelled = false;
         let activeConnection = null;
+        let initialConnectTimeout = null;
         let retryTimeout = null;
         let retryAttempt = 0;
+
+        function clearInitialConnectTimeout() {
+            if (initialConnectTimeout !== null) {
+                clearTimeout(initialConnectTimeout);
+                initialConnectTimeout = null;
+            }
+        }
 
         function clearRetryTimeout() {
             if (retryTimeout !== null) {
@@ -108,15 +116,39 @@ export function useRaceHub(token) {
             void connect();
         }
 
-        window.addEventListener('pageshow', handlePageShow);
+        function handlePageHide() {
+            clearInitialConnectTimeout();
+            clearRetryTimeout();
 
-        void connect();
+            if (activeConnection && activeConnection.state !== HubConnectionState.Disconnected) {
+                const connectionToStop = activeConnection;
+                activeConnection = null;
+                setHubState({
+                    token,
+                    connection: null,
+                    error: null
+                });
+                void connectionToStop.stop();
+            }
+        }
+
+        window.addEventListener('pageshow', handlePageShow);
+        window.addEventListener('pagehide', handlePageHide);
+
+        // Defer initial start by one macrotask so React StrictMode's immediate dev
+        // unmount/remount does not abort the first SignalR negotiation mid-flight.
+        initialConnectTimeout = setTimeout(() => {
+            initialConnectTimeout = null;
+            void connect();
+        }, 0);
 
         return () => {
             cancelled = true;
+            clearInitialConnectTimeout();
             clearRetryTimeout();
 
             window.removeEventListener('pageshow', handlePageShow);
+            window.removeEventListener('pagehide', handlePageHide);
 
             if (activeConnection) {
                 void activeConnection.stop();

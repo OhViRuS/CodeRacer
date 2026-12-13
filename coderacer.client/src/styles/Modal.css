@@ -113,6 +113,13 @@
     color: var(--text);
 }
 
+.modal-hint {
+    margin: 0 0 14px;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--text-dim);
+}
+
 .modal-error {
     background: rgba(248, 81, 73, 0.1);
     border: 1px solid rgba(248, 81, 73, 0.4);

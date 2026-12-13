@@ -1,18 +1,51 @@
 import { useState } from 'react';
 import Modal from './Modal';
+import useQueuedAction from '../hooks/useQueuedAction';
+import { extractLobbyIdFromInput } from '../utils/lobbyInvite';
 
-function JoinLobbyModal({ isOpen, onClose, onJoin, userName, serverError }) {
-    const [lobbyId, setLobbyId] = useState('');
+function JoinLobbyModal({
+    isOpen,
+    onClose,
+    onJoin,
+    userName,
+    serverError,
+    initialLobbyId = '',
+    isInvite = false,
+    isConnected = true
+}) {
+    const [lobbyId, setLobbyId] = useState(initialLobbyId);
+    const [wasOpen, setWasOpen] = useState(isOpen);
     const [name, setName] = useState('');
     const [error, setError] = useState('');
-    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    if (isOpen !== wasOpen) {
+        setWasOpen(isOpen);
+
+        if (isOpen) {
+            setLobbyId(initialLobbyId);
+            setName('');
+            setError('');
+        }
+    }
+
+    const { run, cancel, isWaitingForConnection, isBusy, isInFlight } = useQueuedAction({
+        isOpen,
+        isConnected,
+        action: ({ lobbyId: targetLobbyId, playerName }) => onJoin(targetLobbyId, playerName),
+        onSuccess: () => {
+            setLobbyId('');
+            setName('');
+            setError('');
+            onClose();
+        }
+    });
 
     async function handleSubmit() {
-        if (isSubmitting) {
+        if (isBusy) {
             return;
         }
 
-        const trimmedId = lobbyId.trim();
+        const trimmedId = extractLobbyIdFromInput(lobbyId);
 
         if (!trimmedId) {
             setError('Lobby ID cannot be empty. Please enter a lobby ID.');
@@ -27,47 +60,41 @@ function JoinLobbyModal({ isOpen, onClose, onJoin, userName, serverError }) {
         }
 
         setError('');
-        setIsSubmitting(true);
-
-        try {
-            const joined = await onJoin(trimmedId, playerName);
-
-            if (!joined) {
-                return;
-            }
-
-            setLobbyId('');
-            setName('');
-            setError('');
-            onClose();
-        } finally {
-            setIsSubmitting(false);
-        }
+        await run({ lobbyId: trimmedId, playerName });
     }
 
     function handleClose() {
-        setLobbyId('');
-        setName('');
+        cancel();
         setError('');
         onClose();
     }
 
+    const focusNameInput = isInvite && !userName;
+    const submitLabel = isWaitingForConnection ? 'Connecting...' : isBusy ? 'Joining...' : 'Join';
+
     return (
         <Modal isOpen={isOpen} title="Join Lobby" onClose={handleClose}>
+            {isInvite && !userName && (
+                <p className="modal-hint">
+                    Enter a guest name to join this lobby, or cancel to log in with your account
+                    first.
+                </p>
+            )}
+
             {(error || serverError) && <div className="modal-error">{error || serverError}</div>}
 
             <input
                 type="text"
-                placeholder="Enter lobby ID"
+                placeholder="Enter lobby ID or invite link"
                 value={lobbyId}
                 onChange={e => setLobbyId(e.target.value)}
                 onKeyDown={e => {
-                    if (e.key === 'Enter' && !isSubmitting) {
+                    if (e.key === 'Enter' && !isBusy) {
                         void handleSubmit();
                     }
                 }}
-                disabled={isSubmitting}
-                autoFocus
+                disabled={isBusy}
+                autoFocus={!focusNameInput}
             />
 
             {!userName && (
@@ -78,20 +105,21 @@ function JoinLobbyModal({ isOpen, onClose, onJoin, userName, serverError }) {
                     value={name}
                     onChange={e => setName(e.target.value)}
                     onKeyDown={e => {
-                        if (e.key === 'Enter' && !isSubmitting) {
+                        if (e.key === 'Enter' && !isBusy) {
                             void handleSubmit();
                         }
                     }}
-                    disabled={isSubmitting}
+                    disabled={isBusy}
+                    autoFocus={focusNameInput}
                 />
             )}
 
             <div className="modal-actions">
-                <button className="btn-primary" onClick={handleSubmit} disabled={isSubmitting}>
-                    Join
+                <button className="btn-primary" onClick={handleSubmit} disabled={isBusy}>
+                    {submitLabel}
                 </button>
 
-                <button className="btn-secondary" onClick={handleClose} disabled={isSubmitting}>
+                <button className="btn-secondary" onClick={handleClose} disabled={isInFlight}>
                     Cancel
                 </button>
             </div>

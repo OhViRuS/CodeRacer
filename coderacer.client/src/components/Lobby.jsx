@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import CodeSnippetDisplay from './CodeSnippetDisplay';
 import CreateLobbyModal from './CreateLobbyModal';
 import JoinLobbyModal from './JoinLobbyModal';
@@ -7,6 +7,12 @@ import SourceFileImport from './SourceFileImport';
 import useLanguage from '../hooks/useLanguage';
 import AuthPanel from './AuthPanel';
 import Recommendations from './Recommendations';
+import {
+    buildLobbyInviteUrl,
+    clearInvitedLobbyIdFromUrl,
+    copyTextToClipboard,
+    getInvitedLobbyId
+} from '../utils/lobbyInvite';
 
 function Lobby({
     onStartImportedChallenge,
@@ -39,16 +45,147 @@ function Lobby({
     const [joinLobbyModalOpen, setJoinLobbyModalOpen] = useState(false);
     const [closeLobbyModalOpen, setCloseLobbyModalOpen] = useState(false);
     const [isCreatingLobby, setIsCreatingLobby] = useState(false);
+    const [pendingCreateLobby, setPendingCreateLobby] = useState(false);
+    const [prevUserId, setPrevUserId] = useState(user?.id ?? null);
+    const [invitedLobbyId, setInvitedLobbyId] = useState(() => getInvitedLobbyId());
+    const [invitePromptDismissed, setInvitePromptDismissed] = useState(false);
+    const [copiedLobbyId, setCopiedLobbyId] = useState(null);
+
+    const autoJoinAttemptedRef = useRef(null);
+    const pendingCreateRunningRef = useRef(false);
+    const copyFeedbackTimeoutRef = useRef(null);
+
+    const currentUserId = user?.id ?? null;
+
+    if (currentUserId !== prevUserId) {
+        setPrevUserId(currentUserId);
+        setPendingCreateLobby(false);
+    }
+
+    const canAutoJoinInvitedLobby = Boolean(
+        invitedLobbyId &&
+        !lobby &&
+        user &&
+        !isSessionLoading &&
+        !isAuthenticating &&
+        isRaceConnected
+    );
+
+    const shouldPromptGuestInvite = Boolean(
+        invitedLobbyId &&
+        !invitePromptDismissed &&
+        !lobby &&
+        !user &&
+        !isSessionLoading &&
+        !isAuthenticating
+    );
+
+    const isPreparingInviteJoin = Boolean(
+        invitedLobbyId && !lobby && ((!invitePromptDismissed && isSessionLoading) || Boolean(user))
+    );
+
+    const isJoinLobbyModalOpen = joinLobbyModalOpen || shouldPromptGuestInvite;
+
+    useEffect(() => {
+        if (!canAutoJoinInvitedLobby || autoJoinAttemptedRef.current === invitedLobbyId) {
+            return;
+        }
+
+        autoJoinAttemptedRef.current = invitedLobbyId;
+        clearInvitedLobbyIdFromUrl();
+
+        void joinLobby(invitedLobbyId, user.userName).finally(() => {
+            setInvitedLobbyId(null);
+        });
+    }, [canAutoJoinInvitedLobby, invitedLobbyId, joinLobby, user]);
+
+    useEffect(() => {
+        if (
+            !pendingCreateLobby ||
+            !user ||
+            !isRaceConnected ||
+            lobby ||
+            pendingCreateRunningRef.current
+        ) {
+            return;
+        }
+
+        pendingCreateRunningRef.current = true;
+
+        void createLobby(user.userName).finally(() => {
+            pendingCreateRunningRef.current = false;
+            setPendingCreateLobby(false);
+        });
+    }, [pendingCreateLobby, user, isRaceConnected, lobby, createLobby]);
+
+    useEffect(() => {
+        return () => {
+            if (copyFeedbackTimeoutRef.current !== null) {
+                clearTimeout(copyFeedbackTimeoutRef.current);
+            }
+        };
+    }, []);
+
+    function clearPendingInvite() {
+        setInvitedLobbyId(null);
+        setInvitePromptDismissed(false);
+        clearInvitedLobbyIdFromUrl();
+    }
+
+    async function handleJoinLobby(lobbyId, playerName) {
+        const joined = await joinLobby(lobbyId, playerName);
+
+        if (joined) {
+            clearPendingInvite();
+        }
+
+        return joined;
+    }
+
+    async function handleCopyInviteLink(lobbyId) {
+        const copied = await copyTextToClipboard(buildLobbyInviteUrl(lobbyId));
+
+        if (!copied) {
+            return;
+        }
+
+        setCopiedLobbyId(lobbyId);
+
+        if (copyFeedbackTimeoutRef.current !== null) {
+            clearTimeout(copyFeedbackTimeoutRef.current);
+        }
+
+        copyFeedbackTimeoutRef.current = setTimeout(() => {
+            setCopiedLobbyId(null);
+            copyFeedbackTimeoutRef.current = null;
+        }, 2000);
+    }
 
     if (lobby) {
+        const isLinkCopied = copiedLobbyId === lobby.id;
+
         return (
             <>
                 <div key="lobby" className="lobby-card">
                     <h2>Lobby</h2>
 
-                    <p>
-                        <strong>ID:</strong> {lobby.id}
-                    </p>
+                    <div className="lobby-invite-row">
+                        <p className="lobby-id-text">
+                            <strong>ID:</strong> <code>{lobby.id}</code>
+                        </p>
+
+                        <button
+                            type="button"
+                            className={
+                                isLinkCopied
+                                    ? 'secondary-btn lobby-copy-btn copied'
+                                    : 'secondary-btn lobby-copy-btn'
+                            }
+                            onClick={() => void handleCopyInviteLink(lobby.id)}
+                        >
+                            {isLinkCopied ? 'Copied Link!' : 'Copy Invite Link'}
+                        </button>
+                    </div>
 
                     <p>
                         <strong>Host:</strong> {lobby.hostUserName}
@@ -118,6 +255,37 @@ function Lobby({
         );
     }
 
+    if (isPreparingInviteJoin) {
+        return (
+            <div key="joining-lobby" className="lobby-card">
+                <h2>Joining Lobby</h2>
+
+                <p>
+                    {isRaceConnected && user ? 'Joining lobby ' : 'Connecting to lobby '}
+                    <code>{invitedLobbyId}</code>...
+                </p>
+
+                {connectionError && (
+                    <p className="auth-error">Unable to connect to the race server. Retrying...</p>
+                )}
+
+                <div className="lobby-actions">
+                    <button
+                        type="button"
+                        className="secondary-btn"
+                        disabled={canAutoJoinInvitedLobby}
+                        onClick={() => {
+                            clearError();
+                            clearPendingInvite();
+                        }}
+                    >
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div key="landing" className="screen-enter">
             <AuthPanel
@@ -132,7 +300,7 @@ function Lobby({
                 <p className="auth-error">Unable to connect to the race server. Retrying...</p>
             )}
 
-            {error && !createLobbyModalOpen && !joinLobbyModalOpen && (
+            {error && !createLobbyModalOpen && !isJoinLobbyModalOpen && (
                 <p className="auth-error">{error}</p>
             )}
 
@@ -140,15 +308,26 @@ function Lobby({
                 <button
                     className="primary-btn"
                     disabled={
-                        isSessionLoading || isAuthenticating || !isRaceConnected || isCreatingLobby
+                        isSessionLoading ||
+                        isAuthenticating ||
+                        isCreatingLobby ||
+                        pendingCreateLobby
                     }
                     onClick={async () => {
+                        clearPendingInvite();
+
                         if (user) {
-                            if (isCreatingLobby) {
+                            if (isCreatingLobby || pendingCreateLobby) {
                                 return;
                             }
 
                             clearError();
+
+                            if (!isRaceConnected) {
+                                setPendingCreateLobby(true);
+                                return;
+                            }
+
                             setIsCreatingLobby(true);
 
                             try {
@@ -164,13 +343,19 @@ function Lobby({
                         setCreateLobbyModalOpen(true);
                     }}
                 >
-                    Create Lobby
+                    {pendingCreateLobby && !isRaceConnected
+                        ? 'Connecting...'
+                        : isCreatingLobby || pendingCreateLobby
+                          ? 'Creating...'
+                          : 'Create Lobby'}
                 </button>
 
                 <button
                     className="primary-btn"
-                    disabled={isSessionLoading || isAuthenticating || !isRaceConnected}
+                    disabled={isSessionLoading || isAuthenticating || isCreatingLobby}
                     onClick={() => {
+                        setPendingCreateLobby(false);
+                        clearPendingInvite();
                         clearError();
                         setJoinLobbyModalOpen(true);
                     }}
@@ -187,6 +372,7 @@ function Lobby({
                 }}
                 onCreate={createLobby}
                 serverError={error}
+                isConnected={isRaceConnected}
             />
 
             {user && token && !isSessionLoading && (
@@ -199,14 +385,26 @@ function Lobby({
             )}
 
             <JoinLobbyModal
-                isOpen={joinLobbyModalOpen}
+                isOpen={isJoinLobbyModalOpen}
                 onClose={() => {
+                    const hadError = Boolean(error);
                     clearError();
                     setJoinLobbyModalOpen(false);
+
+                    if (shouldPromptGuestInvite) {
+                        if (hadError) {
+                            clearPendingInvite();
+                        } else {
+                            setInvitePromptDismissed(true);
+                        }
+                    }
                 }}
-                onJoin={joinLobby}
+                onJoin={handleJoinLobby}
                 userName={user?.userName}
                 serverError={error}
+                initialLobbyId={shouldPromptGuestInvite ? invitedLobbyId : ''}
+                isInvite={shouldPromptGuestInvite}
+                isConnected={isRaceConnected}
             />
         </div>
     );
