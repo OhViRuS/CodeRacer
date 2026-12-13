@@ -22,19 +22,74 @@ Remove-Item $coverageReport -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item $clientCoverage -Recurse -Force -ErrorAction SilentlyContinue
 
 # Reads the totals from the attributes on the root <coverage> element of a Cobertura file.
-function Get-CoverageTotals([string]$path) {
-	[xml]$xml = Get-Content $path
-	$coverage = $xml.coverage
+# A missing, non-numeric or impossible value stops the script, so broken coverage data can never
+# turn into a percentage that looks fine.
+function Get-CoverageTotals([string]$path, [string]$name) {
+	# Loaded with the .NET XML classes instead of PowerShell's `$xml.coverage` shortcut, which is
+	# not reliable for this. The DTD that Cobertura files point to is ignored, never downloaded.
+	$settings = New-Object System.Xml.XmlReaderSettings
+	$settings.DtdProcessing = [System.Xml.DtdProcessing]::Ignore
+	$settings.XmlResolver = $null
+
+	$document = New-Object System.Xml.XmlDocument
+	try {
+		$reader = [System.Xml.XmlReader]::Create($path, $settings)
+		try {
+			$document.Load($reader)
+		}
+		finally {
+			$reader.Dispose()
+		}
+	}
+	catch {
+		throw "The $name coverage file '$path' could not be read as XML: $($_.Exception.Message)"
+	}
+
+	$coverage = $document.DocumentElement
+	if ($null -eq $coverage -or $coverage.LocalName -ne 'coverage') {
+		throw "The $name coverage file '$path' does not start with a <coverage> element."
+	}
+
+	$totals = @{}
+	foreach ($attribute in 'lines-covered', 'lines-valid', 'branches-covered', 'branches-valid') {
+		$text = $coverage.GetAttribute($attribute)
+		$number = [double]0
+		$parsed = [double]::TryParse(
+			$text,
+			[System.Globalization.NumberStyles]::Float,
+			[System.Globalization.CultureInfo]::InvariantCulture,
+			[ref]$number)
+
+		if ([string]::IsNullOrWhiteSpace($text) -or -not $parsed -or [double]::IsNaN($number) -or [double]::IsInfinity($number) -or $number -lt 0) {
+			throw "The $name coverage file '$path' has a missing or invalid '$attribute' attribute (found '$text')."
+		}
+
+		$totals[$attribute] = $number
+	}
+
+	if ($totals['lines-valid'] -le 0) {
+		throw "The $name coverage file '$path' reports no lines of code, so there is nothing to measure."
+	}
+	if ($totals['branches-valid'] -le 0) {
+		throw "The $name coverage file '$path' reports no branches, so branch coverage cannot be measured."
+	}
+	if ($totals['lines-covered'] -gt $totals['lines-valid']) {
+		throw "The $name coverage file '$path' reports more covered lines than lines in total."
+	}
+	if ($totals['branches-covered'] -gt $totals['branches-valid']) {
+		throw "The $name coverage file '$path' reports more covered branches than branches in total."
+	}
+
 	return [pscustomobject]@{
-		LinesCovered    = [double]$coverage.'lines-covered'
-		LinesValid      = [double]$coverage.'lines-valid'
-		BranchesCovered = [double]$coverage.'branches-covered'
-		BranchesValid   = [double]$coverage.'branches-valid'
+		LinesCovered    = $totals['lines-covered']
+		LinesValid      = $totals['lines-valid']
+		BranchesCovered = $totals['branches-covered']
+		BranchesValid   = $totals['branches-valid']
 	}
 }
 
+# The totals are checked in Get-CoverageTotals, so $valid is always above zero here.
 function Get-Percent([double]$covered, [double]$valid) {
-	if ($valid -le 0) { return 100.0 }
 	return 100.0 * $covered / $valid
 }
 
@@ -67,9 +122,12 @@ try {
 
 	if (-not $backendFiles) { throw "No back-end coverage file was generated." }
 	if (-not $frontendFiles) { throw "No front-end coverage file was generated in $clientCoverage." }
+	# Exactly one file each: using only the first of several would measure part of the code.
+	if ($backendFiles.Count -ne 1) { throw "Expected one back-end coverage file but found $($backendFiles.Count)." }
+	if ($frontendFiles.Count -ne 1) { throw "Expected one front-end coverage file but found $($frontendFiles.Count)." }
 
-	$backend = Get-CoverageTotals $backendFiles[0]
-	$frontend = Get-CoverageTotals $frontendFiles[0]
+	$backend = Get-CoverageTotals $backendFiles[0] 'back-end'
+	$frontend = Get-CoverageTotals $frontendFiles[0] 'front-end'
 
 	$rows = @(
 		[pscustomobject]@{
