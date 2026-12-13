@@ -4,9 +4,15 @@
 # branches. The lower of the line and branch percentages must reach the minimum (80% by default).
 # Override it with -MinimumCoveragePercent or the COVERAGE_MINIMUM_PERCENT environment variable.
 #
+# Besides the combined minimum, the back end must keep its own line coverage at or above
+# -MinimumBackendLinePercent (80% by default, BACKEND_MINIMUM_LINE_PERCENT overrides it). This floor
+# stays fixed while the combined minimum is raised step by step, so back-end coverage cannot drop
+# while front-end tests are still being added.
+#
 # Needs Docker (PostgreSQL Testcontainer) and the front-end packages (`npm ci` in coderacer.client).
 param(
-	[double]$MinimumCoveragePercent = $(if ($env:COVERAGE_MINIMUM_PERCENT) { [double]$env:COVERAGE_MINIMUM_PERCENT } else { 80 })
+	[double]$MinimumCoveragePercent = $(if ($env:COVERAGE_MINIMUM_PERCENT) { [double]$env:COVERAGE_MINIMUM_PERCENT } else { 80 }),
+	[double]$MinimumBackendLinePercent = $(if ($env:BACKEND_MINIMUM_LINE_PERCENT) { [double]$env:BACKEND_MINIMUM_LINE_PERCENT } else { 80 })
 )
 
 $ErrorActionPreference = 'Stop'
@@ -153,7 +159,10 @@ try {
 
 	$combined = $rows[2]
 	$checked = [math]::Min($combined.Line, $combined.Branch)
-	$passed = $checked -ge $MinimumCoveragePercent
+	$combinedPassed = $checked -ge $MinimumCoveragePercent
+	$backendLine = $rows[0].Line
+	$backendPassed = $backendLine -ge $MinimumBackendLinePercent
+	$passed = $combinedPassed -and $backendPassed
 
 	# Also show the numbers on the workflow run page, so they can be read without opening the log.
 	if ($env:GITHUB_STEP_SUMMARY) {
@@ -167,7 +176,9 @@ try {
 			$summary += ('| {0} | {1:N2}% | {2:N2}% |' -f $row.Name, $row.Line, $row.Branch)
 		}
 		$summary += ''
-		$summary += ('Checked value (the lower of the combined line and branch): **{0:N2}%**, minimum {1}%: **{2}**' -f $checked, $MinimumCoveragePercent, $(if ($passed) { 'passed' } else { 'failed' }))
+		$summary += ('Checked value (the lower of the combined line and branch): **{0:N2}%**, minimum {1}%: **{2}**' -f $checked, $MinimumCoveragePercent, $(if ($combinedPassed) { 'passed' } else { 'failed' }))
+		$summary += ''
+		$summary += ('Back-end line coverage: **{0:N2}%**, minimum {1}%: **{2}**' -f $backendLine, $MinimumBackendLinePercent, $(if ($backendPassed) { 'passed' } else { 'failed' }))
 		$summary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 	}
 
@@ -180,8 +191,15 @@ try {
 
 	Write-Host "Coverage report: $(Join-Path $coverageReport 'index.html')"
 
-	if (-not $passed) {
-		throw ("Combined coverage {0:N2}% (the lower of line {1:N2}% and branch {2:N2}%) is below the required {3}% minimum." -f $checked, $combined.Line, $combined.Branch, $MinimumCoveragePercent)
+	$failures = @()
+	if (-not $combinedPassed) {
+		$failures += ("Combined coverage {0:N2}% (the lower of line {1:N2}% and branch {2:N2}%) is below the required {3}% minimum." -f $checked, $combined.Line, $combined.Branch, $MinimumCoveragePercent)
+	}
+	if (-not $backendPassed) {
+		$failures += ("Back-end line coverage {0:N2}% is below the required {1}% floor." -f $backendLine, $MinimumBackendLinePercent)
+	}
+	if ($failures) {
+		throw ($failures -join ' ')
 	}
 }
 finally {

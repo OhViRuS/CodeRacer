@@ -20,7 +20,8 @@ concurrency:
 jobs:
   # Back-end tests against a real Postgres container, front-end tests, and the combined
   # coverage check: the lower of the combined line and branch coverage must reach the minimum
-  # below (target 80%, currently 35%).
+  # below (target 80%, currently 35%). The back end alone must also keep 80% line coverage
+  # (the script's default floor), so back-end coverage cannot regress while the minimum ramps up.
   test-and-coverage:
     runs-on: ubuntu-latest
     timeout-minutes: 15          # instead of the default 6 hours, if anything hangs
