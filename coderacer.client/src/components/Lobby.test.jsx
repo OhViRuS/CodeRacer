@@ -83,6 +83,7 @@ describe('Lobby invite links', () => {
     it('preserves invite URL and lets the user retry when auto-join fails', async () => {
         window.history.replaceState(null, '', '/?lobby=ROOM42');
         const lobbyState = createLobbyState({
+            error: "Lobby 'ROOM42' was not found.",
             joinLobby: vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true)
         });
 
@@ -98,7 +99,9 @@ describe('Lobby invite links', () => {
 
         await waitFor(() => {
             expect(lobbyState.joinLobby).toHaveBeenCalledTimes(1);
-            expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+            expect(screen.getByText("Lobby 'ROOM42' was not found.")).toBeInTheDocument();
+            expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled();
+            expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled();
         });
 
         expect(window.location.search).toBe('?lobby=ROOM42');
@@ -110,6 +113,35 @@ describe('Lobby invite links', () => {
             expect(lobbyState.joinLobby).toHaveBeenLastCalledWith('ROOM42', 'Jonas');
         });
         expect(window.location.search).toBe('');
+    });
+
+    it('clears invite URL when cancelling a failed auto-join', async () => {
+        window.history.replaceState(null, '', '/?lobby=ROOM42');
+        const lobbyState = createLobbyState({
+            error: 'This lobby is full.',
+            joinLobby: vi.fn().mockResolvedValue(false)
+        });
+
+        render(
+            <Lobby
+                {...createBaseProps({
+                    token: 'jwt-token',
+                    user: { id: 1, userName: 'Jonas' },
+                    lobbyState
+                })}
+            />
+        );
+
+        await waitFor(() => {
+            expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled();
+        });
+
+        expect(window.location.search).toBe('?lobby=ROOM42');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+        expect(window.location.search).toBe('');
+        expect(screen.getByRole('button', { name: 'Create Lobby' })).toBeInTheDocument();
     });
 
     it('shows a joining screen instead of flashing the landing view while connecting', () => {

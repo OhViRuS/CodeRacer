@@ -148,28 +148,16 @@ function ProfilePanel({ token, onClose, onSessionExpired, onLogout }) {
         return null;
     }
 
-    function handleOverlayMouseDown(event) {
-        if (event.target !== event.currentTarget) {
-            return;
-        }
-
-        const rect = event.currentTarget.getBoundingClientRect();
-        const isOnVerticalScrollbar =
-            event.currentTarget.offsetWidth > event.currentTarget.clientWidth &&
-            event.clientX >= rect.left + event.currentTarget.clientWidth;
-        const isOnHorizontalScrollbar =
-            event.currentTarget.offsetHeight > event.currentTarget.clientHeight &&
-            event.clientY >= rect.top + event.currentTarget.clientHeight;
-
-        if (isOnVerticalScrollbar || isOnHorizontalScrollbar) {
-            return;
-        }
-
-        onClose();
-    }
-
     return (
-        <div className="profile-overlay" role="presentation" onMouseDown={handleOverlayMouseDown}>
+        <div
+            className="profile-overlay"
+            role="presentation"
+            onMouseDown={event => {
+                if (event.target === event.currentTarget) {
+                    onClose();
+                }
+            }}
+        >
             <section
                 className="profile-panel"
                 role="dialog"

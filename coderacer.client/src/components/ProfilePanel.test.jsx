@@ -34,7 +34,7 @@ describe('ProfilePanel', () => {
         expect(document.body.style.overflow).toBe('auto');
     });
 
-    it('closes on backdrop click, but not when clicking inside the panel or on a scrollbar', () => {
+    it('closes on backdrop click, but not when clicking inside the scrollable panel', () => {
         fetchMyProfile.mockReturnValue(new Promise(() => {}));
         const onClose = vi.fn();
 
@@ -53,21 +53,7 @@ describe('ProfilePanel', () => {
         fireEvent.mouseDown(dialog);
         expect(onClose).not.toHaveBeenCalled();
 
-        Object.defineProperty(overlay, 'offsetWidth', { configurable: true, value: 1000 });
-        Object.defineProperty(overlay, 'clientWidth', { configurable: true, value: 984 });
-        overlay.getBoundingClientRect = () => ({
-            left: 0,
-            top: 0,
-            width: 1000,
-            height: 800,
-            right: 1000,
-            bottom: 800
-        });
-
-        fireEvent.mouseDown(overlay, { clientX: 990, clientY: 200 });
-        expect(onClose).not.toHaveBeenCalled();
-
-        fireEvent.mouseDown(overlay, { clientX: 100, clientY: 200 });
+        fireEvent.mouseDown(overlay);
         expect(onClose).toHaveBeenCalledTimes(1);
     });
 });
