@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 // Queues a modal submission while SignalR is still connecting and runs it once connected.
 export default function useQueuedAction({ isOpen, isConnected, action, onSuccess }) {
-    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [phase, setPhase] = useState('idle');
     const [pendingPayload, setPendingPayload] = useState(null);
     const [wasOpen, setWasOpen] = useState(isOpen);
 
@@ -15,8 +15,13 @@ export default function useQueuedAction({ isOpen, isConnected, action, onSuccess
         setWasOpen(isOpen);
 
         if (isOpen) {
+            setPhase('idle');
             setPendingPayload(null);
         }
+    }
+
+    if (isOpen && isConnected && phase === 'waiting' && pendingPayload !== null) {
+        setPhase('in_flight');
     }
 
     useEffect(() => {
@@ -36,7 +41,7 @@ export default function useQueuedAction({ isOpen, isConnected, action, onSuccess
     }, [onSuccess]);
 
     useEffect(() => {
-        if (!isOpen || !isConnected || pendingPayload === null) {
+        if (!isOpen || phase !== 'in_flight' || pendingPayload === null) {
             return;
         }
 
@@ -62,21 +67,23 @@ export default function useQueuedAction({ isOpen, isConnected, action, onSuccess
                 if (submittedPendingRef.current === payload) {
                     submittedPendingRef.current = null;
                     setPendingPayload(null);
+                    setPhase('idle');
                 }
             });
-    }, [isOpen, isConnected, pendingPayload]);
+    }, [isOpen, phase, pendingPayload]);
 
     async function run(payload) {
-        if (isSubmitting || pendingPayload !== null) {
+        if (phase !== 'idle') {
             return;
         }
 
         if (!isConnected) {
             setPendingPayload(payload);
+            setPhase('waiting');
             return;
         }
 
-        setIsSubmitting(true);
+        setPhase('in_flight');
 
         try {
             const succeeded = await action(payload);
@@ -85,20 +92,25 @@ export default function useQueuedAction({ isOpen, isConnected, action, onSuccess
                 onSuccess();
             }
         } finally {
-            setIsSubmitting(false);
+            setPhase('idle');
         }
     }
 
     function cancel() {
+        if (phase === 'in_flight') {
+            return;
+        }
+
         setPendingPayload(null);
+        setPhase('idle');
         submittedPendingRef.current = null;
     }
 
     return {
         run,
         cancel,
-        isWaitingForConnection: pendingPayload !== null && !isConnected,
-        isBusy: isSubmitting || pendingPayload !== null,
-        isInFlight: isSubmitting || (pendingPayload !== null && isConnected)
+        isWaitingForConnection: phase === 'waiting',
+        isBusy: phase !== 'idle',
+        isInFlight: phase === 'in_flight'
     };
 }

@@ -44,6 +44,10 @@ function CreateLobbyModal({ isOpen, onClose, onCreate, serverError, isConnected 
     }
 
     function handleClose() {
+        if (isInFlight) {
+            return;
+        }
+
         cancel();
         setName('');
         setError('');

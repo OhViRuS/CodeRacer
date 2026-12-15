@@ -80,6 +80,38 @@ describe('Lobby invite links', () => {
         expect(window.location.search).toBe('');
     });
 
+    it('preserves invite URL and lets the user retry when auto-join fails', async () => {
+        window.history.replaceState(null, '', '/?lobby=ROOM42');
+        const lobbyState = createLobbyState({
+            joinLobby: vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+        });
+
+        render(
+            <Lobby
+                {...createBaseProps({
+                    token: 'jwt-token',
+                    user: { id: 1, userName: 'Jonas' },
+                    lobbyState
+                })}
+            />
+        );
+
+        await waitFor(() => {
+            expect(lobbyState.joinLobby).toHaveBeenCalledTimes(1);
+            expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+        });
+
+        expect(window.location.search).toBe('?lobby=ROOM42');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+        await waitFor(() => {
+            expect(lobbyState.joinLobby).toHaveBeenCalledTimes(2);
+            expect(lobbyState.joinLobby).toHaveBeenLastCalledWith('ROOM42', 'Jonas');
+        });
+        expect(window.location.search).toBe('');
+    });
+
     it('shows a joining screen instead of flashing the landing view while connecting', () => {
         window.history.replaceState(null, '', '/?lobby=ROOM42');
 
@@ -143,6 +175,45 @@ describe('Lobby invite links', () => {
 
         await waitFor(() => {
             expect(lobbyState.createLobby).toHaveBeenCalledWith('Jonas');
+        });
+    });
+
+    it('disables Join Lobby while a queued Create Lobby request is in flight', async () => {
+        let resolveCreate;
+        const lobbyState = createLobbyState({
+            createLobby: vi.fn().mockImplementation(
+                () =>
+                    new Promise(resolve => {
+                        resolveCreate = resolve;
+                    })
+            )
+        });
+        const props = createBaseProps({
+            token: 'jwt-token',
+            user: { id: 1, userName: 'Jonas' },
+            isRaceConnected: false,
+            lobbyState
+        });
+
+        const { rerender } = render(<Lobby {...props} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Create Lobby' }));
+        expect(screen.getByRole('button', { name: 'Join Lobby' })).toBeEnabled();
+
+        rerender(<Lobby {...props} isRaceConnected={true} />);
+
+        await waitFor(() => {
+            expect(lobbyState.createLobby).toHaveBeenCalledWith('Jonas');
+            expect(screen.getByRole('button', { name: 'Join Lobby' })).toBeDisabled();
+        });
+
+        rerender(<Lobby {...props} isRaceConnected={false} />);
+        expect(screen.getByRole('button', { name: 'Join Lobby' })).toBeDisabled();
+
+        resolveCreate(false);
+
+        await waitFor(() => {
+            expect(screen.getByRole('button', { name: 'Join Lobby' })).toBeEnabled();
         });
     });
 

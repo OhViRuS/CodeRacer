@@ -64,6 +64,10 @@ function JoinLobbyModal({
     }
 
     function handleClose() {
+        if (isInFlight) {
+            return;
+        }
+
         cancel();
         setError('');
         onClose();

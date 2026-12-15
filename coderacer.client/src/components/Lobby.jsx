@@ -44,32 +44,48 @@ function Lobby({
     const [createLobbyModalOpen, setCreateLobbyModalOpen] = useState(false);
     const [joinLobbyModalOpen, setJoinLobbyModalOpen] = useState(false);
     const [closeLobbyModalOpen, setCloseLobbyModalOpen] = useState(false);
-    const [isCreatingLobby, setIsCreatingLobby] = useState(false);
-    const [pendingCreateLobby, setPendingCreateLobby] = useState(false);
+    const [createPhase, setCreatePhase] = useState('idle');
     const [prevUserId, setPrevUserId] = useState(user?.id ?? null);
     const [invitedLobbyId, setInvitedLobbyId] = useState(() => getInvitedLobbyId());
+    const [inviteAutoJoinPhase, setInviteAutoJoinPhase] = useState('idle');
     const [invitePromptDismissed, setInvitePromptDismissed] = useState(false);
     const [copiedLobbyId, setCopiedLobbyId] = useState(null);
 
-    const autoJoinAttemptedRef = useRef(null);
-    const pendingCreateRunningRef = useRef(false);
+    const autoJoinRunningRef = useRef(false);
+    const queuedCreateRunningRef = useRef(false);
     const copyFeedbackTimeoutRef = useRef(null);
 
     const currentUserId = user?.id ?? null;
 
     if (currentUserId !== prevUserId) {
         setPrevUserId(currentUserId);
-        setPendingCreateLobby(false);
+
+        if (createPhase === 'waiting') {
+            setCreatePhase('idle');
+        }
+
+        if (inviteAutoJoinPhase === 'failed') {
+            setInviteAutoJoinPhase('idle');
+        }
     }
 
-    const canAutoJoinInvitedLobby = Boolean(
+    if (createPhase === 'waiting' && user && isRaceConnected && !lobby) {
+        setCreatePhase('queued_in_flight');
+    }
+
+    if (
         invitedLobbyId &&
         !lobby &&
         user &&
         !isSessionLoading &&
         !isAuthenticating &&
-        isRaceConnected
-    );
+        isRaceConnected &&
+        inviteAutoJoinPhase === 'idle'
+    ) {
+        setInviteAutoJoinPhase('in_flight');
+    }
+
+    const isCreateInFlight = createPhase === 'in_flight' || createPhase === 'queued_in_flight';
 
     const shouldPromptGuestInvite = Boolean(
         invitedLobbyId &&
@@ -87,36 +103,44 @@ function Lobby({
     const isJoinLobbyModalOpen = joinLobbyModalOpen || shouldPromptGuestInvite;
 
     useEffect(() => {
-        if (!canAutoJoinInvitedLobby || autoJoinAttemptedRef.current === invitedLobbyId) {
-            return;
-        }
-
-        autoJoinAttemptedRef.current = invitedLobbyId;
-        clearInvitedLobbyIdFromUrl();
-
-        void joinLobby(invitedLobbyId, user.userName).finally(() => {
-            setInvitedLobbyId(null);
-        });
-    }, [canAutoJoinInvitedLobby, invitedLobbyId, joinLobby, user]);
-
-    useEffect(() => {
         if (
-            !pendingCreateLobby ||
+            inviteAutoJoinPhase !== 'in_flight' ||
+            !invitedLobbyId ||
             !user ||
-            !isRaceConnected ||
-            lobby ||
-            pendingCreateRunningRef.current
+            autoJoinRunningRef.current
         ) {
             return;
         }
 
-        pendingCreateRunningRef.current = true;
+        autoJoinRunningRef.current = true;
+
+        void joinLobby(invitedLobbyId, user.userName)
+            .then(joined => {
+                if (joined) {
+                    clearInvitedLobbyIdFromUrl();
+                    setInvitedLobbyId(null);
+                    setInviteAutoJoinPhase('idle');
+                } else {
+                    setInviteAutoJoinPhase('failed');
+                }
+            })
+            .finally(() => {
+                autoJoinRunningRef.current = false;
+            });
+    }, [inviteAutoJoinPhase, invitedLobbyId, joinLobby, user]);
+
+    useEffect(() => {
+        if (createPhase !== 'queued_in_flight' || !user || queuedCreateRunningRef.current) {
+            return;
+        }
+
+        queuedCreateRunningRef.current = true;
 
         void createLobby(user.userName).finally(() => {
-            pendingCreateRunningRef.current = false;
-            setPendingCreateLobby(false);
+            queuedCreateRunningRef.current = false;
+            setCreatePhase('idle');
         });
-    }, [pendingCreateLobby, user, isRaceConnected, lobby, createLobby]);
+    }, [createPhase, user, createLobby]);
 
     useEffect(() => {
         return () => {
@@ -128,6 +152,7 @@ function Lobby({
 
     function clearPendingInvite() {
         setInvitedLobbyId(null);
+        setInviteAutoJoinPhase('idle');
         setInvitePromptDismissed(false);
         clearInvitedLobbyIdFromUrl();
     }
@@ -256,14 +281,24 @@ function Lobby({
     }
 
     if (isPreparingInviteJoin) {
+        const isInviteJoinInFlight = inviteAutoJoinPhase === 'in_flight';
+        const isInviteJoinFailed = inviteAutoJoinPhase === 'failed';
+
         return (
             <div key="joining-lobby" className="lobby-card">
                 <h2>Joining Lobby</h2>
 
                 <p>
-                    {isRaceConnected && user ? 'Joining lobby ' : 'Connecting to lobby '}
-                    <code>{invitedLobbyId}</code>...
+                    {isInviteJoinFailed
+                        ? 'Could not join lobby '
+                        : isInviteJoinInFlight
+                          ? 'Joining lobby '
+                          : 'Connecting to lobby '}
+                    <code>{invitedLobbyId}</code>
+                    {isInviteJoinFailed ? '.' : '...'}
                 </p>
+
+                {error && <p className="auth-error">{error}</p>}
 
                 {connectionError && (
                     <p className="auth-error">Unable to connect to the race server. Retrying...</p>
@@ -273,7 +308,7 @@ function Lobby({
                     <button
                         type="button"
                         className="secondary-btn"
-                        disabled={canAutoJoinInvitedLobby}
+                        disabled={isInviteJoinInFlight}
                         onClick={() => {
                             clearError();
                             clearPendingInvite();
@@ -281,6 +316,19 @@ function Lobby({
                     >
                         Cancel
                     </button>
+
+                    {isInviteJoinFailed && (
+                        <button
+                            type="button"
+                            className="primary-btn"
+                            onClick={() => {
+                                clearError();
+                                setInviteAutoJoinPhase('idle');
+                            }}
+                        >
+                            Retry
+                        </button>
+                    )}
                 </div>
             </div>
         );
@@ -307,33 +355,28 @@ function Lobby({
             <div className="button-container">
                 <button
                     className="primary-btn"
-                    disabled={
-                        isSessionLoading ||
-                        isAuthenticating ||
-                        isCreatingLobby ||
-                        pendingCreateLobby
-                    }
+                    disabled={isSessionLoading || isAuthenticating || createPhase !== 'idle'}
                     onClick={async () => {
                         clearPendingInvite();
 
                         if (user) {
-                            if (isCreatingLobby || pendingCreateLobby) {
+                            if (createPhase !== 'idle') {
                                 return;
                             }
 
                             clearError();
 
                             if (!isRaceConnected) {
-                                setPendingCreateLobby(true);
+                                setCreatePhase('waiting');
                                 return;
                             }
 
-                            setIsCreatingLobby(true);
+                            setCreatePhase('in_flight');
 
                             try {
                                 await createLobby(user.userName);
                             } finally {
-                                setIsCreatingLobby(false);
+                                setCreatePhase('idle');
                             }
 
                             return;
@@ -343,18 +386,22 @@ function Lobby({
                         setCreateLobbyModalOpen(true);
                     }}
                 >
-                    {pendingCreateLobby && !isRaceConnected
+                    {createPhase === 'waiting'
                         ? 'Connecting...'
-                        : isCreatingLobby || pendingCreateLobby
+                        : isCreateInFlight
                           ? 'Creating...'
                           : 'Create Lobby'}
                 </button>
 
                 <button
                     className="primary-btn"
-                    disabled={isSessionLoading || isAuthenticating || isCreatingLobby}
+                    disabled={isSessionLoading || isAuthenticating || isCreateInFlight}
                     onClick={() => {
-                        setPendingCreateLobby(false);
+                        if (isCreateInFlight) {
+                            return;
+                        }
+
+                        setCreatePhase('idle');
                         clearPendingInvite();
                         clearError();
                         setJoinLobbyModalOpen(true);
