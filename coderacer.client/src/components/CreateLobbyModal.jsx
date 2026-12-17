@@ -1,13 +1,34 @@
 import { useState } from 'react';
 import Modal from './Modal';
+import useQueuedAction from '../hooks/useQueuedAction';
 
-function CreateLobbyModal({ isOpen, onClose, onCreate, serverError }) {
+function CreateLobbyModal({ isOpen, onClose, onCreate, serverError, isConnected = true }) {
     const [name, setName] = useState('');
+    const [wasOpen, setWasOpen] = useState(isOpen);
     const [error, setError] = useState('');
-    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    if (isOpen !== wasOpen) {
+        setWasOpen(isOpen);
+
+        if (isOpen) {
+            setName('');
+            setError('');
+        }
+    }
+
+    const { run, cancel, isWaitingForConnection, isBusy, isInFlight } = useQueuedAction({
+        isActive: isOpen,
+        isConnected,
+        action: playerName => onCreate(playerName),
+        onSuccess: () => {
+            setName('');
+            setError('');
+            onClose();
+        }
+    });
 
     async function handleSubmit() {
-        if (isSubmitting) {
+        if (isBusy) {
             return;
         }
 
@@ -19,28 +40,25 @@ function CreateLobbyModal({ isOpen, onClose, onCreate, serverError }) {
         }
 
         setError('');
-        setIsSubmitting(true);
-
-        try {
-            const created = await onCreate(trimmed);
-
-            if (!created) {
-                return;
-            }
-
-            setName('');
-            setError('');
-            onClose();
-        } finally {
-            setIsSubmitting(false);
-        }
+        await run(trimmed);
     }
 
     function handleClose() {
+        if (isInFlight) {
+            return;
+        }
+
+        cancel();
         setName('');
         setError('');
         onClose();
     }
+
+    const submitLabel = isWaitingForConnection
+        ? 'Connecting...'
+        : isBusy
+          ? 'Creating...'
+          : 'Create';
 
     return (
         <Modal isOpen={isOpen} title="Create Lobby" onClose={handleClose}>
@@ -53,20 +71,20 @@ function CreateLobbyModal({ isOpen, onClose, onCreate, serverError }) {
                 value={name}
                 onChange={e => setName(e.target.value)}
                 onKeyDown={e => {
-                    if (e.key === 'Enter' && !isSubmitting) {
+                    if (e.key === 'Enter' && !isBusy) {
                         void handleSubmit();
                     }
                 }}
-                disabled={isSubmitting}
+                disabled={isBusy}
                 autoFocus
             />
 
             <div className="modal-actions">
-                <button className="btn-primary" onClick={handleSubmit} disabled={isSubmitting}>
-                    Create
+                <button className="btn-primary" onClick={handleSubmit} disabled={isBusy}>
+                    {submitLabel}
                 </button>
 
-                <button className="btn-secondary" onClick={handleClose} disabled={isSubmitting}>
+                <button className="btn-secondary" onClick={handleClose} disabled={isInFlight}>
                     Cancel
                 </button>
             </div>

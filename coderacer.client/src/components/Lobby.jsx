@@ -5,6 +5,8 @@ import JoinLobbyModal from './JoinLobbyModal';
 import CloseLobbyModal from './CloseLobbyModal';
 import SourceFileImport from './SourceFileImport';
 import useLanguage from '../hooks/useLanguage';
+import useLobbyInvite from '../hooks/useLobbyInvite';
+import useQueuedAction from '../hooks/useQueuedAction';
 import AuthPanel from './AuthPanel';
 import Recommendations from './Recommendations';
 
@@ -38,7 +40,24 @@ function Lobby({
     const [createLobbyModalOpen, setCreateLobbyModalOpen] = useState(false);
     const [joinLobbyModalOpen, setJoinLobbyModalOpen] = useState(false);
     const [closeLobbyModalOpen, setCloseLobbyModalOpen] = useState(false);
-    const [isCreatingLobby, setIsCreatingLobby] = useState(false);
+
+    const invite = useLobbyInvite({
+        lobby,
+        user,
+        isSessionLoading,
+        isAuthenticating,
+        isRaceConnected,
+        joinLobby,
+        clearError
+    });
+
+    const quickCreate = useQueuedAction({
+        isActive: Boolean(user && !lobby),
+        isConnected: isRaceConnected,
+        action: userName => createLobby(userName)
+    });
+
+    const isJoinLobbyModalOpen = joinLobbyModalOpen || invite.shouldPromptGuestInvite;
 
     if (lobby) {
         return (
@@ -46,9 +65,23 @@ function Lobby({
                 <div key="lobby" className="lobby-card">
                     <h2>Lobby</h2>
 
-                    <p>
-                        <strong>ID:</strong> {lobby.id}
-                    </p>
+                    <div className="lobby-invite-row">
+                        <p className="lobby-id-text">
+                            <strong>ID:</strong> <code>{lobby.id}</code>
+                        </p>
+
+                        <button
+                            type="button"
+                            className={
+                                invite.isLinkCopied
+                                    ? 'secondary-btn lobby-copy-btn copied'
+                                    : 'secondary-btn lobby-copy-btn'
+                            }
+                            onClick={() => void invite.copyInviteLink(lobby.id)}
+                        >
+                            {invite.isLinkCopied ? 'Copied Link!' : 'Copy Invite Link'}
+                        </button>
+                    </div>
 
                     <p>
                         <strong>Host:</strong> {lobby.hostUserName}
@@ -118,6 +151,51 @@ function Lobby({
         );
     }
 
+    if (invite.isPreparingInviteJoin) {
+        return (
+            <div key="joining-lobby" className="lobby-card">
+                <h2>Joining Lobby</h2>
+
+                <p>
+                    {invite.isInviteJoinFailed
+                        ? 'Could not join lobby '
+                        : invite.isInviteJoinInFlight
+                          ? 'Joining lobby '
+                          : 'Connecting to lobby '}
+                    <code>{invite.invitedLobbyId}</code>
+                    {invite.isInviteJoinFailed ? '.' : '...'}
+                </p>
+
+                {error && <p className="auth-error">{error}</p>}
+
+                {connectionError && (
+                    <p className="auth-error">Unable to connect to the race server. Retrying...</p>
+                )}
+
+                <div className="lobby-actions">
+                    <button
+                        type="button"
+                        className="secondary-btn"
+                        disabled={invite.isInviteJoinInFlight}
+                        onClick={invite.cancelInviteJoin}
+                    >
+                        Cancel
+                    </button>
+
+                    {invite.isInviteJoinFailed && (
+                        <button
+                            type="button"
+                            className="primary-btn"
+                            onClick={invite.retryInviteJoin}
+                        >
+                            Retry
+                        </button>
+                    )}
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div key="landing" className="screen-enter">
             <AuthPanel
@@ -132,45 +210,43 @@ function Lobby({
                 <p className="auth-error">Unable to connect to the race server. Retrying...</p>
             )}
 
-            {error && !createLobbyModalOpen && !joinLobbyModalOpen && (
+            {error && !createLobbyModalOpen && !isJoinLobbyModalOpen && (
                 <p className="auth-error">{error}</p>
             )}
 
             <div className="button-container">
                 <button
                     className="primary-btn"
-                    disabled={
-                        isSessionLoading || isAuthenticating || !isRaceConnected || isCreatingLobby
-                    }
-                    onClick={async () => {
+                    disabled={isSessionLoading || isAuthenticating || quickCreate.isBusy}
+                    onClick={() => {
+                        invite.clearPendingInvite();
+                        clearError();
+
                         if (user) {
-                            if (isCreatingLobby) {
-                                return;
-                            }
-
-                            clearError();
-                            setIsCreatingLobby(true);
-
-                            try {
-                                await createLobby(user.userName);
-                            } finally {
-                                setIsCreatingLobby(false);
-                            }
-
+                            void quickCreate.run(user.userName);
                             return;
                         }
 
-                        clearError();
                         setCreateLobbyModalOpen(true);
                     }}
                 >
-                    Create Lobby
+                    {quickCreate.isWaitingForConnection
+                        ? 'Connecting...'
+                        : quickCreate.isBusy
+                          ? 'Creating...'
+                          : 'Create Lobby'}
                 </button>
 
                 <button
                     className="primary-btn"
-                    disabled={isSessionLoading || isAuthenticating || !isRaceConnected}
+                    disabled={isSessionLoading || isAuthenticating || quickCreate.isInFlight}
                     onClick={() => {
+                        if (quickCreate.isInFlight) {
+                            return;
+                        }
+
+                        quickCreate.cancel();
+                        invite.clearPendingInvite();
                         clearError();
                         setJoinLobbyModalOpen(true);
                     }}
@@ -187,6 +263,7 @@ function Lobby({
                 }}
                 onCreate={createLobby}
                 serverError={error}
+                isConnected={isRaceConnected}
             />
 
             {user && token && !isSessionLoading && (
@@ -199,14 +276,22 @@ function Lobby({
             )}
 
             <JoinLobbyModal
-                isOpen={joinLobbyModalOpen}
+                isOpen={isJoinLobbyModalOpen}
                 onClose={() => {
+                    const hadError = Boolean(error);
                     clearError();
                     setJoinLobbyModalOpen(false);
+
+                    if (invite.shouldPromptGuestInvite) {
+                        invite.dismissGuestInvitePrompt(hadError);
+                    }
                 }}
-                onJoin={joinLobby}
+                onJoin={invite.joinWithInviteCleanup}
                 userName={user?.userName}
                 serverError={error}
+                initialLobbyId={invite.shouldPromptGuestInvite ? invite.invitedLobbyId : ''}
+                isInvite={invite.shouldPromptGuestInvite}
+                isConnected={isRaceConnected}
             />
         </div>
     );

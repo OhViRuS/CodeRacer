@@ -186,6 +186,29 @@ td {
     color: var(--text-h);
 }
 
+.lobby-invite-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 6px 0 10px;
+}
+
+.lobby-invite-row .lobby-id-text {
+    margin: 0;
+}
+
+.lobby-copy-btn {
+    padding: 6px 12px;
+    font-size: 13px;
+}
+
+.lobby-copy-btn.copied {
+    border-color: var(--green);
+    color: var(--green);
+}
+
 /* Players in the lobby as "driver" chips */
 .lobby-card ul {
     display: flex;
