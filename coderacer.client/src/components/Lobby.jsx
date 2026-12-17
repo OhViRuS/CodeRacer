@@ -1,18 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import CodeSnippetDisplay from './CodeSnippetDisplay';
 import CreateLobbyModal from './CreateLobbyModal';
 import JoinLobbyModal from './JoinLobbyModal';
 import CloseLobbyModal from './CloseLobbyModal';
 import SourceFileImport from './SourceFileImport';
 import useLanguage from '../hooks/useLanguage';
+import useLobbyInvite from '../hooks/useLobbyInvite';
+import useQueuedAction from '../hooks/useQueuedAction';
 import AuthPanel from './AuthPanel';
 import Recommendations from './Recommendations';
-import {
-    buildLobbyInviteUrl,
-    clearInvitedLobbyIdFromUrl,
-    copyTextToClipboard,
-    getInvitedLobbyId
-} from '../utils/lobbyInvite';
 
 function Lobby({
     onStartImportedChallenge,
@@ -44,151 +40,26 @@ function Lobby({
     const [createLobbyModalOpen, setCreateLobbyModalOpen] = useState(false);
     const [joinLobbyModalOpen, setJoinLobbyModalOpen] = useState(false);
     const [closeLobbyModalOpen, setCloseLobbyModalOpen] = useState(false);
-    const [createPhase, setCreatePhase] = useState('idle');
-    const [prevUserId, setPrevUserId] = useState(user?.id ?? null);
-    const [invitedLobbyId, setInvitedLobbyId] = useState(() => getInvitedLobbyId());
-    const [inviteAutoJoinPhase, setInviteAutoJoinPhase] = useState('idle');
-    const [invitePromptDismissed, setInvitePromptDismissed] = useState(false);
-    const [copiedLobbyId, setCopiedLobbyId] = useState(null);
 
-    const autoJoinRunningRef = useRef(false);
-    const queuedCreateRunningRef = useRef(false);
-    const copyFeedbackTimeoutRef = useRef(null);
+    const invite = useLobbyInvite({
+        lobby,
+        user,
+        isSessionLoading,
+        isAuthenticating,
+        isRaceConnected,
+        joinLobby,
+        clearError
+    });
 
-    const currentUserId = user?.id ?? null;
+    const quickCreate = useQueuedAction({
+        isActive: Boolean(user && !lobby),
+        isConnected: isRaceConnected,
+        action: userName => createLobby(userName)
+    });
 
-    if (currentUserId !== prevUserId) {
-        setPrevUserId(currentUserId);
-
-        if (createPhase === 'waiting') {
-            setCreatePhase('idle');
-        }
-
-        if (inviteAutoJoinPhase === 'failed') {
-            setInviteAutoJoinPhase('idle');
-        }
-    }
-
-    if (createPhase === 'waiting' && user && isRaceConnected && !lobby) {
-        setCreatePhase('queued_in_flight');
-    }
-
-    if (
-        invitedLobbyId &&
-        !lobby &&
-        user &&
-        !isSessionLoading &&
-        !isAuthenticating &&
-        isRaceConnected &&
-        inviteAutoJoinPhase === 'idle'
-    ) {
-        setInviteAutoJoinPhase('in_flight');
-    }
-
-    const isCreateInFlight = createPhase === 'in_flight' || createPhase === 'queued_in_flight';
-
-    const shouldPromptGuestInvite = Boolean(
-        invitedLobbyId &&
-        !invitePromptDismissed &&
-        !lobby &&
-        !user &&
-        !isSessionLoading &&
-        !isAuthenticating
-    );
-
-    const isPreparingInviteJoin = Boolean(
-        invitedLobbyId && !lobby && ((!invitePromptDismissed && isSessionLoading) || Boolean(user))
-    );
-
-    const isJoinLobbyModalOpen = joinLobbyModalOpen || shouldPromptGuestInvite;
-
-    useEffect(() => {
-        if (
-            inviteAutoJoinPhase !== 'in_flight' ||
-            !invitedLobbyId ||
-            !user ||
-            autoJoinRunningRef.current
-        ) {
-            return;
-        }
-
-        autoJoinRunningRef.current = true;
-
-        void joinLobby(invitedLobbyId, user.userName)
-            .then(joined => {
-                if (joined) {
-                    clearInvitedLobbyIdFromUrl();
-                    setInvitedLobbyId(null);
-                    setInviteAutoJoinPhase('idle');
-                } else {
-                    setInviteAutoJoinPhase('failed');
-                }
-            })
-            .finally(() => {
-                autoJoinRunningRef.current = false;
-            });
-    }, [inviteAutoJoinPhase, invitedLobbyId, joinLobby, user]);
-
-    useEffect(() => {
-        if (createPhase !== 'queued_in_flight' || !user || queuedCreateRunningRef.current) {
-            return;
-        }
-
-        queuedCreateRunningRef.current = true;
-
-        void createLobby(user.userName).finally(() => {
-            queuedCreateRunningRef.current = false;
-            setCreatePhase('idle');
-        });
-    }, [createPhase, user, createLobby]);
-
-    useEffect(() => {
-        return () => {
-            if (copyFeedbackTimeoutRef.current !== null) {
-                clearTimeout(copyFeedbackTimeoutRef.current);
-            }
-        };
-    }, []);
-
-    function clearPendingInvite() {
-        setInvitedLobbyId(null);
-        setInviteAutoJoinPhase('idle');
-        setInvitePromptDismissed(false);
-        clearInvitedLobbyIdFromUrl();
-    }
-
-    async function handleJoinLobby(lobbyId, playerName) {
-        const joined = await joinLobby(lobbyId, playerName);
-
-        if (joined) {
-            clearPendingInvite();
-        }
-
-        return joined;
-    }
-
-    async function handleCopyInviteLink(lobbyId) {
-        const copied = await copyTextToClipboard(buildLobbyInviteUrl(lobbyId));
-
-        if (!copied) {
-            return;
-        }
-
-        setCopiedLobbyId(lobbyId);
-
-        if (copyFeedbackTimeoutRef.current !== null) {
-            clearTimeout(copyFeedbackTimeoutRef.current);
-        }
-
-        copyFeedbackTimeoutRef.current = setTimeout(() => {
-            setCopiedLobbyId(null);
-            copyFeedbackTimeoutRef.current = null;
-        }, 2000);
-    }
+    const isJoinLobbyModalOpen = joinLobbyModalOpen || invite.shouldPromptGuestInvite;
 
     if (lobby) {
-        const isLinkCopied = copiedLobbyId === lobby.id;
-
         return (
             <>
                 <div key="lobby" className="lobby-card">
@@ -202,13 +73,13 @@ function Lobby({
                         <button
                             type="button"
                             className={
-                                isLinkCopied
+                                invite.isLinkCopied
                                     ? 'secondary-btn lobby-copy-btn copied'
                                     : 'secondary-btn lobby-copy-btn'
                             }
-                            onClick={() => void handleCopyInviteLink(lobby.id)}
+                            onClick={() => void invite.copyInviteLink(lobby.id)}
                         >
-                            {isLinkCopied ? 'Copied Link!' : 'Copy Invite Link'}
+                            {invite.isLinkCopied ? 'Copied Link!' : 'Copy Invite Link'}
                         </button>
                     </div>
 
@@ -280,22 +151,19 @@ function Lobby({
         );
     }
 
-    if (isPreparingInviteJoin) {
-        const isInviteJoinInFlight = inviteAutoJoinPhase === 'in_flight';
-        const isInviteJoinFailed = inviteAutoJoinPhase === 'failed';
-
+    if (invite.isPreparingInviteJoin) {
         return (
             <div key="joining-lobby" className="lobby-card">
                 <h2>Joining Lobby</h2>
 
                 <p>
-                    {isInviteJoinFailed
+                    {invite.isInviteJoinFailed
                         ? 'Could not join lobby '
-                        : isInviteJoinInFlight
+                        : invite.isInviteJoinInFlight
                           ? 'Joining lobby '
                           : 'Connecting to lobby '}
-                    <code>{invitedLobbyId}</code>
-                    {isInviteJoinFailed ? '.' : '...'}
+                    <code>{invite.invitedLobbyId}</code>
+                    {invite.isInviteJoinFailed ? '.' : '...'}
                 </p>
 
                 {error && <p className="auth-error">{error}</p>}
@@ -308,23 +176,17 @@ function Lobby({
                     <button
                         type="button"
                         className="secondary-btn"
-                        disabled={isInviteJoinInFlight}
-                        onClick={() => {
-                            clearError();
-                            clearPendingInvite();
-                        }}
+                        disabled={invite.isInviteJoinInFlight}
+                        onClick={invite.cancelInviteJoin}
                     >
                         Cancel
                     </button>
 
-                    {isInviteJoinFailed && (
+                    {invite.isInviteJoinFailed && (
                         <button
                             type="button"
                             className="primary-btn"
-                            onClick={() => {
-                                clearError();
-                                setInviteAutoJoinPhase('idle');
-                            }}
+                            onClick={invite.retryInviteJoin}
                         >
                             Retry
                         </button>
@@ -355,54 +217,36 @@ function Lobby({
             <div className="button-container">
                 <button
                     className="primary-btn"
-                    disabled={isSessionLoading || isAuthenticating || createPhase !== 'idle'}
-                    onClick={async () => {
-                        clearPendingInvite();
+                    disabled={isSessionLoading || isAuthenticating || quickCreate.isBusy}
+                    onClick={() => {
+                        invite.clearPendingInvite();
+                        clearError();
 
                         if (user) {
-                            if (createPhase !== 'idle') {
-                                return;
-                            }
-
-                            clearError();
-
-                            if (!isRaceConnected) {
-                                setCreatePhase('waiting');
-                                return;
-                            }
-
-                            setCreatePhase('in_flight');
-
-                            try {
-                                await createLobby(user.userName);
-                            } finally {
-                                setCreatePhase('idle');
-                            }
-
+                            void quickCreate.run(user.userName);
                             return;
                         }
 
-                        clearError();
                         setCreateLobbyModalOpen(true);
                     }}
                 >
-                    {createPhase === 'waiting'
+                    {quickCreate.isWaitingForConnection
                         ? 'Connecting...'
-                        : isCreateInFlight
+                        : quickCreate.isBusy
                           ? 'Creating...'
                           : 'Create Lobby'}
                 </button>
 
                 <button
                     className="primary-btn"
-                    disabled={isSessionLoading || isAuthenticating || isCreateInFlight}
+                    disabled={isSessionLoading || isAuthenticating || quickCreate.isInFlight}
                     onClick={() => {
-                        if (isCreateInFlight) {
+                        if (quickCreate.isInFlight) {
                             return;
                         }
 
-                        setCreatePhase('idle');
-                        clearPendingInvite();
+                        quickCreate.cancel();
+                        invite.clearPendingInvite();
                         clearError();
                         setJoinLobbyModalOpen(true);
                     }}
@@ -438,19 +282,15 @@ function Lobby({
                     clearError();
                     setJoinLobbyModalOpen(false);
 
-                    if (shouldPromptGuestInvite) {
-                        if (hadError) {
-                            clearPendingInvite();
-                        } else {
-                            setInvitePromptDismissed(true);
-                        }
+                    if (invite.shouldPromptGuestInvite) {
+                        invite.dismissGuestInvitePrompt(hadError);
                     }
                 }}
-                onJoin={handleJoinLobby}
+                onJoin={invite.joinWithInviteCleanup}
                 userName={user?.userName}
                 serverError={error}
-                initialLobbyId={shouldPromptGuestInvite ? invitedLobbyId : ''}
-                isInvite={shouldPromptGuestInvite}
+                initialLobbyId={invite.shouldPromptGuestInvite ? invite.invitedLobbyId : ''}
+                isInvite={invite.shouldPromptGuestInvite}
                 isConnected={isRaceConnected}
             />
         </div>

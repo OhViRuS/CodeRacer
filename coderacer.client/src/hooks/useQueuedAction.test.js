@@ -16,7 +16,7 @@ describe('useQueuedAction', () => {
         const { result, rerender } = renderHook(
             ({ isConnected }) =>
                 useQueuedAction({
-                    isOpen: true,
+                    isActive: true,
                     isConnected,
                     action,
                     onSuccess
@@ -57,5 +57,32 @@ describe('useQueuedAction', () => {
             expect(result.current.isBusy).toBe(false);
             expect(onSuccess).toHaveBeenCalledTimes(1);
         });
+    });
+
+    it('clears a waiting queued action when isActive turns false', () => {
+        const action = vi.fn().mockResolvedValue(true);
+
+        const { result, rerender } = renderHook(
+            ({ isActive }) =>
+                useQueuedAction({
+                    isActive,
+                    isConnected: false,
+                    action
+                }),
+            { initialProps: { isActive: true } }
+        );
+
+        act(() => {
+            void result.current.run('Jonas');
+        });
+
+        expect(result.current.isWaitingForConnection).toBe(true);
+        expect(result.current.isBusy).toBe(true);
+
+        rerender({ isActive: false });
+
+        expect(result.current.isWaitingForConnection).toBe(false);
+        expect(result.current.isBusy).toBe(false);
+        expect(action).not.toHaveBeenCalled();
     });
 });

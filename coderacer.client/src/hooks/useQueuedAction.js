@@ -1,36 +1,36 @@
 import { useEffect, useRef, useState } from 'react';
 
-// Queues a modal submission while SignalR is still connecting and runs it once connected.
-export default function useQueuedAction({ isOpen, isConnected, action, onSuccess }) {
+// Queues an action while SignalR is still connecting and runs it once connected.
+export default function useQueuedAction({ isActive = true, isConnected, action, onSuccess }) {
     const [phase, setPhase] = useState('idle');
     const [pendingPayload, setPendingPayload] = useState(null);
-    const [wasOpen, setWasOpen] = useState(isOpen);
+    const [wasActive, setWasActive] = useState(isActive);
 
     const submittedPendingRef = useRef(null);
-    const isOpenRef = useRef(isOpen);
+    const isActiveRef = useRef(isActive);
     const actionRef = useRef(action);
     const onSuccessRef = useRef(onSuccess);
 
-    if (isOpen !== wasOpen) {
-        setWasOpen(isOpen);
+    if (isActive !== wasActive) {
+        setWasActive(isActive);
 
-        if (isOpen) {
+        if (phase === 'waiting') {
             setPhase('idle');
             setPendingPayload(null);
         }
     }
 
-    if (isOpen && isConnected && phase === 'waiting' && pendingPayload !== null) {
+    if (isActive && isConnected && phase === 'waiting' && pendingPayload !== null) {
         setPhase('in_flight');
     }
 
     useEffect(() => {
-        isOpenRef.current = isOpen;
+        isActiveRef.current = isActive;
 
-        if (!isOpen) {
+        if (!isActive && phase !== 'in_flight') {
             submittedPendingRef.current = null;
         }
-    }, [isOpen]);
+    }, [isActive, phase]);
 
     useEffect(() => {
         actionRef.current = action;
@@ -41,7 +41,7 @@ export default function useQueuedAction({ isOpen, isConnected, action, onSuccess
     }, [onSuccess]);
 
     useEffect(() => {
-        if (!isOpen || phase !== 'in_flight' || pendingPayload === null) {
+        if (!isActive || phase !== 'in_flight' || pendingPayload === null) {
             return;
         }
 
@@ -55,12 +55,12 @@ export default function useQueuedAction({ isOpen, isConnected, action, onSuccess
         void actionRef
             .current(payload)
             .then(succeeded => {
-                if (submittedPendingRef.current !== payload || !isOpenRef.current) {
+                if (submittedPendingRef.current !== payload || !isActiveRef.current) {
                     return;
                 }
 
                 if (succeeded) {
-                    onSuccessRef.current();
+                    onSuccessRef.current?.();
                 }
             })
             .finally(() => {
@@ -70,7 +70,7 @@ export default function useQueuedAction({ isOpen, isConnected, action, onSuccess
                     setPhase('idle');
                 }
             });
-    }, [isOpen, phase, pendingPayload]);
+    }, [isActive, phase, pendingPayload]);
 
     async function run(payload) {
         if (phase !== 'idle') {
@@ -88,8 +88,8 @@ export default function useQueuedAction({ isOpen, isConnected, action, onSuccess
         try {
             const succeeded = await action(payload);
 
-            if (succeeded && isOpenRef.current) {
-                onSuccess();
+            if (succeeded && isActiveRef.current) {
+                onSuccessRef.current?.();
             }
         } finally {
             setPhase('idle');

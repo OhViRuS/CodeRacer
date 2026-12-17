@@ -29,7 +29,7 @@ function JoinLobbyModal({
     }
 
     const { run, cancel, isWaitingForConnection, isBusy, isInFlight } = useQueuedAction({
-        isOpen,
+        isActive: isOpen,
         isConnected,
         action: ({ lobbyId: targetLobbyId, playerName }) => onJoin(targetLobbyId, playerName),
         onSuccess: () => {

@@ -17,7 +17,7 @@ function CreateLobbyModal({ isOpen, onClose, onCreate, serverError, isConnected 
     }
 
     const { run, cancel, isWaitingForConnection, isBusy, isInFlight } = useQueuedAction({
-        isOpen,
+        isActive: isOpen,
         isConnected,
         action: playerName => onCreate(playerName),
         onSuccess: () => {
