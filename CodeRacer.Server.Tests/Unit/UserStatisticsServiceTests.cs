@@ -1,6 +1,7 @@
 using CodeRacer.Server.Interfaces;
 using CodeRacer.Server.Models;
 using CodeRacer.Server.Services;
+using CodeRacer.Server.Services.Profile;
 using CodeRacer.Server.Tests.TestDoubles;
 using NSubstitute;
 
@@ -14,7 +15,8 @@ namespace CodeRacer.Server.Tests.Unit;
 public class UserStatisticsServiceTests
 {
     private readonly IUserRepository _userRepository = Substitute.For<IUserRepository>();
-    private readonly IRaceResultRepository _raceResultRepository = Substitute.For<IRaceResultRepository>();
+    private readonly IRaceStatisticsQueries _raceStatisticsQueries = Substitute.For<IRaceStatisticsQueries>();
+    private readonly ILeaderboardQueries _leaderboardQueries = Substitute.For<ILeaderboardQueries>();
     private readonly IUserStatisticsService _statisticsService;
 
     private static CancellationToken Cancellation => CancellationToken.None;
@@ -23,7 +25,14 @@ public class UserStatisticsServiceTests
 
     public UserStatisticsServiceTests()
     {
-        _statisticsService = new UserStatisticsService(_userRepository, _raceResultRepository);
+        // The real profile parts, so these tests keep checking the whole profile response.
+        var skillLevelClassifier = new SkillLevelClassifier();
+        _statisticsService = new UserStatisticsService(
+            _userRepository,
+            _raceStatisticsQueries,
+            skillLevelClassifier,
+            new RaceHistorySummarizer(skillLevelClassifier),
+            new BestLeaderboardRankFinder(_leaderboardQueries));
     }
 
     [Fact]
@@ -33,7 +42,7 @@ public class UserStatisticsServiceTests
         var userId = Guid.NewGuid();
         _userRepository.GetByIdAsync(userId, Cancellation).Returns(new User { Id = userId, UserName = "testuser" });
         var figures = new RaceStatistics(3, 123.33, 96.33, 150, 99, TimeSpan.FromSeconds(20), 3, Now.AddDays(-2), Now);
-        _raceResultRepository.GetStatisticsByUserIdAsync(userId, Cancellation).Returns(figures);
+        _raceStatisticsQueries.GetStatisticsByUserIdAsync(userId, Cancellation).Returns(figures);
 
         // Act
         var result = await _statisticsService.GetUserStatisticsAsync(userId, Cancellation);
@@ -57,7 +66,7 @@ public class UserStatisticsServiceTests
         // Arrange
         var userId = Guid.NewGuid();
         _userRepository.GetByIdAsync(userId, Cancellation).Returns(new User { Id = userId, UserName = "testuser" });
-        _raceResultRepository.GetStatisticsByUserIdAsync(userId, Cancellation).Returns((RaceStatistics?)null);
+        _raceStatisticsQueries.GetStatisticsByUserIdAsync(userId, Cancellation).Returns((RaceStatistics?)null);
 
         // Act
         var result = await _statisticsService.GetUserStatisticsAsync(userId, Cancellation);
@@ -85,7 +94,7 @@ public class UserStatisticsServiceTests
 
         // Assert
         Assert.Null(result);
-        await _raceResultRepository.DidNotReceiveWithAnyArgs().GetStatisticsByUserIdAsync(default, default);
+        await _raceStatisticsQueries.DidNotReceiveWithAnyArgs().GetStatisticsByUserIdAsync(default, default);
     }
 
     [Fact]
@@ -99,7 +108,8 @@ public class UserStatisticsServiceTests
         await Assert.ThrowsAsync<OperationCanceledException>(
             () => _statisticsService.GetUserStatisticsAsync(Guid.NewGuid(), cts.Token));
         Assert.Empty(_userRepository.ReceivedCalls());
-        Assert.Empty(_raceResultRepository.ReceivedCalls());
+        Assert.Empty(_raceStatisticsQueries.ReceivedCalls());
+        Assert.Empty(_leaderboardQueries.ReceivedCalls());
     }
 
     [Fact]
@@ -127,9 +137,9 @@ public class UserStatisticsServiceTests
             }
         };
         _userRepository.GetByIdAsync(userId, Cancellation).Returns(user);
-        _raceResultRepository.GetStatisticsByUserIdAsync(userId, Cancellation).Returns(figures);
-        _raceResultRepository.GetProfileResultsByUserIdAsync(userId, Cancellation).Returns(results);
-        _raceResultRepository.GetLeaderboardRankAsync(
+        _raceStatisticsQueries.GetStatisticsByUserIdAsync(userId, Cancellation).Returns(figures);
+        _raceStatisticsQueries.GetProfileResultsByUserIdAsync(userId, Cancellation).Returns(results);
+        _leaderboardQueries.GetLeaderboardRankAsync(
             Arg.Any<LeaderboardQuery>(), userId, Cancellation).Returns(4);
 
         var profile = await _statisticsService.GetUserProfileAsync(userId, Cancellation);
@@ -153,7 +163,7 @@ public class UserStatisticsServiceTests
         var userId = Guid.NewGuid();
         _userRepository.GetByIdAsync(userId, Cancellation)
             .Returns(new User { Id = userId, UserName = "testuser", Email = "test@example.com" });
-        _raceResultRepository.GetStatisticsByUserIdAsync(userId, Cancellation)
+        _raceStatisticsQueries.GetStatisticsByUserIdAsync(userId, Cancellation)
             .Returns(new RaceStatistics(16, 50, 90, 70, 95, TimeSpan.FromSeconds(15), 0, Now.AddDays(-15), Now));
 
         var results = Enumerable.Range(0, 16)
@@ -164,8 +174,8 @@ public class UserStatisticsServiceTests
                 CodeSnippet = new CodeSnippet { Language = ProgrammingLanguage.Python }
             })
             .ToList();
-        _raceResultRepository.GetProfileResultsByUserIdAsync(userId, Cancellation).Returns(results);
-        _raceResultRepository.GetLeaderboardRankAsync(
+        _raceStatisticsQueries.GetProfileResultsByUserIdAsync(userId, Cancellation).Returns(results);
+        _leaderboardQueries.GetLeaderboardRankAsync(
             Arg.Any<LeaderboardQuery>(), userId, Cancellation).Returns((int?)null);
 
         var profile = await _statisticsService.GetUserProfileAsync(userId, Cancellation);
@@ -182,8 +192,8 @@ public class UserStatisticsServiceTests
         var userId = Guid.NewGuid();
         _userRepository.GetByIdAsync(userId, Cancellation)
             .Returns(new User { Id = userId, UserName = "testuser", Email = "test@example.com" });
-        _raceResultRepository.GetStatisticsByUserIdAsync(userId, Cancellation).Returns((RaceStatistics?)null);
-        _raceResultRepository.GetProfileResultsByUserIdAsync(userId, Cancellation).Returns([]);
+        _raceStatisticsQueries.GetStatisticsByUserIdAsync(userId, Cancellation).Returns((RaceStatistics?)null);
+        _raceStatisticsQueries.GetProfileResultsByUserIdAsync(userId, Cancellation).Returns([]);
 
         var profile = await _statisticsService.GetUserProfileAsync(userId, Cancellation);
 

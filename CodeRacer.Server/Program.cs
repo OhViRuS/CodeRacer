@@ -3,6 +3,8 @@ using CodeRacer.Server.Hubs;
 using CodeRacer.Server.Interfaces;
 using CodeRacer.Server.Repositories;
 using CodeRacer.Server.Services;
+using CodeRacer.Server.Services.Profile;
+using CodeRacer.Server.Services.SnippetExtraction;
 using CodeRacer.Server.Settings;
 using CodeRacer.Server.Strategies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -23,7 +25,13 @@ builder.Services.AddDbContext<CodeRacerDbContext>(options =>
 
 // Register repositories (scoped: new instance per HTTP request)
 builder.Services.AddScoped<IUserRepository, UserRepository>();
-builder.Services.AddScoped<IRaceResultRepository, RaceResultRepository>();
+// One repository per request behind four small interfaces, so each service asks only for the
+// queries it uses (Interface Segregation) and all of them share the request's DbContext.
+builder.Services.AddScoped<RaceResultRepository>();
+builder.Services.AddScoped<IRaceResultRepository>(sp => sp.GetRequiredService<RaceResultRepository>());
+builder.Services.AddScoped<IRaceHistoryQueries>(sp => sp.GetRequiredService<RaceResultRepository>());
+builder.Services.AddScoped<IRaceStatisticsQueries>(sp => sp.GetRequiredService<RaceResultRepository>());
+builder.Services.AddScoped<ILeaderboardQueries>(sp => sp.GetRequiredService<RaceResultRepository>());
 builder.Services.AddScoped<ILeaderboardSortStrategy, TypingSpeedLeaderboardSortStrategy>();
 builder.Services.AddScoped<ILeaderboardSortStrategy, AccuracyLeaderboardSortStrategy>();
 builder.Services.AddScoped<ILeaderboardSortStrategy, CompletionTimeLeaderboardSortStrategy>();
@@ -33,6 +41,11 @@ builder.Services.AddScoped<ICodeSnippetProvider>(sp => sp.GetRequiredService<ICo
 // Register services (scoped: new instance per HTTP request)
 builder.Services.AddScoped<IAuthenticationService, AuthenticationService>();
 builder.Services.AddScoped<IUserService, UserService>();
+// Profile: the service loads the data; the skill level rules, history sections and best
+// leaderboard placement are separate parts.
+builder.Services.AddSingleton<ISkillLevelClassifier, SkillLevelClassifier>();
+builder.Services.AddSingleton<IRaceHistorySummarizer, RaceHistorySummarizer>();
+builder.Services.AddScoped<IBestLeaderboardRankFinder, BestLeaderboardRankFinder>(); // uses the scoped repository
 builder.Services.AddScoped<IUserStatisticsService, UserStatisticsService>();
 // Decorated: the wrapper counts saved results, the real service stays unchanged.
 builder.Services.AddScoped<RaceResultService>();
@@ -49,6 +62,8 @@ builder.Services.AddScoped<IRecommendationService, RecommendationService>();
 builder.Services.AddSingleton<ILeaderboardCache, LeaderboardCache>(); // shared by all requests
 builder.Services.AddSingleton<ICodeRacerMetrics, CodeRacerMetrics>(); // shared counters, like the lobbies they count
 // Shared active multiplayer lobbies. Decorated: the wrapper records lobby and race metrics.
+builder.Services.AddSingleton<IRaceProgressCalculator, RaceProgressCalculator>();
+builder.Services.AddSingleton<ILobbyIdGenerator, RandomLobbyIdGenerator>();
 builder.Services.AddSingleton<LobbyManager>();
 builder.Services.AddSingleton<ILobbyManager>(services => new LobbyManagerMetricsDecorator(
     services.GetRequiredService<LobbyManager>(),
@@ -105,6 +120,13 @@ builder.Services.AddAuthorization();
 builder.Services.AddScoped<ISnippetSeeder, JsonSnippetSeeder>();
 builder.Services.AddScoped<IDatabaseInitializer, DatabaseInitializer>();
 builder.Services.AddSingleton<ISourceFileImporter, SourceFileImporter>();
+// Snippet extraction: one parser per language family, plus a shared formatter and filter.
+builder.Services.AddSingleton<IBlockStartFinder, MethodSignatureFinder>();
+builder.Services.AddSingleton<IBlockEndFinder, StructuralBraceMatcher>();
+builder.Services.AddSingleton<ICodeBlockParser, BraceBlockParser>();
+builder.Services.AddSingleton<ICodeBlockParser, PythonBlockParser>();
+builder.Services.AddSingleton<ISnippetFormatter, DedentSnippetFormatter>();
+builder.Services.AddSingleton<ISnippetFilter, LineCountSnippetFilter>();
 builder.Services.AddSingleton<ISourceSnippetExtractor, SourceSnippetExtractor>();
 
 // Health checks: the tag says which endpoint runs a check (see the MapHealthChecks calls below).

@@ -9,19 +9,19 @@ namespace CodeRacer.Server.Tests.Unit;
 
 public class LeaderboardServiceTests
 {
-    private readonly IRaceResultRepository _raceResultRepository = Substitute.For<IRaceResultRepository>();
+    private readonly ILeaderboardQueries _leaderboardQueries = Substitute.For<ILeaderboardQueries>();
     private readonly LeaderboardService _service;
 
     public LeaderboardServiceTests()
     {
         // A real cache (fresh per test, since xUnit creates a new instance of this class for each test).
-        _service = new LeaderboardService(_raceResultRepository, new LeaderboardCache(new FixedTimeProvider()));
+        _service = new LeaderboardService(_leaderboardQueries, new LeaderboardCache(new FixedTimeProvider()));
     }
 
     [Fact]
     public async Task GetAsync_SameQueryTwice_QueriesTheRepositoryOnce()
     {
-        _raceResultRepository.GetLeaderboardAsync(Arg.Any<LeaderboardQuery>(), Arg.Any<CancellationToken>())
+        _leaderboardQueries.GetLeaderboardAsync(Arg.Any<LeaderboardQuery>(), Arg.Any<CancellationToken>())
             .Returns(new[] { CreateRow("player", typingSpeed: 100, accuracy: 95, completionTime: 15) });
         var query = new LeaderboardQuery(LeaderboardSortBy.TypingSpeed, ProgrammingLanguage.CSharp, Difficulty.Easy);
 
@@ -29,7 +29,7 @@ public class LeaderboardServiceTests
         var second = await _service.GetAsync(query, CancellationToken.None);
 
         Assert.Same(first, second);
-        await _raceResultRepository.Received(1).GetLeaderboardAsync(
+        await _leaderboardQueries.Received(1).GetLeaderboardAsync(
             Arg.Any<LeaderboardQuery>(),
             Arg.Any<CancellationToken>());
     }
@@ -37,7 +37,7 @@ public class LeaderboardServiceTests
     [Fact]
     public async Task GetAsync_CachedResult_CannotBeModified()
     {
-        _raceResultRepository.GetLeaderboardAsync(Arg.Any<LeaderboardQuery>(), Arg.Any<CancellationToken>())
+        _leaderboardQueries.GetLeaderboardAsync(Arg.Any<LeaderboardQuery>(), Arg.Any<CancellationToken>())
             .Returns(new[] { CreateRow("player", typingSpeed: 100, accuracy: 95, completionTime: 15) });
 
         var result = await _service.GetAsync(
@@ -55,7 +55,7 @@ public class LeaderboardServiceTests
     [InlineData("LOOPS")]
     public async Task GetAsync_TopicsDifferingOnlyInSpacesOrCase_ShareOneCacheEntry(string sameTopic)
     {
-        _raceResultRepository.GetLeaderboardAsync(Arg.Any<LeaderboardQuery>(), Arg.Any<CancellationToken>())
+        _leaderboardQueries.GetLeaderboardAsync(Arg.Any<LeaderboardQuery>(), Arg.Any<CancellationToken>())
             .Returns(Array.Empty<LeaderboardRow>());
 
         await _service.GetAsync(
@@ -65,7 +65,7 @@ public class LeaderboardServiceTests
             new LeaderboardQuery(LeaderboardSortBy.TypingSpeed, ProgrammingLanguage.CSharp, Difficulty.Easy, Topic: sameTopic),
             CancellationToken.None);
 
-        await _raceResultRepository.Received(1).GetLeaderboardAsync(
+        await _leaderboardQueries.Received(1).GetLeaderboardAsync(
             Arg.Any<LeaderboardQuery>(),
             Arg.Any<CancellationToken>());
     }
@@ -75,7 +75,7 @@ public class LeaderboardServiceTests
     {
         var slower = CreateRow("slower", typingSpeed: 80, accuracy: 95, completionTime: 20);
         var faster = CreateRow("faster", typingSpeed: 120, accuracy: 90, completionTime: 15);
-        _raceResultRepository.GetLeaderboardAsync(Arg.Any<LeaderboardQuery>(), Arg.Any<CancellationToken>())
+        _leaderboardQueries.GetLeaderboardAsync(Arg.Any<LeaderboardQuery>(), Arg.Any<CancellationToken>())
             .Returns(new[] { faster, slower });
 
         var result = await _service.GetAsync(
@@ -105,7 +105,7 @@ public class LeaderboardServiceTests
     {
         var slower = CreateRow("slower", typingSpeed: 80, accuracy: 95, completionTime: 20);
         var faster = CreateRow("faster", typingSpeed: 120, accuracy: 95, completionTime: 15);
-        _raceResultRepository.GetLeaderboardAsync(Arg.Any<LeaderboardQuery>(), Arg.Any<CancellationToken>())
+        _leaderboardQueries.GetLeaderboardAsync(Arg.Any<LeaderboardQuery>(), Arg.Any<CancellationToken>())
             .Returns(new[] { faster, slower });
 
         var result = await _service.GetAsync(
@@ -123,7 +123,7 @@ public class LeaderboardServiceTests
     {
         var slower = CreateRow("slower", typingSpeed: 120, accuracy: 95, completionTime: 20);
         var faster = CreateRow("faster", typingSpeed: 100, accuracy: 90, completionTime: 15);
-        _raceResultRepository.GetLeaderboardAsync(Arg.Any<LeaderboardQuery>(), Arg.Any<CancellationToken>())
+        _leaderboardQueries.GetLeaderboardAsync(Arg.Any<LeaderboardQuery>(), Arg.Any<CancellationToken>())
             .Returns(new[] { faster, slower });
 
         var result = await _service.GetAsync(
@@ -142,7 +142,7 @@ public class LeaderboardServiceTests
     {
         var earlier = CreateRow("zebra", 100, 95, 15, DateTime.UtcNow.AddMinutes(-1));
         var later = CreateRow("alpha", 100, 95, 15, DateTime.UtcNow);
-        _raceResultRepository.GetLeaderboardAsync(Arg.Any<LeaderboardQuery>(), Arg.Any<CancellationToken>())
+        _leaderboardQueries.GetLeaderboardAsync(Arg.Any<LeaderboardQuery>(), Arg.Any<CancellationToken>())
             .Returns(new[] { earlier, later });
 
         var result = await _service.GetAsync(
@@ -162,7 +162,7 @@ public class LeaderboardServiceTests
         var rows = Enumerable.Range(1, 3)
             .Select(index => CreateRow($"user{index}", index * 10, 90, index * 10))
             .ToArray();
-        _raceResultRepository.GetLeaderboardAsync(Arg.Any<LeaderboardQuery>(), Arg.Any<CancellationToken>())
+        _leaderboardQueries.GetLeaderboardAsync(Arg.Any<LeaderboardQuery>(), Arg.Any<CancellationToken>())
             .Returns(rows);
 
         var result = await _service.GetAsync(
@@ -181,7 +181,7 @@ public class LeaderboardServiceTests
     [Fact]
     public async Task GetAsync_TrimsAndLowercasesTopicBeforeRepositoryQuery()
     {
-        _raceResultRepository.GetLeaderboardAsync(Arg.Any<LeaderboardQuery>(), Arg.Any<CancellationToken>())
+        _leaderboardQueries.GetLeaderboardAsync(Arg.Any<LeaderboardQuery>(), Arg.Any<CancellationToken>())
             .Returns(Array.Empty<LeaderboardRow>());
 
         await _service.GetAsync(
@@ -192,7 +192,7 @@ public class LeaderboardServiceTests
                 Topic: "  Loops  "),
             CancellationToken.None);
 
-        await _raceResultRepository.Received(1).GetLeaderboardAsync(
+        await _leaderboardQueries.Received(1).GetLeaderboardAsync(
             Arg.Is<LeaderboardQuery>(query => query.Topic == "loops"),
             Arg.Any<CancellationToken>());
     }
@@ -212,7 +212,7 @@ public class LeaderboardServiceTests
                     Limit: limit),
                 CancellationToken.None));
 
-        Assert.Empty(_raceResultRepository.ReceivedCalls());
+        Assert.Empty(_leaderboardQueries.ReceivedCalls());
     }
 
     private static LeaderboardRow CreateRow(

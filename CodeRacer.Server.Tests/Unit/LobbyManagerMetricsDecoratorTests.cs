@@ -20,7 +20,7 @@ public class LobbyManagerMetricsDecoratorTests
     public LobbyManagerMetricsDecoratorTests()
     {
         _lobbyManager = new LobbyManagerMetricsDecorator(
-            new LobbyManager(new FixedTimeProvider()),
+            LobbyManagerFactory.Create(new FixedTimeProvider()),
             new CodeRacerMetrics(_meterFactory));
     }
 

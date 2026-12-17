@@ -1,6 +1,7 @@
 using CodeRacer.Server.Data;
 using CodeRacer.Server.Models;
 using CodeRacer.Server.Repositories;
+using CodeRacer.Server.Tests.TestDoubles;
 using Microsoft.EntityFrameworkCore;
 
 namespace CodeRacer.Server.Tests.Unit;
@@ -185,7 +186,7 @@ public class RepositoryContractTests
     {
         // Arrange
         var context = CreateTestDbContext();
-        var repository = new RaceResultRepository(context);
+        var repository = new RaceResultRepository(context, LeaderboardSortStrategies.All());
         var userId = Guid.NewGuid();
         var result1 = new RaceResult(TimeSpan.FromSeconds(30), 100, 95) { UserId = userId, CodeSnippetId = Guid.NewGuid() };
         var result2 = new RaceResult(TimeSpan.FromSeconds(25), 110, 96) { UserId = userId, CodeSnippetId = Guid.NewGuid() };
@@ -208,7 +209,7 @@ public class RepositoryContractTests
     {
         // Arrange
         var context = CreateTestDbContext();
-        var repository = new RaceResultRepository(context);
+        var repository = new RaceResultRepository(context, LeaderboardSortStrategies.All());
         var userId = Guid.NewGuid();
 
         for (int i = 0; i < 10; i++)
@@ -238,7 +239,7 @@ public class RepositoryContractTests
     {
         // Arrange
         var context = CreateTestDbContext();
-        var repository = new RaceResultRepository(context);
+        var repository = new RaceResultRepository(context, LeaderboardSortStrategies.All());
         var userId = Guid.NewGuid();
         var baseDate = new DateTime(2024, 1, 15, 0, 0, 0, DateTimeKind.Utc);
 
@@ -293,7 +294,7 @@ public class RepositoryContractTests
     {
         // Arrange
         var context = CreateTestDbContext();
-        var repository = new RaceResultRepository(context);
+        var repository = new RaceResultRepository(context, LeaderboardSortStrategies.All());
         var userId = Guid.NewGuid();
         var start = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         foreach (var daysAgo in new[] { 3, 1, 2 })
@@ -315,7 +316,7 @@ public class RepositoryContractTests
     {
         // Arrange
         var context = CreateTestDbContext();
-        var repository = new RaceResultRepository(context);
+        var repository = new RaceResultRepository(context, LeaderboardSortStrategies.All());
         var userId = Guid.NewGuid();
         var start = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         var races = new[]
@@ -350,7 +351,7 @@ public class RepositoryContractTests
     {
         // Arrange - stored rows from before the cap could be this large; the total must still be exact
         var context = CreateTestDbContext();
-        var repository = new RaceResultRepository(context);
+        var repository = new RaceResultRepository(context, LeaderboardSortStrategies.All());
         var userId = Guid.NewGuid();
         for (var i = 0; i < 2; i++)
         {
@@ -370,7 +371,7 @@ public class RepositoryContractTests
     public async Task RaceResultRepository_GetStatisticsByUserIdAsync_NoRaces_ReturnsNull()
     {
         // Arrange
-        var repository = new RaceResultRepository(CreateTestDbContext());
+        var repository = new RaceResultRepository(CreateTestDbContext(), LeaderboardSortStrategies.All());
 
         // Act
         var stats = await repository.GetStatisticsByUserIdAsync(Guid.NewGuid(), CancellationToken.None);
@@ -412,7 +413,8 @@ public class RepositoryContractTests
     }
 
     /// <summary>Exposes the protected generic method with a non-date sort key, the way a leaderboard would use it.</summary>
-    private sealed class TopSpeedRaceResultRepository(CodeRacerDbContext context) : RaceResultRepository(context)
+    private sealed class TopSpeedRaceResultRepository(CodeRacerDbContext context)
+        : RaceResultRepository(context, LeaderboardSortStrategies.All())
     {
         public Task<IReadOnlyList<RaceResult>> GetTopBySpeedAsync(int count, CancellationToken cancellationToken) =>
             FindOrderedDescendingAsync(r => true, r => r.TypingSpeed, count, cancellationToken);
@@ -442,7 +444,7 @@ public class RepositoryContractTests
     {
         // Arrange
         var context = CreateTestDbContext();
-        var repository = new RaceResultRepository(context);
+        var repository = new RaceResultRepository(context, LeaderboardSortStrategies.All());
         var cts = new CancellationTokenSource();
         cts.Cancel();
 
