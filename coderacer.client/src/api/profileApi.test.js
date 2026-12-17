@@ -1,0 +1,42 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fetchMyProfile } from './profileApi';
+import { NETWORK_ERROR_MESSAGE } from './apiErrors';
+import { jsonResponse } from '../test/http';
+
+describe('fetchMyProfile', () => {
+    const fetchMock = vi.fn();
+
+    beforeEach(() => {
+        fetchMock.mockReset();
+        vi.stubGlobal('fetch', fetchMock);
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('loads the signed-in player profile with the bearer token', async () => {
+        const profile = { skillLevel: 'Getting started' };
+        fetchMock.mockResolvedValue(jsonResponse(profile));
+
+        await expect(fetchMyProfile('jwt')).resolves.toEqual(profile);
+        expect(fetchMock).toHaveBeenCalledWith('/api/users/me/profile', {
+            headers: { Authorization: 'Bearer jwt' }
+        });
+    });
+
+    it('keeps the 401 status for an expired session', async () => {
+        fetchMock.mockResolvedValue(jsonResponse({}, { status: 401 }));
+
+        await expect(fetchMyProfile('expired')).rejects.toMatchObject({
+            message: 'Failed to load profile',
+            status: 401
+        });
+    });
+
+    it('throws the network message when the server cannot be reached', async () => {
+        fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+
+        await expect(fetchMyProfile('jwt')).rejects.toThrow(NETWORK_ERROR_MESSAGE);
+    });
+});
