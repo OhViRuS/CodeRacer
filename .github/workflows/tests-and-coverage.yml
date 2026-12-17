@@ -19,9 +19,9 @@ concurrency:
 
 jobs:
   # Back-end tests against a real Postgres container, front-end tests, and the combined
-  # coverage check: the lower of the combined line and branch coverage must reach the minimum
-  # below (target 80%, currently 35%). The back end alone must also keep 80% line coverage
-  # (the script's default floor), so back-end coverage cannot regress while the minimum ramps up.
+  # coverage check: the lower of the combined line and branch coverage must reach the 80%
+  # minimum below. The back end alone must also keep 80% line coverage (the script's default
+  # floor), so its coverage cannot drop even when front-end coverage is well above the minimum.
   test-and-coverage:
     runs-on: ubuntu-latest
     timeout-minutes: 15          # instead of the default 6 hours, if anything hangs
@@ -49,10 +49,9 @@ jobs:
       - name: Run tests and check combined coverage
         shell: pwsh
         env:
-          # The target is 80. Combined coverage was about 40% (line 60%, branch 40%) when this check
-          # was added, so it starts below that with some margin, stops the number from dropping,
-          # and is raised step by step as tests are added, until it reaches 80.
-          COVERAGE_MINIMUM_PERCENT: '35'
+          # The 80% target (the lab requirement). It started at 35% while the front end was mostly
+          # untested and was raised to 80% once combined coverage passed it (line 93%, branch 86%).
+          COVERAGE_MINIMUM_PERCENT: '80'
         run: ./scripts/coverage.ps1
 
       - name: Upload coverage report
