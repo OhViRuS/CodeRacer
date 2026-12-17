@@ -1,29 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
-import {
-    fetchImportRules,
-    formatMegabytes,
-    importSourceFile,
-    validateSourceFile
-} from '../api/importApi';
-import { LANGUAGE_LABELS } from '../utils/languageLabels';
+import { useRef } from 'react';
+import { formatMegabytes } from '../api/importApi';
+import ImportPreview from './ImportPreview';
+import useSourceFileImport from '../hooks/useSourceFileImport';
 import '../styles/SourceFileImport.css';
 
-const PREVIEW_LINES = 10;
-
+// The "Import your own code" card. The rules, checking and uploading live in
+// useSourceFileImport and the result is shown by ImportPreview; this component only offers
+// the file picker and shows the import's status.
 function SourceFileImport({ onStartChallenge }) {
     const inputRef = useRef(null);
-    const [imported, setImported] = useState(null);
-    const [error, setError] = useState(null);
-    const [isImporting, setIsImporting] = useState(false);
-    const [rules, setRules] = useState(null);
-    const [rulesError, setRulesError] = useState(null);
-
-    // The supported extensions and the size limit come from the server.
-    useEffect(() => {
-        fetchImportRules()
-            .then(setRules)
-            .catch(e => setRulesError(e.message));
-    }, []);
+    const { rules, rulesError, imported, error, isImporting, importFile } = useSourceFileImport();
 
     function handleFileChange(event) {
         const input = event.target;
@@ -32,32 +18,8 @@ function SourceFileImport({ onStartChallenge }) {
         // Reset so the same file can be selected again.
         input.value = '';
 
-        if (!file) {
-            return;
-        }
-
-        const validationError = validateSourceFile(file, rules);
-        if (validationError) {
-            setImported(null);
-            setError(validationError);
-            return;
-        }
-
-        setError(null);
-        setIsImporting(true);
-
-        importSourceFile(file)
-            .then(setImported)
-            .catch(e => {
-                setImported(null);
-                setError(e.message);
-            })
-            .finally(() => setIsImporting(false));
+        importFile(file);
     }
-
-    const lines = imported ? imported.content.split('\n') : [];
-    const snippets = imported?.snippets ?? [];
-    const currentSnippet = snippets[0] ?? null;
 
     return (
         <div className="lobby-card import-card">
@@ -91,43 +53,7 @@ function SourceFileImport({ onStartChallenge }) {
                 </p>
             )}
 
-            {imported && (
-                <>
-                    <p>
-                        <strong>{imported.fileName}</strong>
-                        {' - '}
-                        {LANGUAGE_LABELS[imported.language] ?? imported.language}
-                        {', '}
-                        {lines.length} lines
-                    </p>
-
-                    <pre>
-                        {lines.slice(0, PREVIEW_LINES).join('\n')}
-                        {lines.length > PREVIEW_LINES ? '\n...' : ''}
-                    </pre>
-
-                    <h4>Extracted snippets ({snippets.length})</h4>
-
-                    {currentSnippet ? (
-                        <>
-                            <p>
-                                <strong>First snippet of {snippets.length}</strong>
-                            </p>
-
-                            <pre>{currentSnippet.code}</pre>
-
-                            <button
-                                className="primary-btn"
-                                onClick={() => onStartChallenge(imported.language, snippets)}
-                            >
-                                Start Challenge
-                            </button>
-                        </>
-                    ) : (
-                        <p>No suitable snippets were found.</p>
-                    )}
-                </>
-            )}
+            {imported && <ImportPreview imported={imported} onStartChallenge={onStartChallenge} />}
         </div>
     );
 }

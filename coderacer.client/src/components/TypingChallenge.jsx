@@ -1,39 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
 import RaceResults from './RaceResults';
 import StatCard from './StatCard';
-import { fetchCodeSnippet } from '../api/codeSnippetsApi';
 import SaveStatus from './SaveStatus';
+import MultiplayerStandings from './MultiplayerStandings';
+import TypingProgressBar from './TypingProgressBar';
+import useChallengeSnippet from '../hooks/useChallengeSnippet';
+import useMultiplayerResult from '../hooks/useMultiplayerResult';
+import useRaceProgressSender from '../hooks/useRaceProgressSender';
 import useSaveRaceResult from '../hooks/useSaveRaceResult';
 import useTypingChallenge from '../hooks/useTypingChallenge';
-import { updateProgress } from '../api/raceHubApi';
 
-function PlayerLane({ player, position = null }) {
-    const percent = Math.min(100, Math.max(0, Math.round(player.progressPercentage)));
-
-    return (
-        <div className="multiplayer-player">
-            <div className="lane-head">
-                <span className="lane-name">
-                    {position ? `${position}. ` : ''}
-                    {player.userName}
-                </span>
-
-                <span className="lane-stats">
-                    {percent}% · {Math.round(player.wpm)} WPM
-                    {player.isFinished && <span className="lane-finished"> · Finished</span>}
-                </span>
-            </div>
-
-            <div className="lane-track">
-                <div
-                    className={player.isFinished ? 'lane-fill is-finished' : 'lane-fill'}
-                    style={{ width: `${percent}%` }}
-                />
-            </div>
-        </div>
-    );
-}
-
+// One typing challenge: single player, imported code, a recommended snippet or a multiplayer race.
+// This component only puts the screen together. Each rule lives in its own hook:
+// which snippet to type (useChallengeSnippet), typing and scoring (useTypingChallenge),
+// sending multiplayer progress (useRaceProgressSender), the multiplayer standings and when to
+// save (useMultiplayerResult), and saving the result (useSaveRaceResult).
 function TypingChallenge({
     language,
     difficulty = null,
@@ -54,42 +34,16 @@ function TypingChallenge({
     onSessionExpired,
     onResultSaved
 }) {
-    const [fetchedSnippet, setFetchedSnippet] = useState(null);
-    const [error, setError] = useState(null);
-    const [saveFallbackReady, setSaveFallbackReady] = useState(false);
-    const progressTimeoutRef = useRef(null);
-    const pendingProgressRef = useRef('');
+    const isMultiplayer = Boolean(multiplayerSnippet);
 
-    const snippet = multiplayerSnippet
-        ? multiplayerSnippet
-        : importedSnippet
-          ? { codeText: importedSnippet.code }
-          : (codeSnippet ?? fetchedSnippet);
-
-    useEffect(() => {
-        if (importedSnippet || multiplayerSnippet || codeSnippet) {
-            return;
-        }
-
-        let cancelled = false;
-
-        fetchCodeSnippet(language, difficulty, topic)
-            .then(data => {
-                if (!cancelled) {
-                    setFetchedSnippet(data);
-                    setError(null);
-                }
-            })
-            .catch(error => {
-                if (!cancelled) {
-                    setError(error.message);
-                }
-            });
-
-        return () => {
-            cancelled = true;
-        };
-    }, [language, difficulty, topic, codeSnippet, importedSnippet, multiplayerSnippet]);
+    const { snippet, error } = useChallengeSnippet({
+        language,
+        difficulty,
+        topic,
+        codeSnippet,
+        importedSnippet,
+        multiplayerSnippet
+    });
 
     const {
         typedText,
@@ -105,100 +59,20 @@ function TypingChallenge({
         resetChallenge
     } = useTypingChallenge(snippet);
 
-    function handleChallengeTyping(event) {
-        const value = event.target.value.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
-
-        handleTyping(event);
-
-        if (!multiplayerSnippet || !raceConnection) {
-            return;
-        }
-
-        pendingProgressRef.current = value;
-
-        if (value === normalizedSnippetText) {
-            if (progressTimeoutRef.current !== null) {
-                clearTimeout(progressTimeoutRef.current);
-                progressTimeoutRef.current = null;
-            }
-
-            void updateProgress(raceConnection, value).catch(() => {
-                // Progress updates are best-effort.
-            });
-
-            return;
-        }
-
-        if (progressTimeoutRef.current !== null) {
-            return;
-        }
-
-        progressTimeoutRef.current = setTimeout(() => {
-            progressTimeoutRef.current = null;
-
-            void updateProgress(raceConnection, pendingProgressRef.current).catch(() => {
-                // Progress updates are best-effort.
-            });
-        }, 150);
-    }
-
-    useEffect(() => {
-        return () => {
-            if (progressTimeoutRef.current !== null) {
-                clearTimeout(progressTimeoutRef.current);
-                progressTimeoutRef.current = null;
-            }
-        };
-    }, []);
-
-    const displayedMultiplayerPlayers = (multiplayerFinishedLobby?.players ?? multiplayerPlayers)
-        .map(player => {
-            if (multiplayerFinishedLobby) {
-                return player;
-            }
-
-            const progress = playerProgress[player.connectionId];
-
-            return progress ? { ...player, ...progress } : player;
-        })
-        .slice()
-        .sort((a, b) => {
-            if (a.finishedAt && b.finishedAt) {
-                return new Date(a.finishedAt) - new Date(b.finishedAt);
-            }
-
-            if (a.finishedAt) return -1;
-            if (b.finishedAt) return 1;
-
-            return b.progressPercentage - a.progressPercentage;
-        });
-
-    const currentPlayer = displayedMultiplayerPlayers.find(
-        player => player.connectionId === raceConnection?.connectionId
+    const sendProgress = useRaceProgressSender(
+        isMultiplayer ? raceConnection : null,
+        normalizedSnippetText
     );
-    const useServerWpm =
-        Boolean(multiplayerSnippet) &&
-        Boolean(currentPlayer?.isFinished) &&
-        !saveFallbackReady &&
-        currentPlayer?.wpm != null;
 
-    const displayedWpm = useServerWpm ? Math.round(currentPlayer.wpm) : wpm;
-
-    useEffect(() => {
-        if (!isCompleted || !multiplayerSnippet || currentPlayer?.isFinished) {
-            return;
-        }
-
-        const timeout = setTimeout(() => {
-            setSaveFallbackReady(true);
-        }, 2000);
-
-        return () => clearTimeout(timeout);
-    }, [isCompleted, multiplayerSnippet, currentPlayer?.isFinished]);
-
-    const isReadyToSave =
-        isCompleted &&
-        (!multiplayerSnippet || Boolean(currentPlayer?.isFinished) || saveFallbackReady);
+    const { standings, displayedWpm, isReadyToSave, resetSaveFallback } = useMultiplayerResult({
+        isMultiplayer,
+        players: multiplayerPlayers,
+        playerProgress,
+        finishedLobby: multiplayerFinishedLobby,
+        connectionId: raceConnection?.connectionId,
+        isCompleted,
+        localWpm: wpm
+    });
 
     const saveResult = useSaveRaceResult({
         isCompleted: isReadyToSave,
@@ -212,9 +86,14 @@ function TypingChallenge({
         onResultSaved
     });
 
+    function handleChallengeTyping(event) {
+        handleTyping(event);
+        sendProgress(event.target.value.replace(/\r\n/g, '\n').replace(/\r/g, '\n'));
+    }
+
     function handleNextSnippet() {
         resetChallenge();
-        setSaveFallbackReady(false);
+        resetSaveFallback();
         saveResult.reset();
         onNextSnippet();
     }
@@ -235,6 +114,7 @@ function TypingChallenge({
     if (!snippet) {
         return <p className="challenge-placeholder">Loading challenge...</p>;
     }
+
     if (isCompleted) {
         return (
             <div key="results" className="typing-challenge results-screen">
@@ -247,18 +127,12 @@ function TypingChallenge({
                     mistakes={mistakes}
                 />
 
-                {multiplayerSnippet && (
-                    <div className="multiplayer-progress">
-                        <h3>{multiplayerFinishedLobby ? 'Final Standings' : 'Players'}</h3>
-
-                        {displayedMultiplayerPlayers.map((player, index) => (
-                            <PlayerLane
-                                key={player.connectionId}
-                                player={player}
-                                position={multiplayerFinishedLobby ? index + 1 : null}
-                            />
-                        ))}
-                    </div>
+                {isMultiplayer && (
+                    <MultiplayerStandings
+                        title={multiplayerFinishedLobby ? 'Final Standings' : 'Players'}
+                        players={standings}
+                        showPositions={Boolean(multiplayerFinishedLobby)}
+                    />
                 )}
 
                 <SaveStatus
@@ -273,7 +147,7 @@ function TypingChallenge({
                     <button className="primary-btn" onClick={handleNextSnippet}>
                         Next Snippet
                     </button>
-                ) : multiplayerSnippet && !multiplayerFinishedLobby ? (
+                ) : isMultiplayer && !multiplayerFinishedLobby ? (
                     <>
                         <p className="challenge-placeholder">
                             Waiting for other players to finish...
@@ -298,49 +172,17 @@ function TypingChallenge({
         <div key="challenge" className="typing-challenge">
             <h2 className="challenge-title">Typing Challenge</h2>
 
-            {multiplayerSnippet && (
-                <div className="multiplayer-progress">
-                    <h3>Players</h3>
-
-                    {displayedMultiplayerPlayers.map(player => (
-                        <PlayerLane key={player.connectionId} player={player} />
-                    ))}
-                </div>
-            )}
+            {isMultiplayer && <MultiplayerStandings title="Players" players={standings} />}
 
             <div className="code-area">
                 <p className="section-label">CODE TO TYPE</p>
 
                 <pre className="code-display">{snippet.codeText}</pre>
 
-                <div className="progress-section">
-                    <div className="progress-labels">
-                        <span>START</span>
-                        <span>FINISH</span>
-                    </div>
-
-                    <div className="progress-track">
-                        <div
-                            className="progress-fill"
-                            style={{
-                                width: `${(correctCharacters / normalizedSnippetText.length) * 100}%`
-                            }}
-                        />
-
-                        <span
-                            className="progress-marker"
-                            style={{
-                                left: `${(correctCharacters / normalizedSnippetText.length) * 100}%`
-                            }}
-                        >
-                            &lt;/&gt;
-                        </span>
-                    </div>
-
-                    <div className="progress-percentage">
-                        {Math.round((correctCharacters / normalizedSnippetText.length) * 100)}%
-                    </div>
-                </div>
+                <TypingProgressBar
+                    correctCharacters={correctCharacters}
+                    totalCharacters={normalizedSnippetText.length}
+                />
 
                 <div className="typing-warning-container">
                     {!isCorrectSoFar && <div className="typing-warning">✕ Incorrect character</div>}
@@ -370,7 +212,7 @@ function TypingChallenge({
                 <StatCard label="Time" value={`${elapsedTime.toFixed(1)}s`} />
             </div>
 
-            {multiplayerSnippet && (
+            {isMultiplayer && (
                 <>
                     {multiplayerError && <p className="auth-error">{multiplayerError}</p>}
 
@@ -386,7 +228,7 @@ function TypingChallenge({
                 </>
             )}
 
-            {!multiplayerSnippet && !importedSnippet && (
+            {!isMultiplayer && !importedSnippet && (
                 <div className="lobby-actions">
                     <button type="button" className="secondary-btn" onClick={onExit}>
                         Back to Lobby

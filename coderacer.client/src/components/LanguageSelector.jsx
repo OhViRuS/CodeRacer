@@ -1,39 +1,19 @@
-import { useEffect, useState } from 'react';
+import FilterSelector from './FilterSelector';
+import useFilterOptions from '../hooks/useFilterOptions';
 import { fetchLanguages } from '../api/codeSnippetsApi';
 import { LANGUAGE_LABELS } from '../utils/languageLabels';
 
 function LanguageSelector({ selectedLanguage, onLanguageSelected }) {
-    const [languages, setLanguages] = useState([]);
-    const [error, setError] = useState(null);
-
-    // Load the list of available languages once.
-    useEffect(() => {
-        fetchLanguages()
-            .then(setLanguages)
-            .catch(e => setError(e.message));
-    }, []);
+    const { options, error } = useFilterOptions(fetchLanguages, []);
 
     return (
-        <div className="filter-group">
-            <h3>Language</h3>
-
-            {error && <p className="filter-error">{error}</p>}
-
-            <div className="button-container wrap-buttons">
-                {languages.map(name => (
-                    <button
-                        key={name}
-                        className={
-                            selectedLanguage === name ? 'primary-btn selected' : 'secondary-btn'
-                        }
-                        aria-pressed={selectedLanguage === name}
-                        onClick={() => onLanguageSelected(name)}
-                    >
-                        {LANGUAGE_LABELS[name] ?? name}
-                    </button>
-                ))}
-            </div>
-        </div>
+        <FilterSelector
+            title="Language"
+            error={error}
+            options={options.map(name => ({ value: name, label: LANGUAGE_LABELS[name] ?? name }))}
+            selected={selectedLanguage}
+            onSelect={onLanguageSelected}
+        />
     );
 }
 
