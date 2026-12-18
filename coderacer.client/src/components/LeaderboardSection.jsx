@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import LeaderboardPanel from './LeaderboardPanel';
 
-function LeaderboardSection() {
+function LeaderboardSection({ onSelectPlayer }) {
     const [isOpen, setIsOpen] = useState(false);
 
     return (
@@ -15,7 +15,7 @@ function LeaderboardSection() {
                 {isOpen ? 'Hide leaderboard' : 'Leaderboard'}
             </button>
 
-            {isOpen && <LeaderboardPanel />}
+            {isOpen && <LeaderboardPanel onSelectPlayer={onSelectPlayer} />}
         </div>
     );
 }

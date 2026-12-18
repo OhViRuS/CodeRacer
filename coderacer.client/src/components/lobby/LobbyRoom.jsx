@@ -35,7 +35,8 @@ function LobbyRoom({
     onCopyInviteLink,
     onStartGame,
     onCloseLobby,
-    onLeaveLobby
+    onLeaveLobby,
+    onSelectPlayer
 }) {
     const { selectedLanguage, selectLanguage } = useLanguage();
     const [selectedDifficulty, setSelectedDifficulty] = useState(null);
@@ -59,13 +60,31 @@ function LobbyRoom({
 
             <ul>
                 {lobby.players.map(player => (
-                    <li key={player.connectionId}>{player.userName}</li>
+                    <li
+                        key={player.connectionId}
+                        className={
+                            onSelectPlayer && player.userId ? 'lobby-player-clickable' : undefined
+                        }
+                    >
+                        {onSelectPlayer && player.userId ? (
+                            <button
+                                type="button"
+                                className="lobby-player-btn"
+                                onClick={() => onSelectPlayer(player.userId, player.userName)}
+                                title={`View ${player.userName}'s profile`}
+                            >
+                                {player.userName}
+                            </button>
+                        ) : (
+                            player.userName
+                        )}
+                    </li>
                 ))}
             </ul>
 
             {error && <p className="auth-error">{error}</p>}
 
-            {isHost && (
+            {isHost ? (
                 <CodeSnippetDisplay
                     key={lobby.id}
                     selectedLanguage={selectedLanguage}
@@ -76,6 +95,10 @@ function LobbyRoom({
                     onTopicSelected={setSelectedTopic}
                     onSnippetLoaded={setPreviewSnippetId}
                 />
+            ) : (
+                <p className="lobby-waiting-status" role="status">
+                    Waiting for {lobby.hostUserName || 'the host'} to start the game...
+                </p>
             )}
 
             <div className="lobby-actions">

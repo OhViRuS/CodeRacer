@@ -10,7 +10,7 @@ public interface ILobbyManager
 {
     /// <summary>Creates a lobby with the caller as host, leaving any lobby the caller was in.</summary>
     /// <exception cref="InvalidOperationException">No usable lobby code could be generated.</exception>
-    LobbyRoom CreateLobby(string hostConnectionId, string hostUserName);
+    LobbyRoom CreateLobby(string hostConnectionId, string hostUserName, Guid? hostUserId = null);
 
     /// <summary>Finds a lobby by its code (case-insensitive).</summary>
     LobbyRoom? GetLobby(string lobbyId);
@@ -22,7 +22,12 @@ public interface ILobbyManager
     /// Adds a player to a lobby that is not currently racing and not full.
     /// The caller leaves their previous lobby only when joining the new one succeeds.
     /// </summary>
-    JoinLobbyResult JoinLobby(string lobbyId, string connectionId, string userName, out LobbyRoom? room);
+    JoinLobbyResult JoinLobby(
+        string lobbyId,
+        string connectionId,
+        string userName,
+        out LobbyRoom? room,
+        Guid? userId = null);
 
     /// <summary>
     /// Adds a player to a lobby that is not currently racing and not full.
@@ -34,7 +39,8 @@ public interface ILobbyManager
         string connectionId,
         string userName,
         out LobbyRoom? room,
-        out LeaveLobbyResult? leftPreviousLobby);
+        out LeaveLobbyResult? leftPreviousLobby,
+        Guid? userId = null);
 
     /// <summary>Starts a race with <paramref name="snippet"/> for every player. Only the host can start it.</summary>
     StartRaceResult StartRace(string lobbyId, string hostConnectionId, CodeSnippet snippet, out LobbyRoom? room);

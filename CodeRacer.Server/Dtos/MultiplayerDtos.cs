@@ -9,7 +9,8 @@ public record LobbyPlayerDto(
     double ProgressPercentage,
     double Wpm,
     bool IsFinished,
-    DateTime? FinishedAt);
+    DateTime? FinishedAt,
+    Guid? UserId = null);
 
 public record LobbyRoomDto(
     string Id,

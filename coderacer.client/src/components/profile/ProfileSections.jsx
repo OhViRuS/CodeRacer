@@ -45,7 +45,7 @@ export function PerformanceTrend({ trend }) {
     );
 }
 
-export function LeaderboardPlacement({ placement }) {
+export function LeaderboardPlacement({ placement, isOwnProfile = true }) {
     return (
         <ProfileSection title="Best leaderboard placement">
             <div className="profile-rank-card">
@@ -55,19 +55,23 @@ export function LeaderboardPlacement({ placement }) {
                 <p>
                     {placement.rank
                         ? `${placement.sortBy} · ${placement.language} · ${placement.difficulty} · ${placement.topic ?? 'All topics'}`
-                        : 'Complete a race to appear on the leaderboard.'}
+                        : isOwnProfile
+                          ? 'Complete a race to appear on the leaderboard.'
+                          : 'No leaderboard placement yet.'}
                 </p>
             </div>
         </ProfileSection>
     );
 }
 
-export function LanguagePerformance({ languageStats }) {
+export function LanguagePerformance({ languageStats, isOwnProfile = true }) {
     return (
         <ProfileSection title="Language performance">
             {languageStats.length === 0 ? (
                 <p className="profile-muted">
-                    Your language breakdown will appear after your first race.
+                    {isOwnProfile
+                        ? 'Your language breakdown will appear after your first race.'
+                        : 'No language stats recorded yet.'}
                 </p>
             ) : (
                 <div className="profile-language-list">
@@ -119,11 +123,15 @@ export function PersonalBests({ statistics, latestRace }) {
 
 export const RECENT_RACES_SHOWN = 5;
 
-export function RecentRaces({ results }) {
+export function RecentRaces({ results, isOwnProfile = true }) {
     return (
         <ProfileSection title="Recent races">
             {results.length === 0 ? (
-                <p className="profile-muted">Your completed races will appear here.</p>
+                <p className="profile-muted">
+                    {isOwnProfile
+                        ? 'Your completed races will appear here.'
+                        : 'No completed races yet.'}
+                </p>
             ) : (
                 <div className="profile-races">
                     {results.slice(0, RECENT_RACES_SHOWN).map(result => (

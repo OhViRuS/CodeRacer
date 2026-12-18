@@ -134,4 +134,31 @@ public class UsersController(
         var profile = await _userStatisticsService.GetUserProfileAsync(userId, cancellationToken);
         return profile == null ? NotFound() : Ok(profile);
     }
+
+    /// <summary>
+    /// Gets the public profile dashboard data for a specific user (no email address).
+    /// Returns 200 (OK) with the public profile dashboard,
+    /// 404 (Not Found) if the user does not exist or is the shared guest account.
+    /// </summary>
+    [HttpGet("{userId:guid}/profile")]
+    public async Task<ActionResult<PublicUserProfileDto>> GetPublicProfileDashboard(
+        [FromRoute] Guid userId,
+        CancellationToken cancellationToken)
+    {
+        var profile = await _userStatisticsService.GetPublicUserProfileAsync(userId, cancellationToken);
+        return profile == null ? NotFound() : Ok(profile);
+    }
+
+    /// <summary>
+    /// Searches registered users by username and returns matching public profiles (no email addresses).
+    /// </summary>
+    [HttpGet("search")]
+    public async Task<ActionResult<IReadOnlyList<PublicUserDto>>> SearchProfiles(
+        [FromQuery] string? query,
+        [FromQuery] int limit = 10,
+        CancellationToken cancellationToken = default)
+    {
+        var results = await _userService.SearchPublicProfilesAsync(query ?? string.Empty, limit, cancellationToken);
+        return Ok(results);
+    }
 }

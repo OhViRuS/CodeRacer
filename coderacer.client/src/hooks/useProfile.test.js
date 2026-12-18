@@ -1,9 +1,12 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import useProfile from './useProfile';
-import { fetchMyProfile } from '../api/profileApi';
+import { fetchMyProfile, fetchPublicProfile } from '../api/profileApi';
 
-vi.mock('../api/profileApi', () => ({ fetchMyProfile: vi.fn() }));
+vi.mock('../api/profileApi', () => ({
+    fetchMyProfile: vi.fn(),
+    fetchPublicProfile: vi.fn()
+}));
 
 function httpError(status, message = `HTTP ${status}`) {
     const error = new Error(message);
@@ -14,6 +17,7 @@ function httpError(status, message = `HTTP ${status}`) {
 describe('useProfile', () => {
     beforeEach(() => {
         fetchMyProfile.mockReset();
+        fetchPublicProfile.mockReset();
     });
 
     it('loads the profile for the token', async () => {
@@ -91,5 +95,32 @@ describe('useProfile', () => {
 
         await waitFor(() => expect(result.current.profile).toBe(profile));
         expect(result.current.error).toBeNull();
+    });
+
+    it('loads a public player profile when userId is provided without requiring a token', async () => {
+        const profile = { user: { id: 'u2', userName: 'ben' } };
+        fetchPublicProfile.mockResolvedValue(profile);
+        const onClose = vi.fn();
+
+        const { result } = renderHook(() => useProfile(null, { userId: 'u2', onClose }));
+
+        await waitFor(() => expect(result.current.profile).toBe(profile));
+        expect(fetchPublicProfile).toHaveBeenCalledWith('u2');
+        expect(fetchMyProfile).not.toHaveBeenCalled();
+        expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('surfaces an error without expiring the session when a public profile fails to load', async () => {
+        fetchPublicProfile.mockRejectedValue(httpError(404, 'Failed to load player profile'));
+        const onSessionExpired = vi.fn();
+        const onClose = vi.fn();
+
+        const { result } = renderHook(() =>
+            useProfile('jwt', { userId: 'missing', onSessionExpired, onClose })
+        );
+
+        await waitFor(() => expect(result.current.error).toBe('Failed to load player profile'));
+        expect(onSessionExpired).not.toHaveBeenCalled();
+        expect(onClose).not.toHaveBeenCalled();
     });
 });

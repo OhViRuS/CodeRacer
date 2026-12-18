@@ -20,6 +20,7 @@ function LobbyHome({
     quickCreate,
     isRaceConnected,
     connectionError,
+    onReconnectRaceHub,
     recommendations
 }) {
     const { user, token, isSessionLoading, isAuthenticating } = auth;
@@ -32,6 +33,9 @@ function LobbyHome({
     function handleCreateClick() {
         onClearInvite();
         onClearError();
+        if (!isRaceConnected) {
+            onReconnectRaceHub?.();
+        }
 
         if (user) {
             void quickCreate.run(user.userName);
@@ -49,6 +53,9 @@ function LobbyHome({
         quickCreate.cancel();
         onClearInvite();
         onClearError();
+        if (!isRaceConnected) {
+            onReconnectRaceHub?.();
+        }
         setIsJoinModalOpen(true);
     }
 

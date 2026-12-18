@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import useBodyScrollLock from '../hooks/useBodyScrollLock';
 import useProfile from '../hooks/useProfile';
 import {
@@ -10,13 +11,38 @@ import {
 } from './profile/ProfileSections';
 import '../styles/Profile.css';
 
-// The profile overlay. Loading is done by useProfile, the scroll lock by useBodyScrollLock,
-// and each section is its own component; this one only arranges them in a dialog.
-function ProfilePanel({ token, onClose, onSessionExpired, onLogout }) {
-    const { profile, error } = useProfile(token, { onSessionExpired, onClose });
-    useBodyScrollLock(Boolean(token));
+// The profile overlay. Supports either the signed-in player's own profile (token, no userId)
+// or another player's public profile (userId). Loading is done by useProfile, the scroll lock
+// by useBodyScrollLock, and each section is its own component.
+function ProfilePanel({
+    token = null,
+    userId = null,
+    initialUserName = null,
+    onClose,
+    onSessionExpired,
+    onLogout
+}) {
+    const isOwnProfile = !userId;
+    const isVisible = isOwnProfile ? Boolean(token) : true;
+    const { profile, error } = useProfile(token, { userId, onSessionExpired, onClose });
+    useBodyScrollLock(isVisible);
 
-    if (!token) {
+    useEffect(() => {
+        if (!isVisible) {
+            return undefined;
+        }
+
+        function handleKeyDown(event) {
+            if (event.key === 'Escape') {
+                onClose?.();
+            }
+        }
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [isVisible, onClose]);
+
+    if (!isVisible) {
         return null;
     }
 
@@ -38,8 +64,12 @@ function ProfilePanel({ token, onClose, onSessionExpired, onLogout }) {
             >
                 <div className="profile-header">
                     <div>
-                        <p className="profile-kicker">Your profile</p>
-                        <h2 id="profile-title">{profile?.user.userName ?? 'Profile'}</h2>
+                        <p className="profile-kicker">
+                            {isOwnProfile ? 'Your profile' : 'Player profile'}
+                        </p>
+                        <h2 id="profile-title">
+                            {profile?.user.userName ?? initialUserName ?? 'Profile'}
+                        </h2>
                     </div>
                     <button
                         className="profile-close"
@@ -65,20 +95,28 @@ function ProfilePanel({ token, onClose, onSessionExpired, onLogout }) {
                             statistics={profile.statistics}
                         />
                         <PerformanceTrend trend={profile.trend} />
-                        <LeaderboardPlacement placement={profile.leaderboardRank} />
-                        <LanguagePerformance languageStats={profile.languageStats} />
+                        <LeaderboardPlacement
+                            placement={profile.leaderboardRank}
+                            isOwnProfile={isOwnProfile}
+                        />
+                        <LanguagePerformance
+                            languageStats={profile.languageStats}
+                            isOwnProfile={isOwnProfile}
+                        />
                         <PersonalBests
                             statistics={profile.statistics}
                             latestRace={profile.recentResults[0] ?? null}
                         />
-                        <RecentRaces results={profile.recentResults} />
+                        <RecentRaces results={profile.recentResults} isOwnProfile={isOwnProfile} />
 
                         <div className="profile-actions">
-                            <button className="secondary-btn" type="button" onClick={onLogout}>
-                                Logout
-                            </button>
+                            {isOwnProfile && onLogout && (
+                                <button className="secondary-btn" type="button" onClick={onLogout}>
+                                    Logout
+                                </button>
+                            )}
                             <button className="primary-btn" type="button" onClick={onClose}>
-                                Back to racing
+                                {isOwnProfile ? 'Back to racing' : 'Close'}
                             </button>
                         </div>
                     </>

@@ -17,6 +17,7 @@ vi.mock('../api/codeSnippetsApi', () => ({
 const rows = [
     {
         rank: 1,
+        userId: 'u1',
         raceResultId: 'r1',
         userName: 'ana',
         typingSpeed: 91.25,
@@ -27,6 +28,7 @@ const rows = [
     },
     {
         rank: 4,
+        userId: 'u2',
         raceResultId: 'r2',
         userName: 'ben',
         typingSpeed: 60,
@@ -163,5 +165,15 @@ describe('LeaderboardPanel', () => {
         expect(screen.getByRole('button', { name: 'C++' })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Medium' })).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'All Topics' })).not.toBeInTheDocument();
+    });
+
+    it('lets you click a player name to open their profile', async () => {
+        const onSelectPlayer = vi.fn();
+        render(<LeaderboardPanel onSelectPlayer={onSelectPlayer} />);
+        await screen.findByRole('table');
+
+        fireEvent.click(screen.getByRole('button', { name: 'ana' }));
+
+        expect(onSelectPlayer).toHaveBeenCalledWith('u1', 'ana');
     });
 });

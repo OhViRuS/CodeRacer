@@ -1,5 +1,6 @@
 using CodeRacer.Server.Dtos;
 using CodeRacer.Server.Interfaces;
+using CodeRacer.Server.Models;
 
 namespace CodeRacer.Server.Services;
 
@@ -40,7 +41,58 @@ public class UserStatisticsService(
 
     public async Task<UserProfileDto?> GetUserProfileAsync(Guid userId, CancellationToken cancellationToken)
     {
+        var loaded = await LoadProfileDataAsync(userId, excludeGuest: false, cancellationToken);
+        if (loaded == null)
+        {
+            return null;
+        }
+
+        var (user, statistics, skillLevel, history, leaderboardRank) = loaded.Value;
+        return new UserProfileDto(
+            new UserDto(user.Id, user.UserName, user.Email, user.CreatedAt),
+            statistics,
+            skillLevel,
+            history.Trend,
+            history.LanguageStats,
+            history.RecentResults,
+            leaderboardRank);
+    }
+
+    public async Task<PublicUserProfileDto?> GetPublicUserProfileAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var loaded = await LoadProfileDataAsync(userId, excludeGuest: true, cancellationToken);
+        if (loaded == null)
+        {
+            return null;
+        }
+
+        var (user, statistics, skillLevel, history, leaderboardRank) = loaded.Value;
+        return new PublicUserProfileDto(
+            new PublicUserDto(user.Id, user.UserName, user.CreatedAt),
+            statistics,
+            skillLevel,
+            history.Trend,
+            history.LanguageStats,
+            history.RecentResults,
+            leaderboardRank);
+    }
+
+    private async Task<(
+        User User,
+        UserStatisticsDto Statistics,
+        string SkillLevel,
+        RaceHistorySummary History,
+        ProfileLeaderboardRankDto LeaderboardRank)?> LoadProfileDataAsync(
+        Guid userId,
+        bool excludeGuest,
+        CancellationToken cancellationToken)
+    {
         cancellationToken.ThrowIfCancellationRequested();
+
+        if (excludeGuest && userId == GuestAccount.Id)
+        {
+            return null;
+        }
 
         var user = await _userRepository.GetByIdAsync(userId, cancellationToken);
         if (user == null)
@@ -52,18 +104,12 @@ public class UserStatisticsService(
         var results = await _raceStatisticsQueries.GetProfileResultsByUserIdAsync(userId, cancellationToken);
         var leaderboardRank = await _bestLeaderboardRankFinder.FindAsync(userId, results, cancellationToken);
         var history = _raceHistorySummarizer.Summarize(results);
+        var skillLevel = _skillLevelClassifier.Classify(
+            statistics.TotalRaces,
+            statistics.AverageTypingSpeed,
+            statistics.AverageAccuracy);
 
-        return new UserProfileDto(
-            new UserDto(user.Id, user.UserName, user.Email, user.CreatedAt),
-            statistics,
-            _skillLevelClassifier.Classify(
-                statistics.TotalRaces,
-                statistics.AverageTypingSpeed,
-                statistics.AverageAccuracy),
-            history.Trend,
-            history.LanguageStats,
-            history.RecentResults,
-            leaderboardRank);
+        return (user, statistics, skillLevel, history, leaderboardRank);
     }
 
     private async Task<UserStatisticsDto> LoadUserStatisticsAsync(Guid userId, CancellationToken cancellationToken)

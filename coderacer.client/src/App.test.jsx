@@ -293,4 +293,60 @@ describe('App', () => {
         expect(await screen.findByRole('heading', { name: 'Lobby' })).toBeInTheDocument();
         expect(screen.queryByPlaceholderText('Start typing here...')).not.toBeInTheDocument();
     });
+
+    it('lets any visitor inspect another player profile from the leaderboard and lobby', async () => {
+        const benProfile = {
+            user: { id: 'u2', userName: 'ben', createdAt: '2026-12-01T00:00:00Z' },
+            skillLevel: 'Intermediate',
+            statistics: {
+                totalRaces: 4,
+                averageTypingSpeed: 64.5,
+                averageAccuracy: 95.2,
+                bestTypingSpeed: 72,
+                bestAccuracy: 99,
+                bestCompletionTime: '00:00:14',
+                totalMistakes: 3
+            },
+            trend: [],
+            languageStats: [],
+            recentResults: [],
+            leaderboardRank: {
+                rank: 2,
+                sortBy: 'TypingSpeed',
+                language: 'Python',
+                difficulty: 'Easy',
+                topic: null
+            }
+        };
+        server.route('GET /api/codesnippets/languages', jsonResponse(['Python']));
+        server.route('GET /api/codesnippets/difficulties', jsonResponse(['Easy']));
+        server.route('GET /api/codesnippets/topics', jsonResponse([]));
+        server.route(
+            'GET /api/leaderboard',
+            jsonResponse([
+                {
+                    rank: 1,
+                    userId: 'u2',
+                    userName: 'ben',
+                    raceResultId: 'r1',
+                    typingSpeed: 72,
+                    accuracy: 99,
+                    completionTime: '00:00:14',
+                    mistakes: 0,
+                    createdAt: '2026-12-17T10:00:00Z'
+                }
+            ])
+        );
+        server.route('GET /api/users/u2/profile', jsonResponse(benProfile));
+
+        render(<App />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Leaderboard' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'ben' }));
+
+        const dialog = await screen.findByRole('dialog');
+        expect(within(dialog).getByText('Player profile')).toBeInTheDocument();
+        expect(await within(dialog).findByText('Intermediate')).toBeInTheDocument();
+        expect(within(dialog).queryByRole('button', { name: 'Logout' })).not.toBeInTheDocument();
+    });
 });

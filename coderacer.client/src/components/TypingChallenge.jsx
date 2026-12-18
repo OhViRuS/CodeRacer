@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import RaceResults from './RaceResults';
 import StatCard from './StatCard';
 import SaveStatus from './SaveStatus';
@@ -35,6 +36,8 @@ function TypingChallenge({
     onResultSaved
 }) {
     const isMultiplayer = Boolean(multiplayerSnippet);
+    const codeDisplayRef = useRef(null);
+    const typingInputRef = useRef(null);
 
     const { snippet, error } = useChallengeSnippet({
         language,
@@ -58,6 +61,42 @@ function TypingChallenge({
         handleTyping,
         resetChallenge
     } = useTypingChallenge(snippet);
+
+    useEffect(() => {
+        if (snippet && !isCompleted) {
+            document.documentElement.scrollTop = 0;
+            document.body.scrollTop = 0;
+            if (codeDisplayRef.current) {
+                codeDisplayRef.current.scrollTop = 0;
+            }
+            typingInputRef.current?.focus({ preventScroll: true });
+        }
+    }, [snippet, isCompleted]);
+
+    useEffect(() => {
+        const display = codeDisplayRef.current;
+        if (!display || !normalizedSnippetText || isCompleted) {
+            return;
+        }
+
+        const maxScrollTop = display.scrollHeight - display.clientHeight;
+        if (maxScrollTop <= 0) {
+            return;
+        }
+
+        const totalLines = normalizedSnippetText.split('\n').length;
+        const currentLine =
+            normalizedSnippetText.slice(0, correctCharacters).split('\n').length - 1;
+        const computedStyle = window.getComputedStyle(display);
+        const paddingTop = parseFloat(computedStyle.paddingTop) || 0;
+        const paddingBottom = parseFloat(computedStyle.paddingBottom) || 0;
+        const contentHeight = Math.max(0, display.scrollHeight - paddingTop - paddingBottom);
+        const avgLineHeight = contentHeight / totalLines;
+        const currentLineTop = paddingTop + currentLine * avgLineHeight;
+        const targetScrollTop = Math.max(0, currentLineTop - display.clientHeight * 0.3);
+
+        display.scrollTop = Math.min(targetScrollTop, maxScrollTop);
+    }, [correctCharacters, normalizedSnippetText, isCompleted]);
 
     const sendProgress = useRaceProgressSender(
         isMultiplayer ? raceConnection : null,
@@ -149,7 +188,7 @@ function TypingChallenge({
                     </button>
                 ) : isMultiplayer && !multiplayerFinishedLobby ? (
                     <>
-                        <p className="challenge-placeholder">
+                        <p className="waiting-for-players">
                             Waiting for other players to finish...
                         </p>
 
@@ -177,7 +216,9 @@ function TypingChallenge({
             <div className="code-area">
                 <p className="section-label">CODE TO TYPE</p>
 
-                <pre className="code-display">{snippet.codeText}</pre>
+                <pre ref={codeDisplayRef} className="code-display">
+                    {snippet.codeText}
+                </pre>
 
                 <TypingProgressBar
                     correctCharacters={correctCharacters}
@@ -191,12 +232,13 @@ function TypingChallenge({
                 <p className="section-label">YOUR INPUT</p>
 
                 <textarea
+                    ref={typingInputRef}
                     className={`typing-input ${!isCorrectSoFar ? 'typing-input-error' : ''}`}
                     value={typedText}
                     onChange={handleChallengeTyping}
                     onPaste={event => event.preventDefault()}
                     placeholder="Start typing here..."
-                    rows={6}
+                    rows={5}
                     disabled={isCompleted}
                     spellCheck={false}
                     autoCorrect="off"

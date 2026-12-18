@@ -12,12 +12,13 @@ import useImportedChallenge from './hooks/useImportedChallenge';
 import useRecommendedChallenge from './hooks/useRecommendedChallenge';
 import ProfilePanel from './components/ProfilePanel';
 import LeaderboardSection from './components/LeaderboardSection';
+import PlayerSearch from './components/PlayerSearch';
 
 // Connects the app's state and picks the screen. A multiplayer race always wins; otherwise a
 // recommended challenge, then an imported one, then the lobby. Each kind of challenge keeps its
 // own state in a hook (useRaceEvents, useRecommendedChallenge, useImportedChallenge).
 function App() {
-    const [isProfileOpen, setIsProfileOpen] = useState(false);
+    const [viewedProfile, setViewedProfile] = useState(null);
     const [wasGameStarted, setWasGameStarted] = useState(false);
     const [recommendationsVersion, setRecommendationsVersion] = useState(0);
 
@@ -26,7 +27,8 @@ function App() {
     const {
         connection: raceConnection,
         isConnected: isRaceConnected,
-        connectionError
+        connectionError,
+        reconnectNow: reconnectRaceHub
     } = useRaceHub(token);
 
     const lobbyState = useLobby(raceConnection);
@@ -41,12 +43,32 @@ function App() {
         setRecommendationsVersion(version => version + 1);
     }, []);
 
+    const handleCloseProfile = useCallback(() => {
+        setViewedProfile(null);
+    }, []);
+
+    const handleSelectPlayer = useCallback(
+        (userId, userName) => {
+            if (!userId) {
+                return;
+            }
+
+            if (user && user.id === userId) {
+                setViewedProfile({ mode: 'self' });
+                return;
+            }
+
+            setViewedProfile({ mode: 'player', userId, userName });
+        },
+        [user]
+    );
+
     // When a multiplayer race starts, it replaces whatever was open.
     if (Boolean(gameStarted) !== wasGameStarted) {
         setWasGameStarted(Boolean(gameStarted));
 
         if (gameStarted) {
-            setIsProfileOpen(false);
+            setViewedProfile(null);
             recommendedChallenge.exit();
             importedChallenge.exit();
         }
@@ -111,12 +133,13 @@ function App() {
     return (
         <div className="center-container">
             <div className="top-right-actions">
-                <LeaderboardSection />
+                <LeaderboardSection onSelectPlayer={handleSelectPlayer} />
+                <PlayerSearch onSelectPlayer={handleSelectPlayer} />
                 {user && (
                     <button
                         className="profile-menu-button"
                         type="button"
-                        onClick={() => setIsProfileOpen(true)}
+                        onClick={() => setViewedProfile({ mode: 'self' })}
                     >
                         {user.userName}'s profile
                     </button>
@@ -146,15 +169,22 @@ function App() {
                 raceConnection={raceConnection}
                 isRaceConnected={isRaceConnected}
                 connectionError={connectionError}
+                onReconnectRaceHub={reconnectRaceHub}
                 lobbyState={lobbyState}
+                onSelectPlayer={handleSelectPlayer}
             />
-            {isProfileOpen && (
+            {viewedProfile && (
                 <ProfilePanel
-                    token={token}
-                    onClose={() => setIsProfileOpen(false)}
+                    key={viewedProfile.mode === 'self' ? 'self' : viewedProfile.userId}
+                    token={viewedProfile.mode === 'self' ? token : null}
+                    userId={viewedProfile.mode === 'player' ? viewedProfile.userId : null}
+                    initialUserName={
+                        viewedProfile.mode === 'player' ? viewedProfile.userName : user?.userName
+                    }
+                    onClose={handleCloseProfile}
                     onSessionExpired={logout}
                     onLogout={() => {
-                        setIsProfileOpen(false);
+                        setViewedProfile(null);
                         logout();
                     }}
                 />

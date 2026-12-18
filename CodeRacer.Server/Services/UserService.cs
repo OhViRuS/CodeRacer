@@ -17,6 +17,9 @@ public class UserService(
     TimeProvider timeProvider) : IUserService
 {
     private const int MinimumPasswordLength = 8;
+    private const int DefaultSearchLimit = 10;
+    private const int MaxSearchLimit = 20;
+    private const int MaxSearchQueryLength = 50;
 
     private readonly IUserRepository _userRepository = userRepository;
     private readonly IAuthenticationService _authenticationService = authenticationService;
@@ -138,6 +141,27 @@ public class UserService(
 
         var user = await _userRepository.GetByIdAsync(userId, cancellationToken);
         return user == null ? null : new PublicUserDto(user.Id, user.UserName, user.CreatedAt);
+    }
+
+    public async Task<IReadOnlyList<PublicUserDto>> SearchPublicProfilesAsync(
+        string query,
+        int limit,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var trimmedQuery = query.Trim();
+        if (string.IsNullOrEmpty(trimmedQuery) || trimmedQuery.Length > MaxSearchQueryLength)
+        {
+            return [];
+        }
+
+        var clampedLimit = limit <= 0 ? DefaultSearchLimit : Math.Min(limit, MaxSearchLimit);
+        var users = await _userRepository.SearchByUserNameAsync(trimmedQuery, clampedLimit, cancellationToken);
+
+        return users
+            .Select(user => new PublicUserDto(user.Id, user.UserName, user.CreatedAt))
+            .ToList();
     }
 
     private AuthenticationResponse CreateAuthenticationResponse(User user)

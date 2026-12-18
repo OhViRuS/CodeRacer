@@ -422,4 +422,58 @@ public class UsersControllerIntegrationTests
             .Rank;
         Assert.Equal(expectedRank, profile.LeaderboardRank.Rank);
     }
+
+    [Fact]
+    public async Task GetPublicProfileDashboard_ExistingUser_Returns200WithoutEmailAndWithoutAuth()
+    {
+        var registerRequest = new RegisterUserRequest(
+            "pubdash" + Guid.NewGuid().ToString("N")[..8],
+            "pubdash" + Guid.NewGuid().ToString("N")[..8] + "@example.com",
+            "ValidPassword123!",
+            "ValidPassword123!"
+        );
+        var registerResponse = await _client.PostAsJsonAsync("/api/users/register", registerRequest);
+        var auth = await registerResponse.Content.ReadFromJsonAsync<AuthenticationResponse>();
+        Assert.NotNull(auth);
+
+        var response = await _client.GetAsync($"/api/users/{auth.User.Id}/profile");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var rawJson = await response.Content.ReadAsStringAsync();
+        Assert.DoesNotContain(registerRequest.Email, rawJson);
+        var profile = await response.Content.ReadFromJsonAsync<PublicUserProfileDto>();
+        Assert.NotNull(profile);
+        Assert.Equal(auth.User.Id, profile.User.Id);
+        Assert.Equal(auth.User.UserName, profile.User.UserName);
+        Assert.Equal("Unrated", profile.SkillLevel);
+    }
+
+    [Fact]
+    public async Task GetPublicProfileDashboard_GuestAccount_Returns404()
+    {
+        var response = await _client.GetAsync($"/api/users/{GuestAccount.Id}/profile");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task SearchProfiles_MatchesByUsernameCaseInsensitivelyWithoutEmailOrGuest()
+    {
+        var prefix = "srch" + Guid.NewGuid().ToString("N")[..6];
+        var exact = new RegisterUserRequest(prefix, prefix + "1@example.com", "ValidPassword123!", "ValidPassword123!");
+        var prefixed = new RegisterUserRequest(prefix + "Pro", prefix + "2@example.com", "ValidPassword123!", "ValidPassword123!");
+        Assert.Equal(HttpStatusCode.Created, (await _client.PostAsJsonAsync("/api/users/register", exact)).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await _client.PostAsJsonAsync("/api/users/register", prefixed)).StatusCode);
+
+        var response = await _client.GetAsync($"/api/users/search?query={prefix.ToUpperInvariant()}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var rawJson = await response.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("@example.com", rawJson);
+        var results = await response.Content.ReadFromJsonAsync<List<PublicUserDto>>();
+        Assert.NotNull(results);
+        Assert.Equal(2, results.Count);
+        Assert.Equal(exact.UserName, results[0].UserName);
+        Assert.Equal(prefixed.UserName, results[1].UserName);
+    }
 }

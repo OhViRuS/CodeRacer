@@ -203,4 +203,49 @@ public class UserStatisticsServiceTests
         Assert.Empty(profile.LanguageStats);
         Assert.Empty(profile.RecentResults);
     }
+
+    [Fact]
+    public async Task GetPublicUserProfileAsync_ExistingUser_ReturnsPublicProfileWithoutEmail()
+    {
+        var userId = Guid.NewGuid();
+        var user = new User
+        {
+            Id = userId,
+            UserName = "publicracer",
+            Email = "secret@example.com",
+            CreatedAt = Now
+        };
+        _userRepository.GetByIdAsync(userId, Cancellation).Returns(user);
+        _raceStatisticsQueries.GetStatisticsByUserIdAsync(userId, Cancellation).Returns((RaceStatistics?)null);
+        _raceStatisticsQueries.GetProfileResultsByUserIdAsync(userId, Cancellation).Returns([]);
+
+        var profile = await _statisticsService.GetPublicUserProfileAsync(userId, Cancellation);
+
+        Assert.NotNull(profile);
+        Assert.Equal(userId, profile.User.Id);
+        Assert.Equal("publicracer", profile.User.UserName);
+        Assert.Equal("Unrated", profile.SkillLevel);
+    }
+
+    [Fact]
+    public async Task GetPublicUserProfileAsync_GuestAccount_ReturnsNullWithoutQueryingRepository()
+    {
+        var profile = await _statisticsService.GetPublicUserProfileAsync(GuestAccount.Id, Cancellation);
+
+        Assert.Null(profile);
+        Assert.Empty(_userRepository.ReceivedCalls());
+        Assert.Empty(_raceStatisticsQueries.ReceivedCalls());
+    }
+
+    [Fact]
+    public async Task GetPublicUserProfileAsync_UnknownUser_ReturnsNull()
+    {
+        var userId = Guid.NewGuid();
+        _userRepository.GetByIdAsync(userId, Cancellation).Returns((User?)null);
+
+        var profile = await _statisticsService.GetPublicUserProfileAsync(userId, Cancellation);
+
+        Assert.Null(profile);
+        Assert.Empty(_raceStatisticsQueries.ReceivedCalls());
+    }
 }

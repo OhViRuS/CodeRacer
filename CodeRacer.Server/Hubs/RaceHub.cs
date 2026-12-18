@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using CodeRacer.Server.Dtos;
+using CodeRacer.Server.Extensions;
 using CodeRacer.Server.Interfaces;
 using CodeRacer.Server.Models;
 using CodeRacer.Server.Models.Multiplayer;
@@ -30,11 +31,12 @@ public class RaceHub(
     public async Task<LobbyRoomDto> CreateLobby(string? userName)
     {
         var resolvedUserName = await ResolveUserNameAsync(userName);
+        var resolvedUserId = ResolveUserId();
 
         // Leave any previous lobby first so its remaining players and SignalR group are updated.
         await HandleLeaveAsync();
 
-        var room = _lobbyManager.CreateLobby(Context.ConnectionId, resolvedUserName);
+        var room = _lobbyManager.CreateLobby(Context.ConnectionId, resolvedUserName, resolvedUserId);
         await Groups.AddToGroupAsync(Context.ConnectionId, room.Id, CancellationToken.None);
 
         if (Context.ConnectionAborted.IsCancellationRequested)
@@ -51,6 +53,7 @@ public class RaceHub(
     {
         var normalizedLobbyId = NormalizeLobbyId(lobbyId);
         var resolvedUserName = await ResolveUserNameAsync(userName);
+        var resolvedUserId = ResolveUserId();
 
         var alreadyInTargetGroup = !string.IsNullOrEmpty(normalizedLobbyId)
             && string.Equals(_lobbyManager.GetLobbyByConnectionId(Context.ConnectionId)?.Id, normalizedLobbyId, StringComparison.OrdinalIgnoreCase);
@@ -66,7 +69,8 @@ public class RaceHub(
             Context.ConnectionId,
             resolvedUserName,
             out var room,
-            out var leftPreviousLobby);
+            out var leftPreviousLobby,
+            resolvedUserId);
 
         if (result != JoinLobbyResult.Joined || room is null)
         {
@@ -232,6 +236,18 @@ public class RaceHub(
 
     private static string NormalizeLobbyId(string? lobbyId) =>
         lobbyId?.Trim().ToUpperInvariant() ?? string.Empty;
+
+    private Guid? ResolveUserId()
+    {
+        if (Context.User?.Identity?.IsAuthenticated == true
+            && Context.User.TryGetUserId(out var userId)
+            && userId != GuestAccount.Id)
+        {
+            return userId;
+        }
+
+        return null;
+    }
 
     private async Task<string> ResolveUserNameAsync(string? userName)
     {

@@ -10,6 +10,9 @@ public sealed class LobbyPlayer
 
     public required string UserName { get; init; }
 
+    /// <summary>Account ID when the player is signed in; null for guests.</summary>
+    public Guid? UserId { get; init; }
+
     /// <summary>Order in which the player joined; the earliest remaining player becomes the next host.</summary>
     public required long JoinOrder { get; init; }
 

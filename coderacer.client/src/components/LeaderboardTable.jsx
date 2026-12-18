@@ -10,7 +10,7 @@ function RankBadge({ rank }) {
 }
 
 // The ranked results. Only formats what it is given; loading is done by useLeaderboard.
-function LeaderboardTable({ entries }) {
+function LeaderboardTable({ entries, onSelectPlayer }) {
     return (
         <div className="leaderboard-table-wrapper">
             <table className="leaderboard-table">
@@ -31,7 +31,20 @@ function LeaderboardTable({ entries }) {
                             <td className="leaderboard-rank">
                                 <RankBadge rank={entry.rank} />
                             </td>
-                            <td className="leaderboard-user">{entry.userName}</td>
+                            <td className="leaderboard-user">
+                                {onSelectPlayer && entry.userId ? (
+                                    <button
+                                        type="button"
+                                        className="leaderboard-user-btn"
+                                        onClick={() => onSelectPlayer(entry.userId, entry.userName)}
+                                        title={`View ${entry.userName}'s profile`}
+                                    >
+                                        {entry.userName}
+                                    </button>
+                                ) : (
+                                    entry.userName
+                                )}
+                            </td>
                             <td className="leaderboard-speed">{entry.typingSpeed.toFixed(1)}</td>
                             <td>{entry.accuracy.toFixed(1)}%</td>
                             <td>{formatDuration(parseTimeSpan(entry.completionTime))}</td>

@@ -41,7 +41,7 @@ public sealed class LobbyManager(
     /// </summary>
     public const int MaxLobbyIdAttempts = 10;
 
-    public LobbyRoom CreateLobby(string hostConnectionId, string hostUserName)
+    public LobbyRoom CreateLobby(string hostConnectionId, string hostUserName, Guid? hostUserId = null)
     {
         LeaveLobby(hostConnectionId);
 
@@ -62,7 +62,7 @@ public sealed class LobbyManager(
 
             lock (room.SyncRoot)
             {
-                room.Players[hostConnectionId] = CreatePlayer(room, hostConnectionId, hostUserName, isHost: true);
+                room.Players[hostConnectionId] = CreatePlayer(room, hostConnectionId, hostUserName, hostUserId, isHost: true);
 
                 // TryAdd instead of a separate "contains" check, so two lobbies can never get the same code.
                 if (_lobbies.TryAdd(room.Id, room))
@@ -83,15 +83,21 @@ public sealed class LobbyManager(
     public LobbyRoom? GetLobbyByConnectionId(string connectionId) =>
         _connectionToLobbyId.TryGetValue(connectionId, out var lobbyId) ? GetLobby(lobbyId) : null;
 
-    public JoinLobbyResult JoinLobby(string lobbyId, string connectionId, string userName, out LobbyRoom? room) =>
-        JoinLobby(lobbyId, connectionId, userName, out room, out _);
+    public JoinLobbyResult JoinLobby(
+        string lobbyId,
+        string connectionId,
+        string userName,
+        out LobbyRoom? room,
+        Guid? userId = null) =>
+        JoinLobby(lobbyId, connectionId, userName, out room, out _, userId);
 
     public JoinLobbyResult JoinLobby(
         string lobbyId,
         string connectionId,
         string userName,
         out LobbyRoom? room,
-        out LeaveLobbyResult? leftPreviousLobby)
+        out LeaveLobbyResult? leftPreviousLobby,
+        Guid? userId = null)
     {
         leftPreviousLobby = null;
         room = GetLobby(lobbyId);
@@ -127,7 +133,7 @@ public sealed class LobbyManager(
                 return JoinLobbyResult.Full;
             }
 
-            room.Players[connectionId] = CreatePlayer(room, connectionId, userName, isHost: false);
+            room.Players[connectionId] = CreatePlayer(room, connectionId, userName, userId, isHost: false);
             _connectionToLobbyId.TryGetValue(connectionId, out previousLobbyId);
             _connectionToLobbyId[connectionId] = room.Id;
         }
@@ -314,11 +320,17 @@ public sealed class LobbyManager(
     }
 
     // Must be called while room.SyncRoot is held (or before the room is shared).
-    private static LobbyPlayer CreatePlayer(LobbyRoom room, string connectionId, string userName, bool isHost) =>
+    private static LobbyPlayer CreatePlayer(
+        LobbyRoom room,
+        string connectionId,
+        string userName,
+        Guid? userId,
+        bool isHost) =>
         new()
         {
             ConnectionId = connectionId,
             UserName = userName,
+            UserId = userId,
             JoinOrder = room.NextJoinOrder++,
             IsHost = isHost
         };
