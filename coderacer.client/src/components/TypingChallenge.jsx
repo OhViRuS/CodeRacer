@@ -92,8 +92,10 @@ function TypingChallenge({
         resetChallenge
     } = useTypingChallenge(snippet);
 
+    const snippetKey = snippet ? (snippet.id ?? normalizedSnippetText) : null;
+
     useEffect(() => {
-        if (snippet && !isCompleted) {
+        if (snippetKey !== null && !isCompleted) {
             document.documentElement.scrollTop = 0;
             document.body.scrollTop = 0;
             if (codeDisplayRef.current) {
@@ -101,7 +103,7 @@ function TypingChallenge({
             }
             typingInputRef.current?.focus({ preventScroll: true });
         }
-    }, [snippet, isCompleted]);
+    }, [snippetKey, isCompleted]);
 
     useEffect(() => {
         const display = codeDisplayRef.current;

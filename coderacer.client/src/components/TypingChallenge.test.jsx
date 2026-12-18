@@ -284,6 +284,22 @@ describe('TypingChallenge (imported code)', () => {
         expect(input()).toHaveValue('');
         expect(input()).toHaveFocus();
     });
+
+    it('does not reset scroll or re-focus on every keystroke for imported snippets', () => {
+        renderChallenge({ importedSnippet: { code: 'abcde' }, hasNextSnippet: false });
+
+        document.documentElement.scrollTop = 120;
+        input().blur();
+
+        typeValue('a');
+        act(() => {
+            vi.advanceTimersByTime(200);
+        });
+        typeValue('ab');
+
+        expect(document.documentElement.scrollTop).toBe(120);
+        expect(input()).not.toHaveFocus();
+    });
 });
 
 describe('TypingChallenge (multiplayer)', () => {
