@@ -23,7 +23,7 @@ public class RaceHubTests
 
     public RaceHubTests()
     {
-        _lobbyManager = new LobbyManager(_clock);
+        _lobbyManager = LobbyManagerFactory.Create(_clock);
         _clients.Group(Arg.Any<string>()).Returns(_groupProxy);
         _clients.OthersInGroup(Arg.Any<string>()).Returns(_othersInGroupProxy);
     }

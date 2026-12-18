@@ -408,7 +408,7 @@ public class UsersControllerIntegrationTests
 
         // Verify the SQL rank returned by GetLeaderboardRankAsync matches the uncached repository leaderboard query.
         using var scope = _factory.Services.CreateScope();
-        var repository = scope.ServiceProvider.GetRequiredService<IRaceResultRepository>();
+        var repository = scope.ServiceProvider.GetRequiredService<ILeaderboardQueries>();
         var leaderboard = await repository.GetLeaderboardAsync(
             new LeaderboardQuery(
                 Enum.Parse<LeaderboardSortBy>(profile.LeaderboardRank.SortBy),

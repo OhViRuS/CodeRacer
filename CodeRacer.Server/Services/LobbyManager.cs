@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Security.Cryptography;
 using CodeRacer.Server.Interfaces;
 using CodeRacer.Server.Models;
 using CodeRacer.Server.Models.Multiplayer;
@@ -19,30 +18,44 @@ namespace CodeRacer.Server.Services;
 /// because they are check-then-act steps (is it full? is the race running? who is the next host?)
 /// that must not interleave with another connection's changes.</item>
 /// </list>
+/// <para>
+/// It only holds lobby state. Scoring typed text is done by an <see cref="IRaceProgressCalculator"/>
+/// and lobby codes come from an <see cref="ILobbyIdGenerator"/>, both injected (Single Responsibility
+/// and Dependency Inversion).
+/// </para>
 /// </summary>
-public sealed class LobbyManager(TimeProvider timeProvider) : ILobbyManager
+public sealed class LobbyManager(
+    TimeProvider timeProvider,
+    IRaceProgressCalculator progressCalculator,
+    ILobbyIdGenerator lobbyIdGenerator) : ILobbyManager
 {
-    public const int LobbyIdLength = 6;
-
-    /// <summary>Matches the upper bound accepted for race results (see SaveRaceResultRequest).</summary>
-    public const double MaxWpm = 500.0;
-
-    // Leaves out characters that are easy to confuse: O and 0, I and 1.
-    private const string IdCharacters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-
     private readonly TimeProvider _timeProvider = timeProvider;
+    private readonly IRaceProgressCalculator _progressCalculator = progressCalculator;
+    private readonly ILobbyIdGenerator _lobbyIdGenerator = lobbyIdGenerator;
     private readonly ConcurrentDictionary<string, LobbyRoom> _lobbies = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, string> _connectionToLobbyId = new();
+
+    /// <summary>
+    /// How many codes CreateLobby tries before giving up. A collision is very unlikely (32^6 codes),
+    /// so running out of attempts means the ID generator is faulty, not that the lobbies are full.
+    /// </summary>
+    public const int MaxLobbyIdAttempts = 10;
 
     public LobbyRoom CreateLobby(string hostConnectionId, string hostUserName)
     {
         LeaveLobby(hostConnectionId);
 
-        while (true)
+        for (var attempt = 0; attempt < MaxLobbyIdAttempts; attempt++)
         {
+            var lobbyId = _lobbyIdGenerator.Generate();
+            if (string.IsNullOrWhiteSpace(lobbyId))
+            {
+                throw new InvalidOperationException("The lobby ID generator returned an empty ID.");
+            }
+
             var room = new LobbyRoom
             {
-                Id = GenerateId(),
+                Id = lobbyId,
                 CreatedAt = _timeProvider.GetUtcNow().UtcDateTime,
                 HostConnectionId = hostConnectionId
             };
@@ -59,6 +72,9 @@ public sealed class LobbyManager(TimeProvider timeProvider) : ILobbyManager
                 }
             }
         }
+
+        throw new InvalidOperationException(
+            $"Could not find a free lobby ID after {MaxLobbyIdAttempts} attempts.");
     }
 
     public LobbyRoom? GetLobby(string lobbyId) =>
@@ -192,31 +208,26 @@ public sealed class LobbyManager(TimeProvider timeProvider) : ILobbyManager
                 return null;
             }
 
-            var target = NormalizeLineEndings(room.Snippet.CodeText);
-            var input = NormalizeLineEndings(typedText);
-
-            var correctCharacters = CountMatchingPrefix(input, target);
-            var isCompleted = string.Equals(input, target, StringComparison.Ordinal);
-            var progressPercentage = isCompleted
-                ? 100.0
-                : Math.Min((double)correctCharacters / target.Length * 100.0, 99.9);
-
             var now = _timeProvider.GetUtcNow().UtcDateTime;
             var elapsed = room.RaceStartedAt.HasValue ? now - room.RaceStartedAt.Value : TimeSpan.Zero;
-            var wpm = elapsed.TotalMinutes > 0
-                ? Math.Clamp((correctCharacters / 5.0) / elapsed.TotalMinutes, 0, MaxWpm)
-                : 0;
+            var progress = _progressCalculator.Calculate(room.Snippet.CodeText, typedText, elapsed);
 
-            player.ProgressPercentage = progressPercentage;
-            player.Wpm = wpm;
+            player.ProgressPercentage = progress.ProgressPercentage;
+            player.Wpm = progress.Wpm;
 
-            if (isCompleted)
+            if (progress.IsCompleted)
             {
                 player.FinishedAt = now;
             }
 
             var raceFinished = FinishRaceIfEveryoneFinished(room);
-            return new ProgressUpdateResult(room, player, progressPercentage, wpm, isCompleted, raceFinished);
+            return new ProgressUpdateResult(
+                room,
+                player,
+                progress.ProgressPercentage,
+                progress.Wpm,
+                progress.IsCompleted,
+                raceFinished);
         }
     }
 
@@ -311,30 +322,4 @@ public sealed class LobbyManager(TimeProvider timeProvider) : ILobbyManager
             JoinOrder = room.NextJoinOrder++,
             IsHost = isHost
         };
-
-    private static string NormalizeLineEndings(string text) =>
-        text.Replace("\r\n", "\n");
-
-    private static int CountMatchingPrefix(string input, string target)
-    {
-        var maxLength = Math.Min(input.Length, target.Length);
-        var count = 0;
-        while (count < maxLength && input[count] == target[count])
-        {
-            count++;
-        }
-
-        return count;
-    }
-
-    private static string GenerateId()
-    {
-        Span<char> id = stackalloc char[LobbyIdLength];
-        for (var i = 0; i < id.Length; i++)
-        {
-            id[i] = IdCharacters[RandomNumberGenerator.GetInt32(IdCharacters.Length)];
-        }
-
-        return new string(id);
-    }
 }

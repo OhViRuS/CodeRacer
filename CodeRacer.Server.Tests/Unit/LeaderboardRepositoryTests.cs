@@ -2,6 +2,7 @@ using CodeRacer.Server.Data;
 using CodeRacer.Server.Dtos;
 using CodeRacer.Server.Models;
 using CodeRacer.Server.Repositories;
+using CodeRacer.Server.Tests.TestDoubles;
 using Microsoft.EntityFrameworkCore;
 
 namespace CodeRacer.Server.Tests.Unit;
@@ -97,7 +98,7 @@ public class LeaderboardRepositoryTests
             });
         await context.SaveChangesAsync();
 
-        var repository = new RaceResultRepository(context);
+        var repository = new RaceResultRepository(context, LeaderboardSortStrategies.All());
         var result = await repository.GetLeaderboardAsync(
             new LeaderboardQuery(
                 SortBy: LeaderboardSortBy.TypingSpeed,

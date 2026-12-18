@@ -7,6 +7,13 @@ import {
     startGame as startGameRequest
 } from '../api/raceHubApi';
 
+const NOT_CONNECTED_MESSAGE = 'Not connected to the race server.';
+
+// Marks an outcome that leaves the lobby as it is now and only updates the error. Used when a
+// request fails, so a lobby that a server event changed or closed meanwhile is not overwritten
+// with the state from before the request.
+const KEEP_LOBBY = Symbol('keep lobby');
+
 function getHubErrorMessage(error, fallback) {
     const message = error?.message;
 
@@ -24,12 +31,19 @@ function getHubErrorMessage(error, fallback) {
     return message;
 }
 
+// The lobby the player is in, kept in step with the race hub's lobby events, plus the actions
+// that change it. Every action runs through runHubAction, so they all handle success, failure
+// and error messages the same way.
 function useLobby(connection) {
     const [state, setState] = useState({
         connection: null,
         lobby: null,
         error: null
     });
+
+    const isCurrentConnection = state.connection === connection;
+    const lobby = isCurrentConnection ? state.lobby : null;
+    const error = isCurrentConnection ? state.error : null;
 
     function clearError() {
         setState(current => ({
@@ -38,56 +52,35 @@ function useLobby(connection) {
         }));
     }
 
-    const isCurrentConnection = state.connection === connection;
-    const lobby = isCurrentConnection ? state.lobby : null;
-    const error = isCurrentConnection ? state.error : null;
-
     useEffect(() => {
         if (!connection) {
             return;
         }
 
-        function handleLobbyUpdated(updatedLobby) {
-            setState(current => {
-                if (current.connection !== connection || current.lobby?.id !== updatedLobby.id) {
-                    return current;
-                }
-
-                return {
-                    ...current,
-                    lobby: updatedLobby
-                };
-            });
-        }
-
-        function handlePlayerLeft(playerLeft) {
-            setState(current => {
-                if (
-                    current.connection !== connection ||
-                    current.lobby?.id !== playerLeft.lobby.id
-                ) {
-                    return current;
-                }
-
-                return {
-                    ...current,
-                    lobby: playerLeft.lobby
-                };
-            });
-        }
-
-        function handleLobbyClosed(lobbyId) {
+        // Applies a server event only when it is about the lobby this connection is in.
+        function updateIfCurrentLobby(lobbyId, nextState) {
             setState(current => {
                 if (current.connection !== connection || current.lobby?.id !== lobbyId) {
                     return current;
                 }
 
-                return {
-                    connection,
-                    lobby: null,
-                    error: null
-                };
+                return nextState(current);
             });
+        }
+
+        function handleLobbyUpdated(updatedLobby) {
+            updateIfCurrentLobby(updatedLobby.id, current => ({ ...current, lobby: updatedLobby }));
+        }
+
+        function handlePlayerLeft(playerLeft) {
+            updateIfCurrentLobby(playerLeft.lobby.id, current => ({
+                ...current,
+                lobby: playerLeft.lobby
+            }));
+        }
+
+        function handleLobbyClosed(lobbyId) {
+            updateIfCurrentLobby(lobbyId, () => ({ connection, lobby: null, error: null }));
         }
 
         connection.on('LobbyUpdated', handleLobbyUpdated);
@@ -101,68 +94,60 @@ function useLobby(connection) {
         };
     }, [connection]);
 
-    async function createLobby(userName) {
-        if (!connection) {
-            setState({
-                connection,
-                lobby: null,
-                error: 'Not connected to the race server.'
-            });
-
-            return false;
+    function applyOutcome(nextLobby, nextError) {
+        if (nextLobby === KEEP_LOBBY) {
+            setState(current =>
+                current.connection !== connection ? current : { ...current, error: nextError }
+            );
+            return;
         }
 
+        setState({ connection, lobby: nextLobby, error: nextError });
+    }
+
+    // Runs one hub request. On success the lobby becomes lobbyAfterSuccess(result); on failure
+    // it becomes lobbyAfterFailure and the server's message (or the fallback) is shown.
+    // Returns whether the request succeeded.
+    async function runHubAction(
+        request,
+        fallbackMessage,
+        { lobbyAfterSuccess, lobbyAfterFailure }
+    ) {
         try {
-            const room = await createLobbyRequest(connection, userName);
-
-            setState({
-                connection,
-                lobby: room,
-                error: null
-            });
-
+            const result = await request();
+            applyOutcome(lobbyAfterSuccess(result), null);
             return true;
-        } catch (error) {
-            setState({
-                connection,
-                lobby: null,
-                error: getHubErrorMessage(error, 'Failed to create lobby.')
-            });
-
+        } catch (requestError) {
+            applyOutcome(lobbyAfterFailure, getHubErrorMessage(requestError, fallbackMessage));
             return false;
         }
     }
 
-    async function joinLobby(lobbyId, userName) {
+    // Creating or joining needs a connection; the others only make sense inside a lobby.
+    async function enterLobby(request, fallbackMessage) {
         if (!connection) {
-            setState({
-                connection,
-                lobby: null,
-                error: 'Not connected to the race server.'
-            });
-
+            applyOutcome(null, NOT_CONNECTED_MESSAGE);
             return false;
         }
 
-        try {
-            const room = await joinLobbyRequest(connection, lobbyId, userName);
+        return runHubAction(request, fallbackMessage, {
+            lobbyAfterSuccess: room => room,
+            lobbyAfterFailure: null
+        });
+    }
 
-            setState({
-                connection,
-                lobby: room,
-                error: null
-            });
+    function createLobby(userName) {
+        return enterLobby(
+            () => createLobbyRequest(connection, userName),
+            'Failed to create lobby.'
+        );
+    }
 
-            return true;
-        } catch (error) {
-            setState({
-                connection,
-                lobby: null,
-                error: getHubErrorMessage(error, 'Failed to join lobby.')
-            });
-
-            return false;
-        }
+    function joinLobby(lobbyId, userName) {
+        return enterLobby(
+            () => joinLobbyRequest(connection, lobbyId, userName),
+            'Failed to join lobby.'
+        );
     }
 
     async function closeLobby() {
@@ -170,21 +155,14 @@ function useLobby(connection) {
             return;
         }
 
-        try {
-            await closeLobbyRequest(connection, lobby.id);
-
-            setState({
-                connection,
-                lobby: null,
-                error: null
-            });
-        } catch (error) {
-            setState({
-                connection,
-                lobby,
-                error: getHubErrorMessage(error, 'Failed to close lobby.')
-            });
-        }
+        await runHubAction(
+            () => closeLobbyRequest(connection, lobby.id),
+            'Failed to close lobby.',
+            {
+                lobbyAfterSuccess: () => null,
+                lobbyAfterFailure: KEEP_LOBBY
+            }
+        );
     }
 
     async function leaveLobby() {
@@ -192,25 +170,10 @@ function useLobby(connection) {
             return false;
         }
 
-        try {
-            await leaveLobbyRequest(connection);
-
-            setState({
-                connection,
-                lobby: null,
-                error: null
-            });
-
-            return true;
-        } catch (error) {
-            setState({
-                connection,
-                lobby,
-                error: getHubErrorMessage(error, 'Failed to leave lobby.')
-            });
-
-            return false;
-        }
+        return runHubAction(() => leaveLobbyRequest(connection), 'Failed to leave lobby.', {
+            lobbyAfterSuccess: () => null,
+            lobbyAfterFailure: KEEP_LOBBY
+        });
     }
 
     async function startGame(snippetId) {
@@ -218,35 +181,15 @@ function useLobby(connection) {
             return false;
         }
 
-        try {
-            await startGameRequest(connection, lobby.id, snippetId);
-
-            setState(current => {
-                if (current.connection !== connection) {
-                    return current;
-                }
-
-                return {
-                    ...current,
-                    error: null
-                };
-            });
-
-            return true;
-        } catch (error) {
-            setState(current => {
-                if (current.connection !== connection) {
-                    return current;
-                }
-
-                return {
-                    ...current,
-                    error: getHubErrorMessage(error, 'Failed to start game.')
-                };
-            });
-
-            return false;
-        }
+        // The game itself arrives as a GameStarted event; here only the error is updated.
+        return runHubAction(
+            () => startGameRequest(connection, lobby.id, snippetId),
+            'Failed to start game.',
+            {
+                lobbyAfterSuccess: () => KEEP_LOBBY,
+                lobbyAfterFailure: KEEP_LOBBY
+            }
+        );
     }
 
     return {

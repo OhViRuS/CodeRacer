@@ -1,7 +1,6 @@
 using CodeRacer.Server.Data;
 using CodeRacer.Server.Interfaces;
 using CodeRacer.Server.Models;
-using CodeRacer.Server.Strategies;
 using Microsoft.EntityFrameworkCore;
 
 namespace CodeRacer.Server.Repositories;
@@ -10,15 +9,17 @@ namespace CodeRacer.Server.Repositories;
 /// RaceResult repository implementation.
 /// Provides race-result-specific queries for history, statistics, and leaderboards,
 /// built on the generic FindOrderedDescendingAsync from <see cref="Repository{T}"/>.
+/// Leaderboard ranking rules live in the injected <see cref="ILeaderboardSortStrategy"/>s; this class
+/// only filters the results and runs the queries the strategies build.
 /// </summary>
 public class RaceResultRepository(
     CodeRacerDbContext context,
-    IEnumerable<ILeaderboardSortStrategy>? leaderboardSortStrategies = null) : Repository<RaceResult>(context), IRaceResultRepository
+    IEnumerable<ILeaderboardSortStrategy> leaderboardSortStrategies)
+    : Repository<RaceResult>(context), IRaceResultRepository, IRaceStatisticsQueries, ILeaderboardQueries
 {
     private readonly IReadOnlyDictionary<LeaderboardSortBy, ILeaderboardSortStrategy> _leaderboardSortStrategies =
-        (leaderboardSortStrategies?.Any() == true
-            ? leaderboardSortStrategies
-            : DefaultLeaderboardSortStrategies()).ToDictionary(strategy => strategy.SortBy);
+        (leaderboardSortStrategies ?? throw new ArgumentNullException(nameof(leaderboardSortStrategies)))
+            .ToDictionary(strategy => strategy.SortBy);
 
     public Task<IReadOnlyList<RaceResult>> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken) =>
         FindOrderedDescendingAsync(
@@ -118,11 +119,9 @@ public class RaceResultRepository(
             return null;
         }
 
-        var rankedAheadCount = await CountRankedAheadAsync(
-            candidates,
-            query.SortBy,
-            userEntry,
-            cancellationToken);
+        var rankedAheadCount = await GetStrategy(query.SortBy)
+            .RankedAhead(candidates, userEntry)
+            .CountAsync(cancellationToken);
 
         return rankedAheadCount + 1;
     }
@@ -161,52 +160,8 @@ public class RaceResultRepository(
                };
     }
 
-    private static Task<int> CountRankedAheadAsync(
-        IQueryable<LeaderboardCandidate> candidates,
-        LeaderboardSortBy sortBy,
-        LeaderboardCandidate userEntry,
-        CancellationToken cancellationToken) =>
-        sortBy switch
-        {
-            LeaderboardSortBy.TypingSpeed => candidates.CountAsync(
-                other => other.UserId != userEntry.UserId
-                    && (other.TypingSpeed > userEntry.TypingSpeed
-                        || (other.TypingSpeed == userEntry.TypingSpeed && other.CompletionTime < userEntry.CompletionTime)
-                        || (other.TypingSpeed == userEntry.TypingSpeed && other.CompletionTime == userEntry.CompletionTime && other.Accuracy > userEntry.Accuracy)
-                        || (other.TypingSpeed == userEntry.TypingSpeed && other.CompletionTime == userEntry.CompletionTime && other.Accuracy == userEntry.Accuracy && other.CreatedAt < userEntry.CreatedAt)
-                        || (other.TypingSpeed == userEntry.TypingSpeed && other.CompletionTime == userEntry.CompletionTime && other.Accuracy == userEntry.Accuracy && other.CreatedAt == userEntry.CreatedAt && string.Compare(other.UserName, userEntry.UserName) < 0)),
-                cancellationToken),
-
-            LeaderboardSortBy.Accuracy => candidates.CountAsync(
-                other => other.UserId != userEntry.UserId
-                    && (other.Accuracy > userEntry.Accuracy
-                        || (other.Accuracy == userEntry.Accuracy && other.TypingSpeed > userEntry.TypingSpeed)
-                        || (other.Accuracy == userEntry.Accuracy && other.TypingSpeed == userEntry.TypingSpeed && other.CompletionTime < userEntry.CompletionTime)
-                        || (other.Accuracy == userEntry.Accuracy && other.TypingSpeed == userEntry.TypingSpeed && other.CompletionTime == userEntry.CompletionTime && other.CreatedAt < userEntry.CreatedAt)
-                        || (other.Accuracy == userEntry.Accuracy && other.TypingSpeed == userEntry.TypingSpeed && other.CompletionTime == userEntry.CompletionTime && other.CreatedAt == userEntry.CreatedAt && string.Compare(other.UserName, userEntry.UserName) < 0)),
-                cancellationToken),
-
-            LeaderboardSortBy.CompletionTime => candidates.CountAsync(
-                other => other.UserId != userEntry.UserId
-                    && (other.CompletionTime < userEntry.CompletionTime
-                        || (other.CompletionTime == userEntry.CompletionTime && other.TypingSpeed > userEntry.TypingSpeed)
-                        || (other.CompletionTime == userEntry.CompletionTime && other.TypingSpeed == userEntry.TypingSpeed && other.Accuracy > userEntry.Accuracy)
-                        || (other.CompletionTime == userEntry.CompletionTime && other.TypingSpeed == userEntry.TypingSpeed && other.Accuracy == userEntry.Accuracy && other.CreatedAt < userEntry.CreatedAt)
-                        || (other.CompletionTime == userEntry.CompletionTime && other.TypingSpeed == userEntry.TypingSpeed && other.Accuracy == userEntry.Accuracy && other.CreatedAt == userEntry.CreatedAt && string.Compare(other.UserName, userEntry.UserName) < 0)),
-                cancellationToken),
-
-            _ => throw new ArgumentOutOfRangeException(nameof(sortBy), sortBy, "Unsupported leaderboard sort order.")
-        };
-
     private ILeaderboardSortStrategy GetStrategy(LeaderboardSortBy sortBy) =>
         _leaderboardSortStrategies.TryGetValue(sortBy, out var strategy)
             ? strategy
             : throw new ArgumentOutOfRangeException(nameof(sortBy), sortBy, "Unsupported leaderboard sort order.");
-
-    private static IEnumerable<ILeaderboardSortStrategy> DefaultLeaderboardSortStrategies() =>
-    [
-        new TypingSpeedLeaderboardSortStrategy(),
-        new AccuracyLeaderboardSortStrategy(),
-        new CompletionTimeLeaderboardSortStrategy()
-    ];
 }

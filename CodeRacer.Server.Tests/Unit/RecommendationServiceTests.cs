@@ -9,14 +9,14 @@ namespace CodeRacer.Server.Tests.Unit;
 
 public class RecommendationServiceTests
 {
-    private readonly IRaceResultRepository _raceResultRepository = Substitute.For<IRaceResultRepository>();
+    private readonly IRaceHistoryQueries _raceHistoryQueries = Substitute.For<IRaceHistoryQueries>();
     private readonly ICodeSnippetProvider _snippetProvider = Substitute.For<ICodeSnippetProvider>();
     private readonly RecommendationService _sut;
     private readonly Guid _userId = Guid.NewGuid();
 
     public RecommendationServiceTests()
     {
-        _sut = new RecommendationService(_raceResultRepository, _snippetProvider, CreateDefaultRules());
+        _sut = new RecommendationService(_raceHistoryQueries, _snippetProvider, CreateDefaultRules());
     }
 
     private static IReadOnlyList<IRecommendationRule> CreateDefaultRules() =>
@@ -32,7 +32,7 @@ public class RecommendationServiceTests
     public void Constructor_NullRules_ThrowsArgumentNullException()
     {
         Assert.Throws<ArgumentNullException>(() =>
-            new RecommendationService(_raceResultRepository, _snippetProvider, null!));
+            new RecommendationService(_raceHistoryQueries, _snippetProvider, null!));
     }
 
     [Fact]
@@ -41,7 +41,7 @@ public class RecommendationServiceTests
         var snippet = CreateSnippet(ProgrammingLanguage.Python, Difficulty.Easy, "Output");
         SetupData([snippet], []);
 
-        var service = new RecommendationService(_raceResultRepository, _snippetProvider, []);
+        var service = new RecommendationService(_raceHistoryQueries, _snippetProvider, []);
 
         var result = await service.GetRecommendationsAsync(_userId, 3, CancellationToken.None);
 
@@ -57,7 +57,7 @@ public class RecommendationServiceTests
         var result = await _sut.GetRecommendationsAsync(_userId, 3, CancellationToken.None);
 
         Assert.Empty(result);
-        await _raceResultRepository.DidNotReceive()
+        await _raceHistoryQueries.DidNotReceive()
             .GetByUserIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
@@ -85,7 +85,7 @@ public class RecommendationServiceTests
 
         await _snippetProvider.DidNotReceive()
             .GetSnippetsAsync(Arg.Any<ProgrammingLanguage?>(), Arg.Any<CancellationToken>());
-        await _raceResultRepository.DidNotReceive()
+        await _raceHistoryQueries.DidNotReceive()
             .GetByUserIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
@@ -346,7 +346,7 @@ public class RecommendationServiceTests
                 ctx.TryAdd(ctx.OrderedSnippets[0], RecommendationCategory.ExploreNew, "Custom rule recommendation.");
             });
 
-        var service = new RecommendationService(_raceResultRepository, _snippetProvider, [customRule]);
+        var service = new RecommendationService(_raceHistoryQueries, _snippetProvider, [customRule]);
 
         var result = await service.GetRecommendationsAsync(_userId, 1, CancellationToken.None);
 
@@ -376,7 +376,7 @@ public class RecommendationServiceTests
     {
         _snippetProvider.GetSnippetsAsync(null, Arg.Any<CancellationToken>())
             .Returns(snippets);
-        _raceResultRepository.GetByUserIdAsync(_userId, Arg.Any<CancellationToken>())
+        _raceHistoryQueries.GetByUserIdAsync(_userId, Arg.Any<CancellationToken>())
             .Returns(raceResults);
     }
 

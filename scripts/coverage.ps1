@@ -5,9 +5,8 @@
 # Override it with -MinimumCoveragePercent or the COVERAGE_MINIMUM_PERCENT environment variable.
 #
 # Besides the combined minimum, the back end must keep its own line coverage at or above
-# -MinimumBackendLinePercent (80% by default, BACKEND_MINIMUM_LINE_PERCENT overrides it). This floor
-# stays fixed while the combined minimum is raised step by step, so back-end coverage cannot drop
-# while front-end tests are still being added.
+# -MinimumBackendLinePercent (80% by default, BACKEND_MINIMUM_LINE_PERCENT overrides it), so a
+# well-tested front end cannot hide a drop in back-end coverage.
 #
 # Needs Docker (PostgreSQL Testcontainer) and the front-end packages (`npm ci` in coderacer.client).
 param(

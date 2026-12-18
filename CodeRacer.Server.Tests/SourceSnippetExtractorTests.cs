@@ -1,10 +1,21 @@
 using CodeRacer.Server.Models;
 using CodeRacer.Server.Services;
+using CodeRacer.Server.Services.SnippetExtraction;
 
 namespace CodeRacer.Server.Tests;
 
+/// <summary>
+/// End-to-end tests for snippet extraction with the same parsers, formatter and filter that
+/// Program.cs registers. The parts are also tested on their own in Unit/SnippetExtraction.
+/// </summary>
 public class SourceSnippetExtractorTests
 {
+    private static SourceSnippetExtractor CreateExtractor() =>
+        new(
+            [new BraceBlockParser(new MethodSignatureFinder(), new StructuralBraceMatcher()), new PythonBlockParser()],
+            new DedentSnippetFormatter(),
+            new LineCountSnippetFilter());
+
     [Fact]
     public void Extract_CSharpMethod_ReturnsSnippet()
     {
@@ -18,7 +29,7 @@ public class SourceSnippetExtractorTests
             }
             """;
 
-        var extractor = new SourceSnippetExtractor();
+        var extractor = CreateExtractor();
 
         var result = extractor.Extract(
             ProgrammingLanguage.CSharp,
@@ -47,7 +58,7 @@ public class SourceSnippetExtractorTests
             }
             """;
 
-        var extractor = new SourceSnippetExtractor();
+        var extractor = CreateExtractor();
 
         var result = extractor.Extract(
             ProgrammingLanguage.CSharp,
@@ -76,7 +87,7 @@ public class SourceSnippetExtractorTests
             }
             """;
 
-        var extractor = new SourceSnippetExtractor();
+        var extractor = CreateExtractor();
 
         var result = extractor.Extract(
             ProgrammingLanguage.CSharp,
@@ -100,7 +111,7 @@ public class SourceSnippetExtractorTests
             }
             """;
 
-        var extractor = new SourceSnippetExtractor();
+        var extractor = CreateExtractor();
 
         var result = extractor.Extract(
             ProgrammingLanguage.CSharp,
@@ -125,7 +136,7 @@ public class SourceSnippetExtractorTests
             }
             """;
 
-        var extractor = new SourceSnippetExtractor();
+        var extractor = CreateExtractor();
 
         var result = extractor.Extract(
             ProgrammingLanguage.CSharp,
@@ -152,7 +163,7 @@ public class SourceSnippetExtractorTests
             }
             """;
 
-        var extractor = new SourceSnippetExtractor();
+        var extractor = CreateExtractor();
 
         var result = extractor.Extract(
             ProgrammingLanguage.CSharp,
@@ -174,7 +185,7 @@ public class SourceSnippetExtractorTests
             }
             """;
 
-        var extractor = new SourceSnippetExtractor();
+        var extractor = CreateExtractor();
 
         var result = extractor.Extract(
             ProgrammingLanguage.JavaScript,
@@ -200,7 +211,7 @@ public class SourceSnippetExtractorTests
             }
             """";
 
-        var extractor = new SourceSnippetExtractor();
+        var extractor = CreateExtractor();
 
         var result = extractor.Extract(
             ProgrammingLanguage.CSharp,
@@ -221,7 +232,7 @@ public class SourceSnippetExtractorTests
             }
             """;
 
-        var extractor = new SourceSnippetExtractor();
+        var extractor = CreateExtractor();
 
         var result = extractor.Extract(
             ProgrammingLanguage.JavaScript,
@@ -242,7 +253,7 @@ public class SourceSnippetExtractorTests
             }
             """;
 
-        var extractor = new SourceSnippetExtractor();
+        var extractor = CreateExtractor();
 
         var result = extractor.Extract(
             ProgrammingLanguage.JavaScript,
@@ -263,7 +274,7 @@ public class SourceSnippetExtractorTests
             }
             """;
 
-        var extractor = new SourceSnippetExtractor();
+        var extractor = CreateExtractor();
 
         var result = extractor.Extract(
             ProgrammingLanguage.Cpp,
@@ -276,7 +287,7 @@ public class SourceSnippetExtractorTests
     [Fact]
     public void Extract_EmptyContent_ReturnsNoSnippets()
     {
-        var extractor = new SourceSnippetExtractor();
+        var extractor = CreateExtractor();
 
         var result = extractor.Extract(
             ProgrammingLanguage.CSharp,
@@ -295,7 +306,7 @@ public class SourceSnippetExtractorTests
             }
             """;
 
-        var extractor = new SourceSnippetExtractor();
+        var extractor = CreateExtractor();
 
         var result = extractor.Extract(
             ProgrammingLanguage.CSharp,
@@ -315,7 +326,7 @@ public class SourceSnippetExtractorTests
                     return 1;
             """;
 
-        var extractor = new SourceSnippetExtractor();
+        var extractor = CreateExtractor();
 
         var result = extractor.Extract(
             ProgrammingLanguage.CSharp,
@@ -339,7 +350,7 @@ public class SourceSnippetExtractorTests
             }
             """;
 
-        var extractor = new SourceSnippetExtractor();
+        var extractor = CreateExtractor();
 
         var result = extractor.Extract(
             ProgrammingLanguage.CSharp,
@@ -366,7 +377,7 @@ public class SourceSnippetExtractorTests
             }
             """;
 
-        var extractor = new SourceSnippetExtractor();
+        var extractor = CreateExtractor();
 
         var result = extractor.Extract(
             ProgrammingLanguage.CSharp,
@@ -392,7 +403,7 @@ public class SourceSnippetExtractorTests
             "\t\treturn a + b;\n" +
             "\t}";
 
-        var extractor = new SourceSnippetExtractor();
+        var extractor = CreateExtractor();
 
         var result = extractor.Extract(
             ProgrammingLanguage.CSharp,
@@ -409,7 +420,7 @@ public class SourceSnippetExtractorTests
     {
         const string content = "def add(a, b): return a + b";
 
-        var extractor = new SourceSnippetExtractor();
+        var extractor = CreateExtractor();
 
         var result = extractor.Extract(
             ProgrammingLanguage.Python,
@@ -426,7 +437,7 @@ public class SourceSnippetExtractorTests
                 return a + b
             """;
 
-        var extractor = new SourceSnippetExtractor();
+        var extractor = CreateExtractor();
 
         var result = extractor.Extract(
             ProgrammingLanguage.Python,
@@ -453,7 +464,7 @@ public class SourceSnippetExtractorTests
             }
             """;
 
-        var extractor = new SourceSnippetExtractor();
+        var extractor = CreateExtractor();
 
         var result = extractor.Extract(
             ProgrammingLanguage.CSharp,
@@ -480,7 +491,7 @@ public class SourceSnippetExtractorTests
             }
             """;
 
-        var extractor = new SourceSnippetExtractor();
+        var extractor = CreateExtractor();
 
         var result = extractor.Extract(
             ProgrammingLanguage.CSharp,
@@ -498,7 +509,7 @@ public class SourceSnippetExtractorTests
                 .Select(index =>
                     $"def function_{index}():\n    return {index}"));
 
-        var extractor = new SourceSnippetExtractor();
+        var extractor = CreateExtractor();
 
         var result = extractor.Extract(
             ProgrammingLanguage.Python,
@@ -515,7 +526,7 @@ public class SourceSnippetExtractorTests
                 return a + b
             """;
 
-        var extractor = new SourceSnippetExtractor();
+        var extractor = CreateExtractor();
 
         var result = extractor.Extract(
             ProgrammingLanguage.Python,
@@ -537,7 +548,7 @@ public class SourceSnippetExtractorTests
                 return a - b
             """;
 
-        var extractor = new SourceSnippetExtractor();
+        var extractor = CreateExtractor();
 
         var result = extractor.Extract(
             ProgrammingLanguage.Python,
@@ -558,7 +569,7 @@ public class SourceSnippetExtractorTests
             }
             """;
 
-        var extractor = new SourceSnippetExtractor();
+        var extractor = CreateExtractor();
 
         var result = extractor.Extract(
             ProgrammingLanguage.Cpp,
@@ -579,7 +590,7 @@ public class SourceSnippetExtractorTests
             }
             """;
 
-        var extractor = new SourceSnippetExtractor();
+        var extractor = CreateExtractor();
 
         var result = extractor.Extract(
             ProgrammingLanguage.JavaScript,

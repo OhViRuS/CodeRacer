@@ -103,7 +103,7 @@ npm run build
   - `GET /health/live` — liveness probe (confirms the process is running).
   - `GET /health/ready` — readiness probe (verifies PostgreSQL connectivity, no pending EF Core migrations, and core tables).
 - **Live metrics:** `GET /metrics` exposes Prometheus metrics (ASP.NET Core, SignalR, EF Core, runtime, and custom CodeRacer lobby/race/result counters).
-- **Tests and coverage:** Run `.\scripts\coverage.ps1` from the repository root to run the backend unit and PostgreSQL integration tests and the front-end tests with one combined coverage gate (see [coverage.md](coverage.md)). The final target, and the script's default minimum, is 80% for the lower of the combined line and branch coverage. CI currently enforces a lower minimum of 35%, which is raised as tests are added. Back-end line coverage must additionally stay at or above 80% at all times.
+- **Tests and coverage:** Run `.\scripts\coverage.ps1` from the repository root to run the backend unit and PostgreSQL integration tests and the front-end tests with one combined coverage gate (see [coverage.md](coverage.md)). The lower of the combined line and branch coverage must be at least 80%, both in the script and in CI. Back-end line coverage must additionally stay at or above 80% at all times.
 
 ## Technologies
 

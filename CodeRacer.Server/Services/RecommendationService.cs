@@ -11,11 +11,11 @@ namespace CodeRacer.Server.Services;
 /// available code snippets.
 /// </summary>
 public sealed class RecommendationService(
-    IRaceResultRepository raceResultRepository,
+    IRaceHistoryQueries raceHistoryQueries,
     ICodeSnippetProvider snippetProvider,
     IEnumerable<IRecommendationRule> rules) : IRecommendationService
 {
-    private readonly IRaceResultRepository _raceResultRepository = raceResultRepository;
+    private readonly IRaceHistoryQueries _raceHistoryQueries = raceHistoryQueries;
     private readonly ICodeSnippetProvider _snippetProvider = snippetProvider;
     private readonly IReadOnlyList<IRecommendationRule> _rules =
         (rules ?? throw new ArgumentNullException(nameof(rules)))
@@ -54,7 +54,7 @@ public sealed class RecommendationService(
         var snippetsById = orderedSnippets.ToDictionary(snippet => snippet.Id);
 
         // Awaited sequentially because both repositories share the scoped DbContext.
-        var results = await _raceResultRepository.GetByUserIdAsync(userId, cancellationToken);
+        var results = await _raceHistoryQueries.GetByUserIdAsync(userId, cancellationToken);
 
         var matchedRaces = results
             .Where(result => snippetsById.ContainsKey(result.CodeSnippetId))

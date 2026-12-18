@@ -22,4 +22,14 @@ public sealed class CompletionTimeLeaderboardSortStrategy : ILeaderboardSortStra
             .ThenByDescending(result => result.Accuracy)
             .ThenBy(result => result.CreatedAt)
             .ThenBy(result => result.UserName);
+
+    public IQueryable<LeaderboardCandidate> RankedAhead(
+        IQueryable<LeaderboardCandidate> candidates,
+        LeaderboardCandidate entry) =>
+        candidates.Where(other => other.UserId != entry.UserId
+            && (other.CompletionTime < entry.CompletionTime
+                || (other.CompletionTime == entry.CompletionTime && other.TypingSpeed > entry.TypingSpeed)
+                || (other.CompletionTime == entry.CompletionTime && other.TypingSpeed == entry.TypingSpeed && other.Accuracy > entry.Accuracy)
+                || (other.CompletionTime == entry.CompletionTime && other.TypingSpeed == entry.TypingSpeed && other.Accuracy == entry.Accuracy && other.CreatedAt < entry.CreatedAt)
+                || (other.CompletionTime == entry.CompletionTime && other.TypingSpeed == entry.TypingSpeed && other.Accuracy == entry.Accuracy && other.CreatedAt == entry.CreatedAt && string.Compare(other.UserName, entry.UserName) < 0)));
 }

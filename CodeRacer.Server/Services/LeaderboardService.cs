@@ -9,12 +9,12 @@ namespace CodeRacer.Server.Services;
 /// so a new race result can take up to <see cref="LeaderboardCache.TimeToLive"/> to appear.
 /// </summary>
 public class LeaderboardService(
-    IRaceResultRepository raceResultRepository,
+    ILeaderboardQueries leaderboardQueries,
     ILeaderboardCache leaderboardCache) : ILeaderboardService
 {
     public const int MaxLimit = 100;
 
-    private readonly IRaceResultRepository _raceResultRepository = raceResultRepository;
+    private readonly ILeaderboardQueries _leaderboardQueries = leaderboardQueries;
     private readonly ILeaderboardCache _leaderboardCache = leaderboardCache;
 
     public async Task<IReadOnlyList<LeaderboardEntryDto>> GetAsync(
@@ -48,7 +48,7 @@ public class LeaderboardService(
         LeaderboardQuery query,
         CancellationToken cancellationToken)
     {
-        var rows = await _raceResultRepository.GetLeaderboardAsync(query, cancellationToken);
+        var rows = await _leaderboardQueries.GetLeaderboardAsync(query, cancellationToken);
 
         return rows
             .Take(query.Limit)

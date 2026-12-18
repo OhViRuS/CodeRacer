@@ -12,7 +12,7 @@ public class LobbyManagerTests
 
     public LobbyManagerTests()
     {
-        _lobbyManager = new LobbyManager(_clock);
+        _lobbyManager = LobbyManagerFactory.Create(_clock);
     }
 
     [Fact]
@@ -21,7 +21,7 @@ public class LobbyManagerTests
         var room = _lobbyManager.CreateLobby("host", "Alice");
         var lobby = room.ToDto();
 
-        Assert.Equal(LobbyManager.LobbyIdLength, lobby.Id.Length);
+        Assert.Equal(RandomLobbyIdGenerator.LobbyIdLength, lobby.Id.Length);
         Assert.Equal(FixedTimeProvider.DefaultNow.UtcDateTime, lobby.CreatedAt);
         Assert.Equal(nameof(LobbyStatus.Waiting), lobby.Status);
         Assert.Equal("host", lobby.HostConnectionId);
@@ -237,7 +237,7 @@ public class LobbyManagerTests
     public void UpdateProgress_PartialTypedText_ComputesProgressAndWpmServerSide()
     {
         var clock = new ManualTimeProvider(FixedTimeProvider.DefaultNow);
-        var manager = new LobbyManager(clock);
+        var manager = LobbyManagerFactory.Create(clock);
         var room = manager.CreateLobby("host", "Alice");
         var snippet = CreateSnippet("01234567890123456789"); // 20 chars
         manager.StartRace(room.Id, "host", snippet, out _);
