@@ -32,6 +32,7 @@ function useProfile(token, { onSessionExpired, onClose }) {
             .then(data => {
                 if (!cancelled) {
                     setProfile(data);
+                    setError(null);
                 }
             })
             .catch(fetchError => {

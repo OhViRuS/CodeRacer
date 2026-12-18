@@ -1,20 +1,21 @@
+const STATUS_TEXT = {
+    connecting: 'Connecting to lobby ',
+    joining: 'Joining lobby ',
+    failed: 'Could not join lobby '
+};
+
 // Shown while an invite link is being used to join a lobby: connecting, joining, or the
 // failure with Retry. Cancel is blocked only while the join request itself is running.
-function JoiningLobby({ invite, error, connectionError }) {
-    const status = invite.isInviteJoinFailed
-        ? 'Could not join lobby '
-        : invite.isInviteJoinInFlight
-          ? 'Joining lobby '
-          : 'Connecting to lobby ';
-
+//   status: 'connecting' | 'joining' | 'failed'
+function JoiningLobby({ lobbyId, status, error, connectionError, onCancel, onRetry }) {
     return (
         <div key="joining-lobby" className="lobby-card">
             <h2>Joining Lobby</h2>
 
             <p>
-                {status}
-                <code>{invite.invitedLobbyId}</code>
-                {invite.isInviteJoinFailed ? '.' : '...'}
+                {STATUS_TEXT[status]}
+                <code>{lobbyId}</code>
+                {status === 'failed' ? '.' : '...'}
             </p>
 
             {error && <p className="auth-error">{error}</p>}
@@ -27,14 +28,14 @@ function JoiningLobby({ invite, error, connectionError }) {
                 <button
                     type="button"
                     className="secondary-btn"
-                    disabled={invite.isInviteJoinInFlight}
-                    onClick={invite.cancelInviteJoin}
+                    disabled={status === 'joining'}
+                    onClick={onCancel}
                 >
                     Cancel
                 </button>
 
-                {invite.isInviteJoinFailed && (
-                    <button type="button" className="primary-btn" onClick={invite.retryInviteJoin}>
+                {status === 'failed' && (
+                    <button type="button" className="primary-btn" onClick={onRetry}>
                         Retry
                     </button>
                 )}

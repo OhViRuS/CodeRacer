@@ -74,4 +74,22 @@ describe('useProfile', () => {
 
         expect(fetchMyProfile).toHaveBeenCalledTimes(1);
     });
+
+    it('clears an earlier error once a later load succeeds', async () => {
+        const profile = { user: { userName: 'ana' } };
+        fetchMyProfile
+            .mockRejectedValueOnce(httpError(500, 'Server error, try again later'))
+            .mockResolvedValueOnce(profile);
+        const callbacks = { onSessionExpired: vi.fn(), onClose: vi.fn() };
+
+        const { result, rerender } = renderHook(({ token }) => useProfile(token, callbacks), {
+            initialProps: { token: 'old-jwt' }
+        });
+        await waitFor(() => expect(result.current.error).not.toBeNull());
+
+        rerender({ token: 'new-jwt' });
+
+        await waitFor(() => expect(result.current.profile).toBe(profile));
+        expect(result.current.error).toBeNull();
+    });
 });

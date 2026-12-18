@@ -27,7 +27,16 @@ function InviteRow({ lobbyId, isLinkCopied, onCopy }) {
 
 // The screen while the player is in a lobby: its code, host and players. The host also picks
 // the snippet (with the filters) and can start the race or close the lobby; others can leave.
-function LobbyRoom({ lobby, isHost, error, invite, onStartGame, onCloseLobby, onLeaveLobby }) {
+function LobbyRoom({
+    lobby,
+    isHost,
+    error,
+    isLinkCopied,
+    onCopyInviteLink,
+    onStartGame,
+    onCloseLobby,
+    onLeaveLobby
+}) {
     const { selectedLanguage, selectLanguage } = useLanguage();
     const [selectedDifficulty, setSelectedDifficulty] = useState(null);
     const [selectedTopic, setSelectedTopic] = useState(null);
@@ -38,11 +47,7 @@ function LobbyRoom({ lobby, isHost, error, invite, onStartGame, onCloseLobby, on
         <div key="lobby" className="lobby-card">
             <h2>Lobby</h2>
 
-            <InviteRow
-                lobbyId={lobby.id}
-                isLinkCopied={invite.isLinkCopied}
-                onCopy={invite.copyInviteLink}
-            />
+            <InviteRow lobbyId={lobby.id} isLinkCopied={isLinkCopied} onCopy={onCopyInviteLink} />
 
             <p>
                 <strong>Host:</strong> {lobby.hostUserName}

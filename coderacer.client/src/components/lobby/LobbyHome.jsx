@@ -7,26 +7,31 @@ import Recommendations from '../Recommendations';
 // The start screen when the player is in no lobby: signing in, Create Lobby and Join Lobby,
 // and recommendations for a signed-in player. Signed-in players create a lobby directly
 // (through quickCreate, which waits for the connection); guests first enter a name.
+// guestInvite: the invite link a guest opened, shown pre-filled in the Join Lobby dialog
+//   ({ lobbyId, isPrompting, dismiss(hadError) }); onClearInvite forgets any pending invite.
 function LobbyHome({
     auth,
-    lobbyState,
-    invite,
+    error,
+    onCreateLobby,
+    onJoinLobby,
+    onClearError,
+    guestInvite,
+    onClearInvite,
     quickCreate,
     isRaceConnected,
     connectionError,
     recommendations
 }) {
     const { user, token, isSessionLoading, isAuthenticating } = auth;
-    const { error, createLobby, clearError } = lobbyState;
 
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [isJoinModalOpen, setIsJoinModalOpen] = useState(false);
 
-    const isJoinLobbyModalOpen = isJoinModalOpen || invite.shouldPromptGuestInvite;
+    const isJoinLobbyModalOpen = isJoinModalOpen || guestInvite.isPrompting;
 
     function handleCreateClick() {
-        invite.clearPendingInvite();
-        clearError();
+        onClearInvite();
+        onClearError();
 
         if (user) {
             void quickCreate.run(user.userName);
@@ -42,18 +47,18 @@ function LobbyHome({
         }
 
         quickCreate.cancel();
-        invite.clearPendingInvite();
-        clearError();
+        onClearInvite();
+        onClearError();
         setIsJoinModalOpen(true);
     }
 
     function handleJoinModalClose() {
         const hadError = Boolean(error);
-        clearError();
+        onClearError();
         setIsJoinModalOpen(false);
 
-        if (invite.shouldPromptGuestInvite) {
-            invite.dismissGuestInvitePrompt(hadError);
+        if (guestInvite.isPrompting) {
+            guestInvite.dismiss(hadError);
         }
     }
 
@@ -102,10 +107,10 @@ function LobbyHome({
             <CreateLobbyModal
                 isOpen={isCreateModalOpen}
                 onClose={() => {
-                    clearError();
+                    onClearError();
                     setIsCreateModalOpen(false);
                 }}
-                onCreate={createLobby}
+                onCreate={onCreateLobby}
                 serverError={error}
                 isConnected={isRaceConnected}
             />
@@ -122,11 +127,11 @@ function LobbyHome({
             <JoinLobbyModal
                 isOpen={isJoinLobbyModalOpen}
                 onClose={handleJoinModalClose}
-                onJoin={invite.joinWithInviteCleanup}
+                onJoin={onJoinLobby}
                 userName={user?.userName}
                 serverError={error}
-                initialLobbyId={invite.shouldPromptGuestInvite ? invite.invitedLobbyId : ''}
-                isInvite={invite.shouldPromptGuestInvite}
+                initialLobbyId={guestInvite.isPrompting ? guestInvite.lobbyId : ''}
+                isInvite={guestInvite.isPrompting}
                 isConnected={isRaceConnected}
             />
         </div>

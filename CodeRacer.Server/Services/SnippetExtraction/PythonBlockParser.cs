@@ -18,6 +18,12 @@ public sealed class PythonBlockParser : ICodeBlockParser
     {
         ArgumentNullException.ThrowIfNull(lines);
 
+        return FindBlocksIterator(lines);
+    }
+
+    // Separate from FindBlocks so the null check runs immediately, not on first enumeration.
+    private static IEnumerable<string> FindBlocksIterator(IReadOnlyList<string> lines)
+    {
         for (int i = 0; i < lines.Count; i++)
         {
             string trimmedLine = lines[i].TrimStart();

@@ -9,6 +9,7 @@ namespace CodeRacer.Server.Interfaces;
 public interface ILobbyManager
 {
     /// <summary>Creates a lobby with the caller as host, leaving any lobby the caller was in.</summary>
+    /// <exception cref="InvalidOperationException">No usable lobby code could be generated.</exception>
     LobbyRoom CreateLobby(string hostConnectionId, string hostUserName);
 
     /// <summary>Finds a lobby by its code (case-insensitive).</summary>

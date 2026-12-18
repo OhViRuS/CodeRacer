@@ -9,7 +9,9 @@ import {
 
 const NOT_CONNECTED_MESSAGE = 'Not connected to the race server.';
 
-// Marks an outcome that leaves the lobby as it is and only updates the error.
+// Marks an outcome that leaves the lobby as it is now and only updates the error. Used when a
+// request fails, so a lobby that a server event changed or closed meanwhile is not overwritten
+// with the state from before the request.
 const KEEP_LOBBY = Symbol('keep lobby');
 
 function getHubErrorMessage(error, fallback) {
@@ -158,7 +160,7 @@ function useLobby(connection) {
             'Failed to close lobby.',
             {
                 lobbyAfterSuccess: () => null,
-                lobbyAfterFailure: lobby
+                lobbyAfterFailure: KEEP_LOBBY
             }
         );
     }
@@ -170,7 +172,7 @@ function useLobby(connection) {
 
         return runHubAction(() => leaveLobbyRequest(connection), 'Failed to leave lobby.', {
             lobbyAfterSuccess: () => null,
-            lobbyAfterFailure: lobby
+            lobbyAfterFailure: KEEP_LOBBY
         });
     }
 

@@ -263,4 +263,30 @@ describe('useLobby', () => {
         expect(result.current.lobby).toBeNull();
         expect(connection.handlerCount('LobbyUpdated')).toBe(0);
     });
+
+    it.each(['leaveLobby', 'closeLobby'])(
+        'a failed %s does not bring back a lobby the server closed meanwhile',
+        async action => {
+            const { connection, result } = await renderInLobby();
+            let rejectRequest;
+            connection.invoke.mockReturnValue(
+                new Promise((_, reject) => {
+                    rejectRequest = reject;
+                })
+            );
+
+            let pending;
+            act(() => {
+                pending = result.current[action]();
+            });
+            act(() => connection.emit('LobbyClosed', 'ABC123'));
+            await act(async () => {
+                rejectRequest(new Error('Connection lost'));
+                await pending;
+            });
+
+            expect(result.current.lobby).toBeNull();
+            expect(result.current.error).toBe('Connection lost');
+        }
+    );
 });

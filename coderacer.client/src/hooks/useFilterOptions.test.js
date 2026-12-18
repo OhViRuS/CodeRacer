@@ -48,4 +48,30 @@ describe('useFilterOptions', () => {
         expect(result.current.options).toEqual(['Pointers']);
         expect(load).toHaveBeenLastCalledWith('Cpp');
     });
+
+    it('hides the previous options while new ones load and after a failed load', async () => {
+        let rejectCpp;
+        const load = vi
+            .fn()
+            .mockResolvedValueOnce(['Loops'])
+            .mockImplementationOnce(
+                () =>
+                    new Promise((_, reject) => {
+                        rejectCpp = reject;
+                    })
+            );
+
+        const { result, rerender } = renderHook(
+            ({ language }) => useFilterOptions(() => load(language), [language]),
+            { initialProps: { language: 'Python' } }
+        );
+        await waitFor(() => expect(result.current.options).toEqual(['Loops']));
+
+        rerender({ language: 'Cpp' });
+        expect(result.current.options).toEqual([]);
+
+        await act(async () => rejectCpp(new Error('Failed to load topics')));
+        expect(result.current.options).toEqual([]);
+        expect(result.current.error).toBe('Failed to load topics');
+    });
 });

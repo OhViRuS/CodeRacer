@@ -35,7 +35,7 @@ public class StructuralBraceMatcherTests
     [InlineData("string s = \"{ not a block\";")]
     [InlineData("string s = \"escaped \\\" { quote\";")]
     [InlineData("char c = '{';")]
-    [InlineData("char c = '\\'';")]
+    [InlineData("var s = '\\'}' + \"\\\"}\";")]
     [InlineData("// {")]
     [InlineData("/* { */")]
     [InlineData("var t = `{ ${x}`;")]

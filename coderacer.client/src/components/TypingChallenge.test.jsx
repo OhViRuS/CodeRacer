@@ -346,7 +346,7 @@ describe('TypingChallenge (multiplayer)', () => {
         expect(saveRaceResult.mock.calls[0][1].typingSpeed).toBe(10);
     });
 
-    it('shows the final standings with positions once everyone finished', () => {
+    it('shows the final standings with positions once everyone finished', async () => {
         renderRace({
             multiplayerFinishedLobby: {
                 id: 'ABC123',
@@ -371,8 +371,12 @@ describe('TypingChallenge (multiplayer)', () => {
             }
         });
         finishInSixSeconds();
+        await flush();
 
         expect(screen.getByRole('heading', { name: 'Final Standings' })).toBeInTheDocument();
+        // The server's final figures are used and saved: the race is over, so no fallback wait.
+        expect(saveRaceResult).toHaveBeenCalledTimes(1);
+        expect(saveRaceResult.mock.calls[0][1].typingSpeed).toBe(25);
         const lanes = document.querySelectorAll('.multiplayer-player');
         expect(lanes[0]).toHaveTextContent('1. ben');
         expect(lanes[1]).toHaveTextContent('2. ana');
@@ -392,12 +396,19 @@ describe('TypingChallenge (multiplayer)', () => {
         expect(onLeaveMultiplayer).toHaveBeenCalledTimes(2);
     });
 
-    it('ignores a failed progress update', () => {
-        updateProgress.mockRejectedValue(new Error('Connection lost'));
+    it('ignores a failed progress update', async () => {
+        // A rejected update must be handled (caught), not left to crash or log an unhandled
+        // rejection, and the race must carry on.
+        const failedUpdate = Promise.reject(new Error('Connection lost'));
+        const handleFailure = vi.spyOn(failedUpdate, 'catch');
+        updateProgress.mockReturnValue(failedUpdate);
         renderRace();
 
         typeValue('abcde');
+        await flush();
 
+        expect(updateProgress).toHaveBeenCalledWith(raceConnection, 'abcde');
+        expect(handleFailure).toHaveBeenCalledTimes(1);
         expect(screen.getByRole('heading', { name: 'Race Complete' })).toBeInTheDocument();
     });
 });

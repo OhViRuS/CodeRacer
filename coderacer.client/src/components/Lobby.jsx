@@ -51,7 +51,8 @@ function Lobby({
                     lobby={lobby}
                     isHost={lobby.hostConnectionId === raceConnection?.connectionId}
                     error={error}
-                    invite={invite}
+                    isLinkCopied={invite.isLinkCopied}
+                    onCopyInviteLink={invite.copyInviteLink}
                     onStartGame={startGame}
                     onCloseLobby={closeLobby}
                     onLeaveLobby={leaveLobby}
@@ -63,7 +64,22 @@ function Lobby({
     }
 
     if (invite.isPreparingInviteJoin) {
-        return <JoiningLobby invite={invite} error={error} connectionError={connectionError} />;
+        return (
+            <JoiningLobby
+                lobbyId={invite.invitedLobbyId}
+                status={
+                    invite.isInviteJoinFailed
+                        ? 'failed'
+                        : invite.isInviteJoinInFlight
+                          ? 'joining'
+                          : 'connecting'
+                }
+                error={error}
+                connectionError={connectionError}
+                onCancel={invite.cancelInviteJoin}
+                onRetry={invite.retryInviteJoin}
+            />
+        );
     }
 
     return (
@@ -78,8 +94,16 @@ function Lobby({
                 onLogout,
                 onSessionExpired
             }}
-            lobbyState={lobbyState}
-            invite={invite}
+            error={error}
+            onCreateLobby={createLobby}
+            onJoinLobby={invite.joinWithInviteCleanup}
+            onClearError={clearError}
+            guestInvite={{
+                lobbyId: invite.invitedLobbyId,
+                isPrompting: invite.shouldPromptGuestInvite,
+                dismiss: invite.dismissGuestInvitePrompt
+            }}
+            onClearInvite={invite.clearPendingInvite}
             quickCreate={quickCreate}
             isRaceConnected={isRaceConnected}
             connectionError={connectionError}

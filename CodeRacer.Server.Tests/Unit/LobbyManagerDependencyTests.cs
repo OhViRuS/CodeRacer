@@ -53,6 +53,34 @@ public class LobbyManagerDependencyTests
     }
 
     [Fact]
+    public void CreateLobby_GivesUpWhenTheGeneratorKeepsReturningATakenCode()
+    {
+        _idGenerator.Generate().Returns("SAME01");
+        var manager = CreateManager();
+        manager.CreateLobby("host-1", "Alice");
+
+        var error = Assert.Throws<InvalidOperationException>(() => manager.CreateLobby("host-2", "Bob"));
+
+        Assert.Contains(LobbyManager.MaxLobbyIdAttempts.ToString(), error.Message);
+        // One code for the first lobby, then every attempt for the second.
+        _idGenerator.Received(1 + LobbyManager.MaxLobbyIdAttempts).Generate();
+        Assert.Null(manager.GetLobbyByConnectionId("host-2"));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData(null)]
+    public void CreateLobby_RejectsAnEmptyCode(string? code)
+    {
+        _idGenerator.Generate().Returns(code!);
+        var manager = CreateManager();
+
+        Assert.Throws<InvalidOperationException>(() => manager.CreateLobby("host", "Alice"));
+        Assert.Null(manager.GetLobbyByConnectionId("host"));
+    }
+
+    [Fact]
     public void UpdateProgress_StoresWhatTheCalculatorReturns()
     {
         _idGenerator.Generate().Returns("RACE01");

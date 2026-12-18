@@ -35,15 +35,27 @@ public sealed class LobbyManager(
     private readonly ConcurrentDictionary<string, LobbyRoom> _lobbies = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, string> _connectionToLobbyId = new();
 
+    /// <summary>
+    /// How many codes CreateLobby tries before giving up. A collision is very unlikely (32^6 codes),
+    /// so running out of attempts means the ID generator is faulty, not that the lobbies are full.
+    /// </summary>
+    public const int MaxLobbyIdAttempts = 10;
+
     public LobbyRoom CreateLobby(string hostConnectionId, string hostUserName)
     {
         LeaveLobby(hostConnectionId);
 
-        while (true)
+        for (var attempt = 0; attempt < MaxLobbyIdAttempts; attempt++)
         {
+            var lobbyId = _lobbyIdGenerator.Generate();
+            if (string.IsNullOrWhiteSpace(lobbyId))
+            {
+                throw new InvalidOperationException("The lobby ID generator returned an empty ID.");
+            }
+
             var room = new LobbyRoom
             {
-                Id = _lobbyIdGenerator.Generate(),
+                Id = lobbyId,
                 CreatedAt = _timeProvider.GetUtcNow().UtcDateTime,
                 HostConnectionId = hostConnectionId
             };
@@ -60,6 +72,9 @@ public sealed class LobbyManager(
                 }
             }
         }
+
+        throw new InvalidOperationException(
+            $"Could not find a free lobby ID after {MaxLobbyIdAttempts} attempts.");
     }
 
     public LobbyRoom? GetLobby(string lobbyId) =>

@@ -166,19 +166,31 @@ public class BraceBlockParserTests
     [Fact]
     public void FindBlocks_ProducesBlocksLazily()
     {
-        var lines = Lines("""
-            void A() {
-                One();
-            }
-            void B() {
-                Two();
-            }
-            """);
+        var startFinder = Substitute.For<IBlockStartFinder>();
+        startFinder
+            .TryFindOpeningBrace(Arg.Any<IReadOnlyList<string>>(), Arg.Any<int>(), out Arg.Any<int>())
+            .Returns(call =>
+            {
+                call[2] = call.ArgAt<int>(1);
+                return true;
+            });
+        var endFinder = Substitute.For<IBlockEndFinder>();
+        endFinder
+            .TryFindClosingBrace(Arg.Any<IReadOnlyList<string>>(), Arg.Any<int>(), out Arg.Any<int>())
+            .Returns(call =>
+            {
+                call[2] = call.ArgAt<int>(1);
+                return true;
+            });
+        var parser = new BraceBlockParser(startFinder, endFinder);
 
-        // Taking one block must not require the rest of the file to be valid or scanned.
-        var first = _parser.FindBlocks(lines).First();
+        // Taking the first block must not look at the rest of the file.
+        var first = parser.FindBlocks(["block A", "block B", "block C"]).First();
 
-        Assert.StartsWith("void A()", first);
+        Assert.Equal("block A", first);
+        startFinder.Received(1).TryFindOpeningBrace(Arg.Any<IReadOnlyList<string>>(), 0, out Arg.Any<int>());
+        startFinder.DidNotReceive().TryFindOpeningBrace(Arg.Any<IReadOnlyList<string>>(), 1, out Arg.Any<int>());
+        startFinder.DidNotReceive().TryFindOpeningBrace(Arg.Any<IReadOnlyList<string>>(), 2, out Arg.Any<int>());
     }
 
     [Fact]

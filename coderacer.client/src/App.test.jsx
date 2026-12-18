@@ -243,4 +243,54 @@ describe('App', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Back to Lobby' }));
         expect(await screen.findByText(recommendation.reason)).toBeInTheDocument();
     });
+
+    it('goes back to the lobby, not an imported challenge, after a multiplayer race', async () => {
+        signInWithStoredToken();
+        server.route(
+            'POST /api/import',
+            jsonResponse({
+                fileName: 'main.py',
+                language: 'Python',
+                content: 'def a():\n    return 1',
+                snippets: [{ code: 'def a():\n    return 1' }]
+            })
+        );
+        const room = {
+            id: 'ABC123',
+            hostUserName: 'ana',
+            hostConnectionId: 'me',
+            players: [{ connectionId: 'me', userName: 'ana' }]
+        };
+        hub.invoke.mockResolvedValue(room);
+        render(<App />);
+        await screen.findByText(recommendation.reason);
+        await waitFor(() => expect(hub.start).toHaveBeenCalled());
+
+        // In a lobby, the player starts a challenge on an imported file.
+        fireEvent.click(screen.getByRole('button', { name: 'Create Lobby' }));
+        await screen.findByRole('heading', { name: 'Lobby' });
+        await screen.findByText('Supported: .cs, .py (max 1 MB)');
+        await act(async () => {
+            fireEvent.change(document.querySelector('input[type="file"]'), {
+                target: { files: [new File(['def a():\n    return 1'], 'main.py')] }
+            });
+        });
+        fireEvent.click(await screen.findByRole('button', { name: 'Start Challenge' }));
+        expect(await screen.findByText(/def a\(\):/)).toBeInTheDocument();
+
+        // The host starts a race, which replaces the imported challenge, and it finishes.
+        act(() => {
+            hub.emit('GameStarted', {
+                lobby: room,
+                snippet: { id: snippet.id, codeText: 'abcde' }
+            });
+        });
+        await screen.findByRole('button', { name: 'Leave Race' });
+        act(() => hub.emit('GameFinished', { id: 'ABC123', players: room.players }));
+        typeInChallenge('abcde');
+        fireEvent.click(await screen.findByRole('button', { name: 'Back to Lobby' }));
+
+        expect(await screen.findByRole('heading', { name: 'Lobby' })).toBeInTheDocument();
+        expect(screen.queryByPlaceholderText('Start typing here...')).not.toBeInTheDocument();
+    });
 });

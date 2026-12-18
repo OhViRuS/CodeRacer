@@ -84,4 +84,11 @@ public class PythonBlockParserTests
 
         Assert.Empty(_parser.FindBlocks(lines));
     }
+
+    [Fact]
+    public void FindBlocks_RejectsNullRightAway()
+    {
+        // Thrown by the call itself, before the result is read, like BraceBlockParser.
+        Assert.Throws<ArgumentNullException>(() => _parser.FindBlocks(null!));
+    }
 }

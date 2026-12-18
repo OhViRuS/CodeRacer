@@ -26,15 +26,22 @@ function renderRoom(props = {}) {
     const handlers = {
         onStartGame: vi.fn(),
         onCloseLobby: vi.fn(),
-        onLeaveLobby: vi.fn()
+        onLeaveLobby: vi.fn(),
+        onCopyInviteLink: vi.fn()
     };
-    const invite = { isLinkCopied: false, copyInviteLink: vi.fn() };
 
     render(
-        <LobbyRoom lobby={lobby} isHost error={null} invite={invite} {...handlers} {...props} />
+        <LobbyRoom
+            lobby={lobby}
+            isHost
+            error={null}
+            isLinkCopied={false}
+            {...handlers}
+            {...props}
+        />
     );
 
-    return { ...handlers, invite };
+    return handlers;
 }
 
 describe('LobbyRoom', () => {
@@ -87,15 +94,15 @@ describe('LobbyRoom', () => {
     });
 
     it('copies the invite link and confirms it', () => {
-        const { invite } = renderRoom();
+        const { onCopyInviteLink } = renderRoom();
 
         fireEvent.click(screen.getByRole('button', { name: 'Copy Invite Link' }));
-        expect(invite.copyInviteLink).toHaveBeenCalledWith('ABC123');
+        expect(onCopyInviteLink).toHaveBeenCalledWith('ABC123');
     });
 
     it('shows that the link was copied and any lobby error', () => {
         renderRoom({
-            invite: { isLinkCopied: true, copyInviteLink: vi.fn() },
+            isLinkCopied: true,
             error: 'Only the host can start the race.'
         });
 
@@ -105,36 +112,34 @@ describe('LobbyRoom', () => {
 });
 
 describe('JoiningLobby', () => {
-    function invite(overrides = {}) {
-        return {
-            invitedLobbyId: 'INV123',
-            isInviteJoinFailed: false,
-            isInviteJoinInFlight: false,
-            cancelInviteJoin: vi.fn(),
-            retryInviteJoin: vi.fn(),
-            ...overrides
-        };
+    function renderJoining(props = {}) {
+        const handlers = { onCancel: vi.fn(), onRetry: vi.fn() };
+        render(
+            <JoiningLobby
+                lobbyId="INV123"
+                status="connecting"
+                error={null}
+                connectionError={null}
+                {...handlers}
+                {...props}
+            />
+        );
+        return handlers;
     }
 
     it('shows that it is connecting and can be cancelled', () => {
-        const pending = invite();
-        render(<JoiningLobby invite={pending} error={null} connectionError={null} />);
+        const { onCancel } = renderJoining();
 
         expect(screen.getByText(/Connecting to lobby/)).toHaveTextContent(
             'Connecting to lobby INV123...'
         );
         fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-        expect(pending.cancelInviteJoin).toHaveBeenCalledTimes(1);
+        expect(onCancel).toHaveBeenCalledTimes(1);
+        expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
     });
 
     it('blocks Cancel while the join request runs', () => {
-        render(
-            <JoiningLobby
-                invite={invite({ isInviteJoinInFlight: true })}
-                error={null}
-                connectionError="offline"
-            />
-        );
+        renderJoining({ status: 'joining', connectionError: 'offline' });
 
         expect(screen.getByText(/Joining lobby/)).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
@@ -144,14 +149,13 @@ describe('JoiningLobby', () => {
     });
 
     it('offers Retry after a failed join', () => {
-        const failed = invite({ isInviteJoinFailed: true });
-        render(<JoiningLobby invite={failed} error="Lobby is full." connectionError={null} />);
+        const { onRetry } = renderJoining({ status: 'failed', error: 'Lobby is full.' });
 
         expect(screen.getByText(/Could not join lobby/)).toHaveTextContent(
             'Could not join lobby INV123.'
         );
         expect(screen.getByText('Lobby is full.')).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-        expect(failed.retryInviteJoin).toHaveBeenCalledTimes(1);
+        expect(onRetry).toHaveBeenCalledTimes(1);
     });
 });

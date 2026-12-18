@@ -48,6 +48,7 @@ function App() {
         if (gameStarted) {
             setIsProfileOpen(false);
             recommendedChallenge.exit();
+            importedChallenge.exit();
         }
     }
 
