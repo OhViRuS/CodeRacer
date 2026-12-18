@@ -24,6 +24,12 @@ public interface IUserRepository : IRepository<User>
     Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Searches registered users by username (case-insensitive substring match),
+    /// excluding the shared <see cref="GuestAccount"/>.
+    /// </summary>
+    Task<IReadOnlyList<User>> SearchByUserNameAsync(string query, int limit, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Creates the shared <see cref="GuestAccount"/> user if it does not exist yet.
     /// Safe to call concurrently.
     /// </summary>

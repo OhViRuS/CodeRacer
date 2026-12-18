@@ -37,4 +37,12 @@ public interface IUserService
     /// Returns null if user not found.
     /// </summary>
     Task<PublicUserDto?> GetPublicProfileAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Searches registered users by username and returns their public profiles (without email addresses).
+    /// </summary>
+    Task<IReadOnlyList<PublicUserDto>> SearchPublicProfilesAsync(
+        string query,
+        int limit,
+        CancellationToken cancellationToken);
 }

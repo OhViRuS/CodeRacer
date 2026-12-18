@@ -5,7 +5,7 @@ import '../styles/Leaderboard.css';
 
 // The global leaderboard. Filters and loading live in useLeaderboard; this component only
 // shows the header, the filters and the matching state (loading, error, empty or the table).
-function LeaderboardPanel() {
+function LeaderboardPanel({ onSelectPlayer }) {
     const leaderboard = useLeaderboard();
     const { entries, loading, error } = leaderboard;
 
@@ -48,7 +48,9 @@ function LeaderboardPanel() {
                 </div>
             )}
 
-            {!loading && !error && entries?.length > 0 && <LeaderboardTable entries={entries} />}
+            {!loading && !error && entries?.length > 0 && (
+                <LeaderboardTable entries={entries} onSelectPlayer={onSelectPlayer} />
+            )}
         </div>
     );
 }

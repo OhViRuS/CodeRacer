@@ -18,7 +18,7 @@ public class LobbyManagerTests
     [Fact]
     public void CreateLobby_CreatesWaitingLobbyWithCallerAsHost()
     {
-        var room = _lobbyManager.CreateLobby("host", "Alice");
+        var room = _lobbyManager.CreateLobby("host", "Alice", null);
         var lobby = room.ToDto();
 
         Assert.Equal(RandomLobbyIdGenerator.LobbyIdLength, lobby.Id.Length);
@@ -33,7 +33,7 @@ public class LobbyManagerTests
     [Fact]
     public void GetLobby_IgnoresCaseOfTheCode()
     {
-        var room = _lobbyManager.CreateLobby("host", "Alice");
+        var room = _lobbyManager.CreateLobby("host", "Alice", null);
 
         Assert.Same(room, _lobbyManager.GetLobby(room.Id.ToLowerInvariant()));
         Assert.Null(_lobbyManager.GetLobby("NOPE00"));
@@ -42,7 +42,7 @@ public class LobbyManagerTests
     [Fact]
     public void GetLobbyByConnectionId_FindsOnlyTheConnectionsLobby()
     {
-        var room = _lobbyManager.CreateLobby("host", "Alice");
+        var room = _lobbyManager.CreateLobby("host", "Alice", null);
 
         Assert.Same(room, _lobbyManager.GetLobbyByConnectionId("host"));
         Assert.Null(_lobbyManager.GetLobbyByConnectionId("stranger"));
@@ -51,9 +51,9 @@ public class LobbyManagerTests
     [Fact]
     public void JoinLobby_WaitingLobby_AddsPlayerAsNonHost()
     {
-        var room = _lobbyManager.CreateLobby("host", "Alice");
+        var room = _lobbyManager.CreateLobby("host", "Alice", null);
 
-        var result = _lobbyManager.JoinLobby(room.Id, "guest", "Bob", out var joined);
+        var result = _lobbyManager.JoinLobby(room.Id, "guest", "Bob", null, out var joined);
 
         Assert.Equal(JoinLobbyResult.Joined, result);
         Assert.Same(room, joined);
@@ -64,7 +64,7 @@ public class LobbyManagerTests
     [Fact]
     public void JoinLobby_UnknownCode_ReturnsNotFound()
     {
-        var result = _lobbyManager.JoinLobby("NOPE00", "guest", "Bob", out var room);
+        var result = _lobbyManager.JoinLobby("NOPE00", "guest", "Bob", null, out var room);
 
         Assert.Equal(JoinLobbyResult.NotFound, result);
         Assert.Null(room);
@@ -73,10 +73,10 @@ public class LobbyManagerTests
     [Fact]
     public void JoinLobby_RaceAlreadyStarted_ReturnsAlreadyStarted()
     {
-        var room = _lobbyManager.CreateLobby("host", "Alice");
+        var room = _lobbyManager.CreateLobby("host", "Alice", null);
         _lobbyManager.StartRace(room.Id, "host", CreateSnippet(), out _);
 
-        var result = _lobbyManager.JoinLobby(room.Id, "guest", "Bob", out var joined);
+        var result = _lobbyManager.JoinLobby(room.Id, "guest", "Bob", null, out var joined);
 
         Assert.Equal(JoinLobbyResult.AlreadyStarted, result);
         Assert.Null(joined);
@@ -85,13 +85,13 @@ public class LobbyManagerTests
     [Fact]
     public void JoinLobby_FullLobby_ReturnsFull()
     {
-        var room = _lobbyManager.CreateLobby("host", "Alice");
+        var room = _lobbyManager.CreateLobby("host", "Alice", null);
         for (var i = 1; i < LobbyRoom.MaxPlayers; i++)
         {
-            _lobbyManager.JoinLobby(room.Id, $"guest{i}", $"Player{i}", out _);
+            _lobbyManager.JoinLobby(room.Id, $"guest{i}", $"Player{i}", null, out _);
         }
 
-        var result = _lobbyManager.JoinLobby(room.Id, "late", "Late", out var joined);
+        var result = _lobbyManager.JoinLobby(room.Id, "late", "Late", null, out var joined);
 
         Assert.Equal(JoinLobbyResult.Full, result);
         Assert.Null(joined);
@@ -101,10 +101,10 @@ public class LobbyManagerTests
     [Fact]
     public async Task JoinLobby_ManyConnectionsAtOnce_NeverExceedsMaxPlayers()
     {
-        var room = _lobbyManager.CreateLobby("host", "Alice");
+        var room = _lobbyManager.CreateLobby("host", "Alice", null);
 
         var results = await Task.WhenAll(Enumerable.Range(0, 50).Select(i =>
-            Task.Run(() => _lobbyManager.JoinLobby(room.Id, $"guest{i}", $"Player{i}", out _))));
+            Task.Run(() => _lobbyManager.JoinLobby(room.Id, $"guest{i}", $"Player{i}", null, out _))));
 
         Assert.Equal(LobbyRoom.MaxPlayers - 1, results.Count(result => result == JoinLobbyResult.Joined));
         Assert.Equal(LobbyRoom.MaxPlayers, room.Players.Count);
@@ -113,8 +113,8 @@ public class LobbyManagerTests
     [Fact]
     public void LeaveLobby_NonHostLeaves_KeepsHostAndRemovesPlayer()
     {
-        var room = _lobbyManager.CreateLobby("host", "Alice");
-        _lobbyManager.JoinLobby(room.Id, "guest", "Bob", out _);
+        var room = _lobbyManager.CreateLobby("host", "Alice", null);
+        _lobbyManager.JoinLobby(room.Id, "guest", "Bob", null, out _);
 
         var result = _lobbyManager.LeaveLobby("guest");
 
@@ -128,9 +128,9 @@ public class LobbyManagerTests
     [Fact]
     public void LeaveLobby_HostLeaves_EarliestRemainingPlayerBecomesHost()
     {
-        var room = _lobbyManager.CreateLobby("host", "Alice");
-        _lobbyManager.JoinLobby(room.Id, "second", "Bob", out _);
-        _lobbyManager.JoinLobby(room.Id, "third", "Carol", out _);
+        var room = _lobbyManager.CreateLobby("host", "Alice", null);
+        _lobbyManager.JoinLobby(room.Id, "second", "Bob", null, out _);
+        _lobbyManager.JoinLobby(room.Id, "third", "Carol", null, out _);
 
         _lobbyManager.LeaveLobby("host");
 
@@ -144,7 +144,7 @@ public class LobbyManagerTests
     [Fact]
     public void LeaveLobby_LastPlayerLeaves_ClosesAndRemovesLobby()
     {
-        var room = _lobbyManager.CreateLobby("host", "Alice");
+        var room = _lobbyManager.CreateLobby("host", "Alice", null);
 
         var result = _lobbyManager.LeaveLobby("host");
 
@@ -163,10 +163,10 @@ public class LobbyManagerTests
     [Fact]
     public void CreateLobby_CallerAlreadyInLobby_LeavesThePreviousLobby()
     {
-        var first = _lobbyManager.CreateLobby("host", "Alice");
-        _lobbyManager.JoinLobby(first.Id, "guest", "Bob", out _);
+        var first = _lobbyManager.CreateLobby("host", "Alice", null);
+        _lobbyManager.JoinLobby(first.Id, "guest", "Bob", null, out _);
 
-        var second = _lobbyManager.CreateLobby("host", "Alice");
+        var second = _lobbyManager.CreateLobby("host", "Alice", null);
 
         Assert.NotEqual(first.Id, second.Id);
         Assert.False(first.Players.ContainsKey("host"));
@@ -177,7 +177,7 @@ public class LobbyManagerTests
     [Fact]
     public void StartRace_ByHost_SetsSnippetAndResetsProgress()
     {
-        var room = _lobbyManager.CreateLobby("host", "Alice");
+        var room = _lobbyManager.CreateLobby("host", "Alice", null);
         var snippet = CreateSnippet();
 
         var result = _lobbyManager.StartRace(room.Id, "host", snippet, out var started);
@@ -191,7 +191,7 @@ public class LobbyManagerTests
     [Fact]
     public void StartRace_FinishedRace_CanBeRestartedWithProgressReset()
     {
-        var room = _lobbyManager.CreateLobby("host", "Alice");
+        var room = _lobbyManager.CreateLobby("host", "Alice", null);
         var snippet = CreateSnippet();
         _lobbyManager.StartRace(room.Id, "host", snippet, out _);
         _lobbyManager.UpdateProgress("host", snippet.CodeText);
@@ -208,8 +208,8 @@ public class LobbyManagerTests
     [Fact]
     public void StartRace_ByNonHost_ReturnsNotHost()
     {
-        var room = _lobbyManager.CreateLobby("host", "Alice");
-        _lobbyManager.JoinLobby(room.Id, "guest", "Bob", out _);
+        var room = _lobbyManager.CreateLobby("host", "Alice", null);
+        _lobbyManager.JoinLobby(room.Id, "guest", "Bob", null, out _);
 
         var result = _lobbyManager.StartRace(room.Id, "guest", CreateSnippet(), out _);
 
@@ -220,7 +220,7 @@ public class LobbyManagerTests
     [Fact]
     public void StartRace_WhileRacing_ReturnsAlreadyRacing()
     {
-        var room = _lobbyManager.CreateLobby("host", "Alice");
+        var room = _lobbyManager.CreateLobby("host", "Alice", null);
         _lobbyManager.StartRace(room.Id, "host", CreateSnippet(), out _);
 
         Assert.Equal(StartRaceResult.AlreadyRacing, _lobbyManager.StartRace(room.Id, "host", CreateSnippet(), out _));
@@ -238,7 +238,7 @@ public class LobbyManagerTests
     {
         var clock = new ManualTimeProvider(FixedTimeProvider.DefaultNow);
         var manager = LobbyManagerFactory.Create(clock);
-        var room = manager.CreateLobby("host", "Alice");
+        var room = manager.CreateLobby("host", "Alice", null);
         var snippet = CreateSnippet("01234567890123456789"); // 20 chars
         manager.StartRace(room.Id, "host", snippet, out _);
 
@@ -260,7 +260,7 @@ public class LobbyManagerTests
     [InlineData("print('hello')extra")]
     public void UpdateProgress_IncompleteOrMismatchedText_NeverMarksPlayerFinished(string typedText)
     {
-        var room = _lobbyManager.CreateLobby("host", "Alice");
+        var room = _lobbyManager.CreateLobby("host", "Alice", null);
         _lobbyManager.StartRace(room.Id, "host", CreateSnippet(), out _);
 
         var result = _lobbyManager.UpdateProgress("host", typedText);
@@ -275,8 +275,8 @@ public class LobbyManagerTests
     [Fact]
     public void UpdateProgress_LastPlayerMatchesSnippet_FinishesRaceOnce()
     {
-        var room = _lobbyManager.CreateLobby("host", "Alice");
-        _lobbyManager.JoinLobby(room.Id, "guest", "Bob", out _);
+        var room = _lobbyManager.CreateLobby("host", "Alice", null);
+        _lobbyManager.JoinLobby(room.Id, "guest", "Bob", null, out _);
         var snippet = CreateSnippet();
         _lobbyManager.StartRace(room.Id, "host", snippet, out _);
 
@@ -297,7 +297,7 @@ public class LobbyManagerTests
     [Fact]
     public void UpdateProgress_WindowsLineEndings_MatchesSnippet()
     {
-        var room = _lobbyManager.CreateLobby("host", "Alice");
+        var room = _lobbyManager.CreateLobby("host", "Alice", null);
         var snippet = CreateSnippet("line1\r\nline2");
         _lobbyManager.StartRace(room.Id, "host", snippet, out _);
 
@@ -312,7 +312,7 @@ public class LobbyManagerTests
     [Fact]
     public void UpdateProgress_NullOrOversizedInput_IsIgnored()
     {
-        var room = _lobbyManager.CreateLobby("host", "Alice");
+        var room = _lobbyManager.CreateLobby("host", "Alice", null);
         _lobbyManager.StartRace(room.Id, "host", CreateSnippet(), out _);
 
         Assert.Null(_lobbyManager.UpdateProgress("host", null));
@@ -322,7 +322,7 @@ public class LobbyManagerTests
     [Fact]
     public void UpdateProgress_NoRaceRunning_IsIgnored()
     {
-        _lobbyManager.CreateLobby("host", "Alice");
+        _lobbyManager.CreateLobby("host", "Alice", null);
 
         Assert.Null(_lobbyManager.UpdateProgress("host", "print('hello')"));
         Assert.Null(_lobbyManager.UpdateProgress("stranger", "print('hello')"));
@@ -331,8 +331,8 @@ public class LobbyManagerTests
     [Fact]
     public void LeaveLobby_OnlyUnfinishedPlayerLeaves_FinishesRace()
     {
-        var room = _lobbyManager.CreateLobby("host", "Alice");
-        _lobbyManager.JoinLobby(room.Id, "guest", "Bob", out _);
+        var room = _lobbyManager.CreateLobby("host", "Alice", null);
+        _lobbyManager.JoinLobby(room.Id, "guest", "Bob", null, out _);
         var snippet = CreateSnippet();
         _lobbyManager.StartRace(room.Id, "host", snippet, out _);
         _lobbyManager.UpdateProgress("host", snippet.CodeText);
@@ -346,8 +346,8 @@ public class LobbyManagerTests
     [Fact]
     public void CloseLobby_ByHost_RemovesLobbyAndReturnsItsConnections()
     {
-        var room = _lobbyManager.CreateLobby("host", "Alice");
-        _lobbyManager.JoinLobby(room.Id, "guest", "Bob", out _);
+        var room = _lobbyManager.CreateLobby("host", "Alice", null);
+        _lobbyManager.JoinLobby(room.Id, "guest", "Bob", null, out _);
 
         var connectionIds = _lobbyManager.CloseLobby(room.Id, "host");
 
@@ -355,14 +355,14 @@ public class LobbyManagerTests
         Assert.Equal(["guest", "host"], connectionIds.Order());
         Assert.Null(_lobbyManager.GetLobby(room.Id));
         Assert.Null(_lobbyManager.GetLobbyByConnectionId("guest"));
-        Assert.Equal(JoinLobbyResult.NotFound, _lobbyManager.JoinLobby(room.Id, "late", "Late", out _));
+        Assert.Equal(JoinLobbyResult.NotFound, _lobbyManager.JoinLobby(room.Id, "late", "Late", null, out _));
     }
 
     [Fact]
     public void CloseLobby_ByNonHost_ReturnsNullAndKeepsLobby()
     {
-        var room = _lobbyManager.CreateLobby("host", "Alice");
-        _lobbyManager.JoinLobby(room.Id, "guest", "Bob", out _);
+        var room = _lobbyManager.CreateLobby("host", "Alice", null);
+        _lobbyManager.JoinLobby(room.Id, "guest", "Bob", null, out _);
 
         Assert.Null(_lobbyManager.CloseLobby(room.Id, "guest"));
         Assert.Same(room, _lobbyManager.GetLobby(room.Id));
@@ -371,12 +371,12 @@ public class LobbyManagerTests
     [Fact]
     public void JoinLobby_FailedJoin_KeepsCallerInCurrentLobby()
     {
-        var current = _lobbyManager.CreateLobby("host", "Alice");
-        var racing = _lobbyManager.CreateLobby("other", "Bob");
+        var current = _lobbyManager.CreateLobby("host", "Alice", null);
+        var racing = _lobbyManager.CreateLobby("other", "Bob", null);
         _lobbyManager.StartRace(racing.Id, "other", CreateSnippet(), out _);
 
-        var wrongCodeResult = _lobbyManager.JoinLobby("NOPE00", "host", "Alice", out _, out var left1);
-        var racingResult = _lobbyManager.JoinLobby(racing.Id, "host", "Alice", out _, out var left2);
+        var wrongCodeResult = _lobbyManager.JoinLobby("NOPE00", "host", "Alice", null, out _, out var left1);
+        var racingResult = _lobbyManager.JoinLobby(racing.Id, "host", "Alice", null, out _, out var left2);
 
         Assert.Equal(JoinLobbyResult.NotFound, wrongCodeResult);
         Assert.Null(left1);
@@ -389,13 +389,13 @@ public class LobbyManagerTests
     [Fact]
     public void JoinLobby_FinishedLobby_AllowsNewPlayerForRematch()
     {
-        var room = _lobbyManager.CreateLobby("host", "Alice");
+        var room = _lobbyManager.CreateLobby("host", "Alice", null);
         var snippet = CreateSnippet();
         _lobbyManager.StartRace(room.Id, "host", snippet, out _);
         _lobbyManager.UpdateProgress("host", snippet.CodeText);
         Assert.Equal(LobbyStatus.Finished, room.Status);
 
-        var result = _lobbyManager.JoinLobby(room.Id, "guest", "Bob", out var joined);
+        var result = _lobbyManager.JoinLobby(room.Id, "guest", "Bob", null, out var joined);
 
         Assert.Equal(JoinLobbyResult.Joined, result);
         Assert.Same(room, joined);
@@ -407,8 +407,8 @@ public class LobbyManagerTests
     {
         for (var i = 0; i < 2000; i++)
         {
-            var room = _lobbyManager.CreateLobby("host", "Alice");
-            _lobbyManager.JoinLobby(room.Id, "guest", "Bob", out _);
+            var room = _lobbyManager.CreateLobby("host", "Alice", null);
+            _lobbyManager.JoinLobby(room.Id, "guest", "Bob", null, out _);
 
             using var barrier = new Barrier(2);
             var leaveTask = Task.Run(() =>
@@ -445,14 +445,14 @@ public class LobbyManagerTests
     {
         for (var i = 0; i < 2000; i++)
         {
-            var oldRoom = _lobbyManager.CreateLobby("guest", "Bob");
-            var targetRoom = _lobbyManager.CreateLobby("host", "Alice");
+            var oldRoom = _lobbyManager.CreateLobby("guest", "Bob", null);
+            var targetRoom = _lobbyManager.CreateLobby("host", "Alice", null);
 
             using var barrier = new Barrier(2);
             var joinTask = Task.Run(() =>
             {
                 barrier.SignalAndWait();
-                return _lobbyManager.JoinLobby(targetRoom.Id, "guest", "Bob", out _, out _);
+                return _lobbyManager.JoinLobby(targetRoom.Id, "guest", "Bob", null, out _, out _);
             });
             var closeTask = Task.Run(() =>
             {

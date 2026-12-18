@@ -9,6 +9,15 @@ public record UserProfileDto(
     IReadOnlyList<RaceResultDto> RecentResults,
     ProfileLeaderboardRankDto LeaderboardRank);
 
+public record PublicUserProfileDto(
+    PublicUserDto User,
+    UserStatisticsDto Statistics,
+    string SkillLevel,
+    IReadOnlyList<ProfileTrendPointDto> Trend,
+    IReadOnlyList<ProfileLanguageStatsDto> LanguageStats,
+    IReadOnlyList<RaceResultDto> RecentResults,
+    ProfileLeaderboardRankDto LeaderboardRank);
+
 public record ProfileTrendPointDto(
     DateTime Date,
     double TypingSpeed,

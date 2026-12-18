@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { fetchCodeSnippet } from '../api/codeSnippetsApi';
 
 // Decides which snippet a challenge uses. A snippet given by the caller wins, in this order:
@@ -42,11 +42,15 @@ function useChallengeSnippet({
         };
     }, [language, difficulty, topic, hasGivenSnippet]);
 
+    const importedCode = importedSnippet?.code ?? null;
+    const normalizedImportedSnippet = useMemo(
+        () => (importedCode !== null ? { codeText: importedCode } : null),
+        [importedCode]
+    );
+
     const snippet = multiplayerSnippet
         ? multiplayerSnippet
-        : importedSnippet
-          ? { codeText: importedSnippet.code }
-          : (codeSnippet ?? fetchedSnippet);
+        : (normalizedImportedSnippet ?? codeSnippet ?? fetchedSnippet);
 
     return { snippet, error };
 }

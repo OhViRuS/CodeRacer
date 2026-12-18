@@ -1,3 +1,4 @@
+using System.Threading.RateLimiting;
 using CodeRacer.Server.Data;
 using CodeRacer.Server.Hubs;
 using CodeRacer.Server.Interfaces;
@@ -117,6 +118,49 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
 
 builder.Services.AddAuthorization();
 
+builder.Services.Configure<RateLimitingOptions>(
+    builder.Configuration.GetSection(RateLimitingOptions.SectionName));
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    static string PartitionKey(HttpContext context) =>
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+    options.AddPolicy(RateLimitingOptions.UserSearchPolicy, context =>
+    {
+        var policy = context.RequestServices
+            .GetRequiredService<IOptions<RateLimitingOptions>>()
+            .Value.UserSearch;
+
+        return RateLimitPartition.GetFixedWindowLimiter(
+            PartitionKey(context),
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = Math.Max(1, policy.PermitLimit),
+                Window = TimeSpan.FromSeconds(Math.Max(1, policy.WindowSeconds)),
+                QueueLimit = 0
+            });
+    });
+
+    options.AddPolicy(RateLimitingOptions.AuthPolicy, context =>
+    {
+        var policy = context.RequestServices
+            .GetRequiredService<IOptions<RateLimitingOptions>>()
+            .Value.Auth;
+
+        return RateLimitPartition.GetFixedWindowLimiter(
+            PartitionKey(context),
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = Math.Max(1, policy.PermitLimit),
+                Window = TimeSpan.FromSeconds(Math.Max(1, policy.WindowSeconds)),
+                QueueLimit = 0
+            });
+    });
+});
+
 builder.Services.AddScoped<ISnippetSeeder, JsonSnippetSeeder>();
 builder.Services.AddScoped<IDatabaseInitializer, DatabaseInitializer>();
 builder.Services.AddSingleton<ISourceFileImporter, SourceFileImporter>();
@@ -182,6 +226,7 @@ app.UseHttpsRedirection();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 // Live: the process runs and answers. It runs no checks, so a database outage never restarts the app.
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });

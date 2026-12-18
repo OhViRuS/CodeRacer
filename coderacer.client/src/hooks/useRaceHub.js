@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { HubConnectionState } from '@microsoft/signalr';
 import { createRaceHubConnection } from '../api/raceHubApi';
 
@@ -10,6 +10,7 @@ export function useRaceHub(token) {
         connection: null,
         error: null
     });
+    const reconnectNowRef = useRef(() => {});
 
     useEffect(() => {
         let cancelled = false;
@@ -132,6 +133,16 @@ export function useRaceHub(token) {
             }
         }
 
+        reconnectNowRef.current = () => {
+            if (cancelled || retryTimeout === null || activeConnection !== null) {
+                return;
+            }
+
+            clearRetryTimeout();
+            retryAttempt = 0;
+            void connect();
+        };
+
         window.addEventListener('pageshow', handlePageShow);
         window.addEventListener('pagehide', handlePageHide);
 
@@ -144,6 +155,7 @@ export function useRaceHub(token) {
 
         return () => {
             cancelled = true;
+            reconnectNowRef.current = () => {};
             clearInitialConnectTimeout();
             clearRetryTimeout();
 
@@ -156,6 +168,10 @@ export function useRaceHub(token) {
         };
     }, [token]);
 
+    const reconnectNow = useCallback(() => {
+        reconnectNowRef.current();
+    }, []);
+
     const isCurrentConnection = hubState.token === token;
 
     return {
@@ -163,6 +179,8 @@ export function useRaceHub(token) {
 
         isConnected: isCurrentConnection && hubState.connection !== null,
 
-        connectionError: isCurrentConnection ? hubState.error : null
+        connectionError: isCurrentConnection ? hubState.error : null,
+
+        reconnectNow
     };
 }

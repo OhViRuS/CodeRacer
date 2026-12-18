@@ -76,4 +76,28 @@ public class UserRepository(CodeRacerDbContext context) : Repository<User>(conte
         return await DbSet
             .AnyAsync(u => u.Email.ToLower() == email.ToLower(), cancellationToken);
     }
+
+    public async Task<IReadOnlyList<User>> SearchByUserNameAsync(
+        string query,
+        int limit,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var normalized = query.Trim().ToLowerInvariant();
+        if (string.IsNullOrEmpty(normalized) || limit <= 0)
+        {
+            return [];
+        }
+
+        return await DbSet
+            .AsNoTracking()
+            .Where(u => u.Id != GuestAccount.Id && u.UserName.ToLower().Contains(normalized))
+            .OrderBy(u => u.UserName.ToLower() == normalized
+                ? 0
+                : u.UserName.ToLower().StartsWith(normalized) ? 1 : 2)
+            .ThenBy(u => u.UserName)
+            .Take(limit)
+            .ToListAsync(cancellationToken);
+    }
 }

@@ -83,11 +83,14 @@ describe('LobbyRoom', () => {
         expect(onCloseLobby).toHaveBeenCalledTimes(1);
     });
 
-    it('gives other players only a way to leave', () => {
+    it('gives other players a waiting message and a way to leave', () => {
         const { onLeaveLobby } = renderRoom({ isHost: false });
 
         expect(screen.queryByRole('button', { name: 'Start Game' })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Pick snippet' })).not.toBeInTheDocument();
+        expect(screen.getByRole('status')).toHaveTextContent(
+            'Waiting for ana to start the game...'
+        );
 
         fireEvent.click(screen.getByRole('button', { name: 'Leave Lobby' }));
         expect(onLeaveLobby).toHaveBeenCalledTimes(1);
@@ -108,6 +111,25 @@ describe('LobbyRoom', () => {
 
         expect(screen.getByRole('button', { name: 'Copied Link!' })).toBeInTheDocument();
         expect(screen.getByText('Only the host can start the race.')).toBeInTheDocument();
+    });
+
+    it('makes registered players clickable to view their profile, but not guests', () => {
+        const onSelectPlayer = vi.fn();
+        renderRoom({
+            lobby: {
+                ...lobby,
+                players: [
+                    { connectionId: 'host', userName: 'ana', userId: 'u1' },
+                    { connectionId: 'c2', userName: 'guest-ben', userId: null }
+                ]
+            },
+            onSelectPlayer
+        });
+
+        fireEvent.click(screen.getByRole('button', { name: 'ana' }));
+        expect(onSelectPlayer).toHaveBeenCalledWith('u1', 'ana');
+        expect(screen.queryByRole('button', { name: 'guest-ben' })).not.toBeInTheDocument();
+        expect(screen.getByText('guest-ben')).toBeInTheDocument();
     });
 });
 

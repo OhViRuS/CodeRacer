@@ -23,7 +23,9 @@ function Lobby({
     raceConnection,
     isRaceConnected,
     connectionError,
-    lobbyState
+    onReconnectRaceHub,
+    lobbyState,
+    onSelectPlayer
 }) {
     const { lobby, error, createLobby, joinLobby, closeLobby, leaveLobby, startGame, clearError } =
         lobbyState;
@@ -45,20 +47,23 @@ function Lobby({
     });
 
     if (lobby) {
+        const isHost = lobby.hostConnectionId === raceConnection?.connectionId;
+
         return (
             <>
                 <LobbyRoom
                     lobby={lobby}
-                    isHost={lobby.hostConnectionId === raceConnection?.connectionId}
+                    isHost={isHost}
                     error={error}
                     isLinkCopied={invite.isLinkCopied}
                     onCopyInviteLink={invite.copyInviteLink}
                     onStartGame={startGame}
                     onCloseLobby={closeLobby}
                     onLeaveLobby={leaveLobby}
+                    onSelectPlayer={onSelectPlayer}
                 />
 
-                <SourceFileImport onStartChallenge={onStartImportedChallenge} />
+                {isHost && <SourceFileImport onStartChallenge={onStartImportedChallenge} />}
             </>
         );
     }
@@ -77,7 +82,10 @@ function Lobby({
                 error={error}
                 connectionError={connectionError}
                 onCancel={invite.cancelInviteJoin}
-                onRetry={invite.retryInviteJoin}
+                onRetry={() => {
+                    onReconnectRaceHub?.();
+                    invite.retryInviteJoin();
+                }}
             />
         );
     }
@@ -107,6 +115,7 @@ function Lobby({
             quickCreate={quickCreate}
             isRaceConnected={isRaceConnected}
             connectionError={connectionError}
+            onReconnectRaceHub={onReconnectRaceHub}
             recommendations={{
                 version: recommendationsVersion,
                 onStartChallenge: onStartRecommendedChallenge

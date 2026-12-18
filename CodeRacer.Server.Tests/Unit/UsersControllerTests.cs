@@ -243,4 +243,61 @@ public class UsersControllerTests
         // Assert
         Assert.IsType<NotFoundResult>(response.Result);
     }
+
+    [Fact]
+    public async Task GetPublicProfileDashboard_ExistingUser_ReturnsOkAndPassesToken()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var profile = new PublicUserProfileDto(
+            new PublicUserDto(userId, "racer", Now),
+            new UserStatisticsDto(userId, 0, 0, 0, 0, 0, null, 0, null, null),
+            "Unrated",
+            [],
+            [],
+            [],
+            new ProfileLeaderboardRankDto(null, "TypingSpeed", "Python", "Easy", null));
+        using var cts = new CancellationTokenSource();
+        _statisticsService.GetPublicUserProfileAsync(userId, cts.Token).Returns(profile);
+
+        // Act
+        var response = await _controller.GetPublicProfileDashboard(userId, cts.Token);
+
+        // Assert
+        var ok = Assert.IsType<OkObjectResult>(response.Result);
+        Assert.Same(profile, ok.Value);
+        await _statisticsService.Received(1).GetPublicUserProfileAsync(userId, cts.Token);
+    }
+
+    [Fact]
+    public async Task GetPublicProfileDashboard_UnknownUser_ReturnsNotFound()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        _statisticsService.GetPublicUserProfileAsync(userId, Arg.Any<CancellationToken>())
+            .Returns((PublicUserProfileDto?)null);
+
+        // Act
+        var response = await _controller.GetPublicProfileDashboard(userId, CancellationToken.None);
+
+        // Assert
+        Assert.IsType<NotFoundResult>(response.Result);
+    }
+
+    [Fact]
+    public async Task SearchProfiles_PassesQueryLimitAndTokenToService()
+    {
+        // Arrange
+        var matches = new List<PublicUserDto> { new(Guid.NewGuid(), "alice", Now) };
+        using var cts = new CancellationTokenSource();
+        _userService.SearchPublicProfilesAsync("ali", 5, cts.Token).Returns(matches);
+
+        // Act
+        var response = await _controller.SearchProfiles("ali", 5, cts.Token);
+
+        // Assert
+        var ok = Assert.IsType<OkObjectResult>(response.Result);
+        Assert.Same(matches, ok.Value);
+        await _userService.Received(1).SearchPublicProfilesAsync("ali", 5, cts.Token);
+    }
 }

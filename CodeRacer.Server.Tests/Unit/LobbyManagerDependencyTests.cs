@@ -33,7 +33,7 @@ public class LobbyManagerDependencyTests
     {
         _idGenerator.Generate().Returns("TEST01");
 
-        var room = CreateManager().CreateLobby("host", "Alice");
+        var room = CreateManager().CreateLobby("host", "Alice", null);
 
         Assert.Equal("TEST01", room.Id);
     }
@@ -44,8 +44,8 @@ public class LobbyManagerDependencyTests
         _idGenerator.Generate().Returns("SAME01", "SAME01", "OTHER1");
         var manager = CreateManager();
 
-        var first = manager.CreateLobby("host-1", "Alice");
-        var second = manager.CreateLobby("host-2", "Bob");
+        var first = manager.CreateLobby("host-1", "Alice", null);
+        var second = manager.CreateLobby("host-2", "Bob", null);
 
         Assert.Equal("SAME01", first.Id);
         Assert.Equal("OTHER1", second.Id);
@@ -57,9 +57,9 @@ public class LobbyManagerDependencyTests
     {
         _idGenerator.Generate().Returns("SAME01");
         var manager = CreateManager();
-        manager.CreateLobby("host-1", "Alice");
+        manager.CreateLobby("host-1", "Alice", null);
 
-        var error = Assert.Throws<InvalidOperationException>(() => manager.CreateLobby("host-2", "Bob"));
+        var error = Assert.Throws<InvalidOperationException>(() => manager.CreateLobby("host-2", "Bob", null));
 
         Assert.Contains(LobbyManager.MaxLobbyIdAttempts.ToString(), error.Message);
         // One code for the first lobby, then every attempt for the second.
@@ -76,7 +76,7 @@ public class LobbyManagerDependencyTests
         _idGenerator.Generate().Returns(code!);
         var manager = CreateManager();
 
-        Assert.Throws<InvalidOperationException>(() => manager.CreateLobby("host", "Alice"));
+        Assert.Throws<InvalidOperationException>(() => manager.CreateLobby("host", "Alice", null));
         Assert.Null(manager.GetLobbyByConnectionId("host"));
     }
 
@@ -88,7 +88,7 @@ public class LobbyManagerDependencyTests
             .Calculate("abcde", "abc", Arg.Any<TimeSpan>())
             .Returns(new RaceProgress(ProgressPercentage: 42, Wpm: 77, IsCompleted: false));
         var manager = CreateManager();
-        var room = manager.CreateLobby("host", "Alice");
+        var room = manager.CreateLobby("host", "Alice", null);
         manager.StartRace(room.Id, "host", Snippet(), out _);
 
         var result = manager.UpdateProgress("host", "abc");
@@ -109,7 +109,7 @@ public class LobbyManagerDependencyTests
             .Calculate(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<TimeSpan>())
             .Returns(new RaceProgress(100, 50, IsCompleted: true));
         var manager = new LobbyManager(clock, _calculator, _idGenerator);
-        var room = manager.CreateLobby("host", "Alice");
+        var room = manager.CreateLobby("host", "Alice", null);
         manager.StartRace(room.Id, "host", Snippet(), out _);
 
         clock.Advance(TimeSpan.FromSeconds(12));
@@ -126,7 +126,7 @@ public class LobbyManagerDependencyTests
     {
         _idGenerator.Generate().Returns("WAIT01");
         var manager = CreateManager();
-        manager.CreateLobby("host", "Alice");
+        manager.CreateLobby("host", "Alice", null);
 
         Assert.Null(manager.UpdateProgress("host", "abc"));
         _calculator.DidNotReceive().Calculate(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<TimeSpan>());

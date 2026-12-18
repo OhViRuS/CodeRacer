@@ -29,7 +29,7 @@ public class LobbyManagerMetricsDecoratorTests
     {
         using var activeLobbies = Collect<int>("coderacer.lobbies.active");
 
-        var room = _lobbyManager.CreateLobby("host", "Alice");
+        var room = _lobbyManager.CreateLobby("host", "Alice", null);
 
         Assert.Same(room, _lobbyManager.GetLobby(room.Id));
         Assert.Same(room, _lobbyManager.GetLobbyByConnectionId("host"));
@@ -40,9 +40,9 @@ public class LobbyManagerMetricsDecoratorTests
     public void CreateLobby_WhileAloneInAnotherLobby_CountsThePreviousLobbyAsClosed()
     {
         using var activeLobbies = Collect<int>("coderacer.lobbies.active");
-        var first = _lobbyManager.CreateLobby("host", "Alice");
+        var first = _lobbyManager.CreateLobby("host", "Alice", null);
 
-        var second = _lobbyManager.CreateLobby("host", "Alice");
+        var second = _lobbyManager.CreateLobby("host", "Alice", null);
 
         Assert.Null(_lobbyManager.GetLobby(first.Id));
         Assert.NotNull(_lobbyManager.GetLobby(second.Id));
@@ -53,7 +53,7 @@ public class LobbyManagerMetricsDecoratorTests
     public void LastPlayerLeaves_CountsTheLobbyAsClosed()
     {
         using var activeLobbies = Collect<int>("coderacer.lobbies.active");
-        _lobbyManager.CreateLobby("host", "Alice");
+        _lobbyManager.CreateLobby("host", "Alice", null);
 
         var result = _lobbyManager.LeaveLobby("host");
 
@@ -66,8 +66,8 @@ public class LobbyManagerMetricsDecoratorTests
     public void PlayerLeavesNonEmptyLobby_KeepsTheLobbyActive()
     {
         using var activeLobbies = Collect<int>("coderacer.lobbies.active");
-        var room = _lobbyManager.CreateLobby("host", "Alice");
-        _lobbyManager.JoinLobby(room.Id, "guest", "Bob", out _);
+        var room = _lobbyManager.CreateLobby("host", "Alice", null);
+        _lobbyManager.JoinLobby(room.Id, "guest", "Bob", null, out _);
 
         _lobbyManager.LeaveLobby("guest");
 
@@ -78,10 +78,10 @@ public class LobbyManagerMetricsDecoratorTests
     public void JoinLobby_LeavingAPreviousLobbyAlone_CountsItAsClosed()
     {
         using var activeLobbies = Collect<int>("coderacer.lobbies.active");
-        var target = _lobbyManager.CreateLobby("host", "Alice");
-        _lobbyManager.CreateLobby("guest", "Bob");
+        var target = _lobbyManager.CreateLobby("host", "Alice", null);
+        _lobbyManager.CreateLobby("guest", "Bob", null);
 
-        var result = _lobbyManager.JoinLobby(target.Id, "guest", "Bob", out var room);
+        var result = _lobbyManager.JoinLobby(target.Id, "guest", "Bob", null, out var room);
 
         Assert.Equal(JoinLobbyResult.Joined, result);
         Assert.Same(target, room);
@@ -92,7 +92,7 @@ public class LobbyManagerMetricsDecoratorTests
     public void HostClosesLobby_CountsTheLobbyAsClosedOnce()
     {
         using var activeLobbies = Collect<int>("coderacer.lobbies.active");
-        var room = _lobbyManager.CreateLobby("host", "Alice");
+        var room = _lobbyManager.CreateLobby("host", "Alice", null);
 
         Assert.NotNull(_lobbyManager.CloseLobby(room.Id, "host"));
         Assert.Null(_lobbyManager.CloseLobby(room.Id, "host")); // already closed: not counted again
@@ -104,7 +104,7 @@ public class LobbyManagerMetricsDecoratorTests
     public void StartRace_CountsTheRaceWithItsLanguage()
     {
         using var racesStarted = Collect<long>("coderacer.races.started");
-        var room = _lobbyManager.CreateLobby("host", "Alice");
+        var room = _lobbyManager.CreateLobby("host", "Alice", null);
 
         var result = _lobbyManager.StartRace(room.Id, "host", CreateSnippet(), out _);
 
@@ -118,8 +118,8 @@ public class LobbyManagerMetricsDecoratorTests
     public void StartRace_ByNonHost_CountsNothing()
     {
         using var racesStarted = Collect<long>("coderacer.races.started");
-        var room = _lobbyManager.CreateLobby("host", "Alice");
-        _lobbyManager.JoinLobby(room.Id, "guest", "Bob", out _);
+        var room = _lobbyManager.CreateLobby("host", "Alice", null);
+        _lobbyManager.JoinLobby(room.Id, "guest", "Bob", null, out _);
 
         var result = _lobbyManager.StartRace(room.Id, "guest", CreateSnippet(), out _);
 
@@ -131,8 +131,8 @@ public class LobbyManagerMetricsDecoratorTests
     public void UpdateProgress_CountsTheRaceFinishedOnlyWhenEveryPlayerCompletes()
     {
         using var racesFinished = Collect<long>("coderacer.races.finished");
-        var room = _lobbyManager.CreateLobby("host", "Alice");
-        _lobbyManager.JoinLobby(room.Id, "guest", "Bob", out _);
+        var room = _lobbyManager.CreateLobby("host", "Alice", null);
+        _lobbyManager.JoinLobby(room.Id, "guest", "Bob", null, out _);
         var snippet = CreateSnippet();
         _lobbyManager.StartRace(room.Id, "host", snippet, out _);
 
@@ -148,8 +148,8 @@ public class LobbyManagerMetricsDecoratorTests
     public void LastUnfinishedPlayerLeaves_CountsTheRaceAsFinished()
     {
         using var racesFinished = Collect<long>("coderacer.races.finished");
-        var room = _lobbyManager.CreateLobby("host", "Alice");
-        _lobbyManager.JoinLobby(room.Id, "guest", "Bob", out _);
+        var room = _lobbyManager.CreateLobby("host", "Alice", null);
+        _lobbyManager.JoinLobby(room.Id, "guest", "Bob", null, out _);
         var snippet = CreateSnippet();
         _lobbyManager.StartRace(room.Id, "host", snippet, out _);
         _lobbyManager.UpdateProgress("host", snippet.CodeText);

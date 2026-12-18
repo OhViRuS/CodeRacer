@@ -60,15 +60,31 @@ public class RaceHubTests
     }
 
     [Fact]
-    public async Task CreateLobby_AuthenticatedUser_UsesNameFromTokenInsteadOfArgument()
+    public async Task CreateLobby_AuthenticatedUser_UsesNameAndUserIdFromToken()
     {
-        var principal = CreateAuthenticatedPrincipal("RealAlice");
+        var userId = Guid.NewGuid();
+        var principal = CreateAuthenticatedPrincipal("RealAlice", userId);
         using var hub = CreateHub("host-1", user: principal);
 
         var lobby = await hub.CreateLobby("FakeBob");
 
         Assert.Equal("RealAlice", lobby.HostUserName);
+        Assert.Equal(userId, Assert.Single(lobby.Players).UserId);
         await _userRepository.DidNotReceiveWithAnyArgs().UserNameExistsAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task JoinLobby_AuthenticatedAndGuestPlayers_SetsUserIdOnlyForAuthenticatedPlayer()
+    {
+        var hostId = Guid.NewGuid();
+        using var hostHub = CreateHub("host-1", user: CreateAuthenticatedPrincipal("Alice", hostId));
+        var created = await hostHub.CreateLobby("Alice");
+
+        using var guestHub = CreateHub("guest-1");
+        var joined = await guestHub.JoinLobby(created.Id, "GuestBob");
+
+        Assert.Equal(hostId, joined.Players.Single(p => p.ConnectionId == "host-1").UserId);
+        Assert.Null(joined.Players.Single(p => p.ConnectionId == "guest-1").UserId);
     }
 
     [Fact]
@@ -399,10 +415,10 @@ public class RaceHubTests
             CancellationToken.None);
     }
 
-    private static ClaimsPrincipal CreateAuthenticatedPrincipal(string userName) =>
+    private static ClaimsPrincipal CreateAuthenticatedPrincipal(string userName, Guid? userId = null) =>
         new(new ClaimsIdentity(
             [
-                new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()),
+                new Claim(ClaimTypes.NameIdentifier, (userId ?? Guid.NewGuid()).ToString()),
                 new Claim(ClaimTypes.Name, userName)
             ],
             "TestAuth"));

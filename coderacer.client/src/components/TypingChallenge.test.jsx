@@ -101,11 +101,18 @@ describe('TypingChallenge (single player)', () => {
         expect(onExit).toHaveBeenCalledTimes(1);
     });
 
-    it('uses a snippet passed in without fetching one', () => {
+    it('uses a snippet passed in without fetching one and focuses the input without scrolling', () => {
+        const focusSpy = vi.spyOn(HTMLTextAreaElement.prototype, 'focus');
+        document.documentElement.scrollTop = 200;
+
         renderChallenge({ codeSnippet: snippet });
 
         expect(fetchCodeSnippet).not.toHaveBeenCalled();
         expect(screen.getByText('abcde')).toBeInTheDocument();
+        expect(input()).toHaveFocus();
+        expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
+        expect(document.documentElement.scrollTop).toBe(0);
+        focusSpy.mockRestore();
     });
 
     it('shows progress and warns about a wrong character', () => {
@@ -175,6 +182,57 @@ describe('TypingChallenge (single player)', () => {
 
         expect(onExit).toHaveBeenCalledTimes(1);
     });
+
+    it('auto-scrolls a tall code snippet to follow the line being typed', () => {
+        const lines = Array.from({ length: 20 }, (_, i) => `line${i + 1}`);
+        const tallSnippet = { id: 'tall-1', codeText: lines.join('\n') };
+
+        renderChallenge({ codeSnippet: tallSnippet });
+
+        const display = document.querySelector('.code-display');
+        Object.defineProperty(display, 'scrollHeight', { value: 600, configurable: true });
+        Object.defineProperty(display, 'clientHeight', { value: 200, configurable: true });
+
+        expect(display.scrollTop).toBe(0);
+
+        // Type through the first 10 lines so the active line moves past the top third.
+        typeValue(`${lines.slice(0, 10).join('\n')}\n`);
+
+        expect(display.scrollTop).toBeGreaterThan(0);
+        expect(display.scrollTop).toBeLessThanOrEqual(400);
+    });
+
+    it('uses the measured character position so wrapped lines scroll accurately', () => {
+        const longSingleLine = 'a'.repeat(200);
+        renderChallenge({ codeSnippet: { id: 'wrap-1', codeText: longSingleLine } });
+
+        const display = document.querySelector('.code-display');
+        Object.defineProperty(display, 'scrollHeight', { value: 500, configurable: true });
+        Object.defineProperty(display, 'clientHeight', { value: 200, configurable: true });
+
+        const displayRectSpy = vi.spyOn(display, 'getBoundingClientRect').mockReturnValue({
+            top: 100,
+            height: 200
+        });
+        const originalGetBoundingClientRect = Range.prototype.getBoundingClientRect;
+        Range.prototype.getBoundingClientRect = vi.fn().mockReturnValue({
+            top: 340,
+            height: 28
+        });
+
+        try {
+            // Even with zero newlines, a wrapped character at visual offset 240px scrolls to 240 - 60 = 180px.
+            typeValue('a'.repeat(120));
+            expect(display.scrollTop).toBe(180);
+        } finally {
+            displayRectSpy.mockRestore();
+            if (originalGetBoundingClientRect) {
+                Range.prototype.getBoundingClientRect = originalGetBoundingClientRect;
+            } else {
+                delete Range.prototype.getBoundingClientRect;
+            }
+        }
+    });
 });
 
 describe('TypingChallenge (imported code)', () => {
@@ -224,6 +282,23 @@ describe('TypingChallenge (imported code)', () => {
 
         expect(screen.getByText('xyz')).toBeInTheDocument();
         expect(input()).toHaveValue('');
+        expect(input()).toHaveFocus();
+    });
+
+    it('does not reset scroll or re-focus on every keystroke for imported snippets', () => {
+        renderChallenge({ importedSnippet: { code: 'abcde' }, hasNextSnippet: false });
+
+        document.documentElement.scrollTop = 120;
+        input().blur();
+
+        typeValue('a');
+        act(() => {
+            vi.advanceTimersByTime(200);
+        });
+        typeValue('ab');
+
+        expect(document.documentElement.scrollTop).toBe(120);
+        expect(input()).not.toHaveFocus();
     });
 });
 

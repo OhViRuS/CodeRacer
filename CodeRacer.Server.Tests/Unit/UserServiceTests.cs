@@ -427,5 +427,43 @@ public class UserServiceTests
         Assert.Null(result);
     }
 
+    [Fact]
+    public async Task SearchPublicProfilesAsync_BlankQuery_ReturnsEmptyWithoutQueryingRepository()
+    {
+        // Act
+        var result = await _userService.SearchPublicProfilesAsync("   ", 10, Cancellation);
+
+        // Assert
+        Assert.Empty(result);
+        Assert.Empty(_userRepository.ReceivedCalls());
+    }
+
+    [Fact]
+    public async Task SearchPublicProfilesAsync_OversizedQuery_ReturnsEmptyWithoutQueryingRepository()
+    {
+        // Act
+        var result = await _userService.SearchPublicProfilesAsync(new string('a', 51), 10, Cancellation);
+
+        // Assert
+        Assert.Empty(result);
+        Assert.Empty(_userRepository.ReceivedCalls());
+    }
+
+    [Fact]
+    public async Task SearchPublicProfilesAsync_MapsMatchesAndClampsLimit()
+    {
+        // Arrange
+        var createdAt = FixedTimeProvider.DefaultNow.UtcDateTime;
+        var alice = new User { Id = Guid.NewGuid(), UserName = "alice", Email = "alice@example.com", CreatedAt = createdAt };
+        _userRepository.SearchByUserNameAsync("ali", 20, Cancellation).Returns([alice]);
+
+        // Act
+        var result = await _userService.SearchPublicProfilesAsync("ali", 100, Cancellation);
+
+        // Assert
+        Assert.Equal([new PublicUserDto(alice.Id, "alice", createdAt)], result);
+        await _userRepository.Received(1).SearchByUserNameAsync("ali", 20, Cancellation);
+    }
+
     #endregion
 }

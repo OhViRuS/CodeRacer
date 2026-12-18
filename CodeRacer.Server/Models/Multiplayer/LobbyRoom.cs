@@ -90,7 +90,8 @@ public sealed class LobbyRoom
                 player.ProgressPercentage,
                 player.Wpm,
                 player.IsFinished,
-                player.FinishedAt))
+                player.FinishedAt,
+                player.UserId))
             .ToList();
 
         var hostUserName = Players.TryGetValue(HostConnectionId, out var host) ? host.UserName : string.Empty;

@@ -15,14 +15,14 @@ public sealed class LobbyManagerMetricsDecorator(ILobbyManager inner, ICodeRacer
     private readonly ILobbyManager _inner = inner;
     private readonly ICodeRacerMetrics _metrics = metrics;
 
-    public LobbyRoom CreateLobby(string hostConnectionId, string hostUserName)
+    public LobbyRoom CreateLobby(string hostConnectionId, string hostUserName, Guid? hostUserId)
     {
         // Creating a lobby first leaves the caller's previous one, which closes it if they were alone.
         // The wrapped manager does that internally and discards the result, so leave here first to see it;
         // its own leave then finds nothing to do.
         RecordLeave(_inner.LeaveLobby(hostConnectionId));
 
-        var room = _inner.CreateLobby(hostConnectionId, hostUserName);
+        var room = _inner.CreateLobby(hostConnectionId, hostUserName, hostUserId);
         _metrics.LobbyOpened();
         return room;
     }
@@ -31,17 +31,23 @@ public sealed class LobbyManagerMetricsDecorator(ILobbyManager inner, ICodeRacer
 
     public LobbyRoom? GetLobbyByConnectionId(string connectionId) => _inner.GetLobbyByConnectionId(connectionId);
 
-    public JoinLobbyResult JoinLobby(string lobbyId, string connectionId, string userName, out LobbyRoom? room) =>
-        JoinLobby(lobbyId, connectionId, userName, out room, out _);
+    public JoinLobbyResult JoinLobby(
+        string lobbyId,
+        string connectionId,
+        string userName,
+        Guid? userId,
+        out LobbyRoom? room) =>
+        JoinLobby(lobbyId, connectionId, userName, userId, out room, out _);
 
     public JoinLobbyResult JoinLobby(
         string lobbyId,
         string connectionId,
         string userName,
+        Guid? userId,
         out LobbyRoom? room,
         out LeaveLobbyResult? leftPreviousLobby)
     {
-        var result = _inner.JoinLobby(lobbyId, connectionId, userName, out room, out leftPreviousLobby);
+        var result = _inner.JoinLobby(lobbyId, connectionId, userName, userId, out room, out leftPreviousLobby);
         RecordLeave(leftPreviousLobby);
         return result;
     }

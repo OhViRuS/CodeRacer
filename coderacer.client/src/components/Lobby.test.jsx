@@ -392,4 +392,38 @@ describe('Lobby invite links', () => {
             expect(screen.getByRole('button', { name: 'Copied Link!' })).toBeInTheDocument();
         });
     });
+
+    it('shows source file import only to the lobby host, not to joined players', () => {
+        const lobby = {
+            id: 'ROOM42',
+            hostConnectionId: 'conn-1',
+            hostUserName: 'Jonas',
+            players: [
+                { connectionId: 'conn-1', userName: 'Jonas' },
+                { connectionId: 'conn-2', userName: 'Guest' }
+            ]
+        };
+
+        const { rerender } = render(
+            <Lobby
+                {...createBaseProps({
+                    raceConnection: { connectionId: 'conn-1' },
+                    lobbyState: createLobbyState({ lobby })
+                })}
+            />
+        );
+
+        expect(screen.getByTestId('source-file-import')).toBeInTheDocument();
+
+        rerender(
+            <Lobby
+                {...createBaseProps({
+                    raceConnection: { connectionId: 'conn-2' },
+                    lobbyState: createLobbyState({ lobby })
+                })}
+            />
+        );
+
+        expect(screen.queryByTestId('source-file-import')).not.toBeInTheDocument();
+    });
 });

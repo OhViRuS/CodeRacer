@@ -1,5 +1,5 @@
 import { StrictMode } from 'react';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HubConnectionState } from '@microsoft/signalr';
 import { createRaceHubConnection } from '../api/raceHubApi';
@@ -78,5 +78,37 @@ describe('useRaceHub', () => {
             expect(result.current.isConnected).toBe(true);
             expect(result.current.connection).toBe(secondConnection);
         });
+    });
+
+    it('retries immediately when reconnectNow is called during backoff', async () => {
+        vi.useFakeTimers();
+
+        try {
+            const failingConnection = createMockConnection();
+            failingConnection.start.mockRejectedValue(new Error('offline'));
+            const recoveredConnection = createMockConnection();
+            createRaceHubConnection
+                .mockReturnValueOnce(failingConnection)
+                .mockReturnValueOnce(recoveredConnection);
+
+            const { result } = renderHook(() => useRaceHub(null));
+
+            await act(async () => {
+                vi.advanceTimersByTime(0);
+            });
+            expect(result.current.isConnected).toBe(false);
+            expect(createRaceHubConnection).toHaveBeenCalledTimes(1);
+
+            // Calling reconnectNow cancels the backoff delay and connects right away.
+            await act(async () => {
+                result.current.reconnectNow();
+            });
+
+            expect(createRaceHubConnection).toHaveBeenCalledTimes(2);
+            expect(result.current.isConnected).toBe(true);
+            expect(result.current.connection).toBe(recoveredConnection);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });
