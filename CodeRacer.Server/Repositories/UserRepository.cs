@@ -84,7 +84,7 @@ public class UserRepository(CodeRacerDbContext context) : Repository<User>(conte
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var normalized = query.Trim().ToLower();
+        var normalized = query.Trim().ToLowerInvariant();
         if (string.IsNullOrEmpty(normalized) || limit <= 0)
         {
             return [];

@@ -1,8 +1,10 @@
 using CodeRacer.Server.Dtos;
 using CodeRacer.Server.Extensions;
 using CodeRacer.Server.Interfaces;
+using CodeRacer.Server.Settings;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace CodeRacer.Server.Controllers;
 
@@ -26,6 +28,7 @@ public class UsersController(
     /// 400 (Bad Request) if validation fails or user already exists.
     /// </summary>
     [HttpPost("register")]
+    [EnableRateLimiting(RateLimitingOptions.AuthPolicy)]
     public async Task<ActionResult<AuthenticationResponse>> Register(
         [FromBody] RegisterUserRequest request,
         CancellationToken cancellationToken)
@@ -45,6 +48,7 @@ public class UsersController(
     /// 401 (Unauthorized) if credentials are invalid.
     /// </summary>
     [HttpPost("login")]
+    [EnableRateLimiting(RateLimitingOptions.AuthPolicy)]
     public async Task<ActionResult<AuthenticationResponse>> Login(
         [FromBody] LoginRequest request,
         CancellationToken cancellationToken)
@@ -153,6 +157,7 @@ public class UsersController(
     /// Searches registered users by username and returns matching public profiles (no email addresses).
     /// </summary>
     [HttpGet("search")]
+    [EnableRateLimiting(RateLimitingOptions.UserSearchPolicy)]
     public async Task<ActionResult<IReadOnlyList<PublicUserDto>>> SearchProfiles(
         [FromQuery] string? query,
         [FromQuery] int limit = 10,

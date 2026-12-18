@@ -11,6 +11,19 @@ import {
 } from './profile/ProfileSections';
 import '../styles/Profile.css';
 
+const EMPTY_MESSAGES = {
+    own: {
+        placement: 'Complete a race to appear on the leaderboard.',
+        languages: 'Your language breakdown will appear after your first race.',
+        recentRaces: 'Your completed races will appear here.'
+    },
+    player: {
+        placement: 'No leaderboard placement yet.',
+        languages: 'No language stats recorded yet.',
+        recentRaces: 'No completed races yet.'
+    }
+};
+
 // The profile overlay. Supports either the signed-in player's own profile (token, no userId)
 // or another player's public profile (userId). Loading is done by useProfile, the scroll lock
 // by useBodyScrollLock, and each section is its own component.
@@ -23,6 +36,7 @@ function ProfilePanel({
     onLogout
 }) {
     const isOwnProfile = !userId;
+    const emptyMessages = isOwnProfile ? EMPTY_MESSAGES.own : EMPTY_MESSAGES.player;
     const isVisible = isOwnProfile ? Boolean(token) : true;
     const { profile, error } = useProfile(token, { userId, onSessionExpired, onClose });
     useBodyScrollLock(isVisible);
@@ -97,17 +111,20 @@ function ProfilePanel({
                         <PerformanceTrend trend={profile.trend} />
                         <LeaderboardPlacement
                             placement={profile.leaderboardRank}
-                            isOwnProfile={isOwnProfile}
+                            emptyMessage={emptyMessages.placement}
                         />
                         <LanguagePerformance
                             languageStats={profile.languageStats}
-                            isOwnProfile={isOwnProfile}
+                            emptyMessage={emptyMessages.languages}
                         />
                         <PersonalBests
                             statistics={profile.statistics}
                             latestRace={profile.recentResults[0] ?? null}
                         />
-                        <RecentRaces results={profile.recentResults} isOwnProfile={isOwnProfile} />
+                        <RecentRaces
+                            results={profile.recentResults}
+                            emptyMessage={emptyMessages.recentRaces}
+                        />
 
                         <div className="profile-actions">
                             {isOwnProfile && onLogout && (

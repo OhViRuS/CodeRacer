@@ -16,7 +16,7 @@ public class MetricsEndpointTests(CodeRacerWebApplicationFactory factory)
         var connectionId = $"metrics-{Guid.NewGuid():N}";
 
         // A metric only appears once it has a value: open a lobby and send one HTTP request first.
-        lobbyManager.CreateLobby(connectionId, "Alice");
+        lobbyManager.CreateLobby(connectionId, "Alice", null);
         try
         {
             await client.GetAsync("/health/live");

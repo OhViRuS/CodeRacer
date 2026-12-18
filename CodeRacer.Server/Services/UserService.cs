@@ -1,5 +1,6 @@
 using CodeRacer.Server.Dtos;
 using CodeRacer.Server.Exceptions;
+using CodeRacer.Server.Extensions;
 using CodeRacer.Server.Interfaces;
 using CodeRacer.Server.Models;
 
@@ -140,7 +141,7 @@ public class UserService(
         cancellationToken.ThrowIfCancellationRequested();
 
         var user = await _userRepository.GetByIdAsync(userId, cancellationToken);
-        return user == null ? null : new PublicUserDto(user.Id, user.UserName, user.CreatedAt);
+        return user?.ToPublicDto();
     }
 
     public async Task<IReadOnlyList<PublicUserDto>> SearchPublicProfilesAsync(
@@ -160,7 +161,7 @@ public class UserService(
         var users = await _userRepository.SearchByUserNameAsync(trimmedQuery, clampedLimit, cancellationToken);
 
         return users
-            .Select(user => new PublicUserDto(user.Id, user.UserName, user.CreatedAt))
+            .Select(user => user.ToPublicDto())
             .ToList();
     }
 

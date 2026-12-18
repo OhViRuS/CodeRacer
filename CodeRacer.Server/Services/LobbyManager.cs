@@ -41,7 +41,7 @@ public sealed class LobbyManager(
     /// </summary>
     public const int MaxLobbyIdAttempts = 10;
 
-    public LobbyRoom CreateLobby(string hostConnectionId, string hostUserName, Guid? hostUserId = null)
+    public LobbyRoom CreateLobby(string hostConnectionId, string hostUserName, Guid? hostUserId)
     {
         LeaveLobby(hostConnectionId);
 
@@ -87,17 +87,17 @@ public sealed class LobbyManager(
         string lobbyId,
         string connectionId,
         string userName,
-        out LobbyRoom? room,
-        Guid? userId = null) =>
-        JoinLobby(lobbyId, connectionId, userName, out room, out _, userId);
+        Guid? userId,
+        out LobbyRoom? room) =>
+        JoinLobby(lobbyId, connectionId, userName, userId, out room, out _);
 
     public JoinLobbyResult JoinLobby(
         string lobbyId,
         string connectionId,
         string userName,
+        Guid? userId,
         out LobbyRoom? room,
-        out LeaveLobbyResult? leftPreviousLobby,
-        Guid? userId = null)
+        out LeaveLobbyResult? leftPreviousLobby)
     {
         leftPreviousLobby = null;
         room = GetLobby(lobbyId);

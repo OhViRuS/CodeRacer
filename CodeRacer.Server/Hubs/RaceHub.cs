@@ -68,9 +68,9 @@ public class RaceHub(
             normalizedLobbyId,
             Context.ConnectionId,
             resolvedUserName,
+            resolvedUserId,
             out var room,
-            out var leftPreviousLobby,
-            resolvedUserId);
+            out var leftPreviousLobby);
 
         if (result != JoinLobbyResult.Joined || room is null)
         {

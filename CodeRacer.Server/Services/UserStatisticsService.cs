@@ -1,4 +1,5 @@
 using CodeRacer.Server.Dtos;
+using CodeRacer.Server.Extensions;
 using CodeRacer.Server.Interfaces;
 using CodeRacer.Server.Models;
 
@@ -68,7 +69,7 @@ public class UserStatisticsService(
 
         var (user, statistics, skillLevel, history, leaderboardRank) = loaded.Value;
         return new PublicUserProfileDto(
-            new PublicUserDto(user.Id, user.UserName, user.CreatedAt),
+            user.ToPublicDto(),
             statistics,
             skillLevel,
             history.Trend,

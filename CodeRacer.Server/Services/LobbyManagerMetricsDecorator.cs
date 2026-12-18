@@ -15,7 +15,7 @@ public sealed class LobbyManagerMetricsDecorator(ILobbyManager inner, ICodeRacer
     private readonly ILobbyManager _inner = inner;
     private readonly ICodeRacerMetrics _metrics = metrics;
 
-    public LobbyRoom CreateLobby(string hostConnectionId, string hostUserName, Guid? hostUserId = null)
+    public LobbyRoom CreateLobby(string hostConnectionId, string hostUserName, Guid? hostUserId)
     {
         // Creating a lobby first leaves the caller's previous one, which closes it if they were alone.
         // The wrapped manager does that internally and discards the result, so leave here first to see it;
@@ -35,19 +35,19 @@ public sealed class LobbyManagerMetricsDecorator(ILobbyManager inner, ICodeRacer
         string lobbyId,
         string connectionId,
         string userName,
-        out LobbyRoom? room,
-        Guid? userId = null) =>
-        JoinLobby(lobbyId, connectionId, userName, out room, out _, userId);
+        Guid? userId,
+        out LobbyRoom? room) =>
+        JoinLobby(lobbyId, connectionId, userName, userId, out room, out _);
 
     public JoinLobbyResult JoinLobby(
         string lobbyId,
         string connectionId,
         string userName,
+        Guid? userId,
         out LobbyRoom? room,
-        out LeaveLobbyResult? leftPreviousLobby,
-        Guid? userId = null)
+        out LeaveLobbyResult? leftPreviousLobby)
     {
-        var result = _inner.JoinLobby(lobbyId, connectionId, userName, out room, out leftPreviousLobby, userId);
+        var result = _inner.JoinLobby(lobbyId, connectionId, userName, userId, out room, out leftPreviousLobby);
         RecordLeave(leftPreviousLobby);
         return result;
     }

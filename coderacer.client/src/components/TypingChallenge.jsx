@@ -10,6 +10,36 @@ import useRaceProgressSender from '../hooks/useRaceProgressSender';
 import useSaveRaceResult from '../hooks/useSaveRaceResult';
 import useTypingChallenge from '../hooks/useTypingChallenge';
 
+// Measures the current character's Y offset inside the scrollable <pre>, accounting for
+// pre-wrap line wrapping. Returns null when layout rects are unavailable (e.g. jsdom).
+function measureCharacterOffsetTop(display, charIndex) {
+    const textNode = display.firstChild;
+    if (!textNode || textNode.nodeType !== Node.TEXT_NODE || textNode.length === 0) {
+        return null;
+    }
+
+    let index = Math.min(charIndex, textNode.length - 1);
+    if (textNode.data[index] === '\n' && index > 0) {
+        index -= 1;
+    }
+
+    const range = document.createRange();
+    if (typeof range.getBoundingClientRect !== 'function') {
+        return null;
+    }
+
+    range.setStart(textNode, index);
+    range.setEnd(textNode, index + 1);
+
+    const charRect = range.getBoundingClientRect();
+    const displayRect = display.getBoundingClientRect();
+    if (charRect.height === 0 && charRect.top === 0 && displayRect.height === 0) {
+        return null;
+    }
+
+    return charRect.top - displayRect.top + display.scrollTop;
+}
+
 // One typing challenge: single player, imported code, a recommended snippet or a multiplayer race.
 // This component only puts the screen together. Each rule lives in its own hook:
 // which snippet to type (useChallengeSnippet), typing and scoring (useTypingChallenge),
@@ -84,15 +114,20 @@ function TypingChallenge({
             return;
         }
 
-        const totalLines = normalizedSnippetText.split('\n').length;
-        const currentLine =
-            normalizedSnippetText.slice(0, correctCharacters).split('\n').length - 1;
-        const computedStyle = window.getComputedStyle(display);
-        const paddingTop = parseFloat(computedStyle.paddingTop) || 0;
-        const paddingBottom = parseFloat(computedStyle.paddingBottom) || 0;
-        const contentHeight = Math.max(0, display.scrollHeight - paddingTop - paddingBottom);
-        const avgLineHeight = contentHeight / totalLines;
-        const currentLineTop = paddingTop + currentLine * avgLineHeight;
+        const measuredTop = measureCharacterOffsetTop(display, correctCharacters);
+        let currentLineTop = measuredTop;
+
+        if (currentLineTop === null) {
+            const totalLines = normalizedSnippetText.split('\n').length;
+            const currentLine =
+                normalizedSnippetText.slice(0, correctCharacters).split('\n').length - 1;
+            const computedStyle = window.getComputedStyle(display);
+            const paddingTop = parseFloat(computedStyle.paddingTop) || 0;
+            const paddingBottom = parseFloat(computedStyle.paddingBottom) || 0;
+            const contentHeight = Math.max(0, display.scrollHeight - paddingTop - paddingBottom);
+            currentLineTop = paddingTop + currentLine * (contentHeight / totalLines);
+        }
+
         const targetScrollTop = Math.max(0, currentLineTop - display.clientHeight * 0.3);
 
         display.scrollTop = Math.min(targetScrollTop, maxScrollTop);
@@ -217,7 +252,7 @@ function TypingChallenge({
                 <p className="section-label">CODE TO TYPE</p>
 
                 <pre ref={codeDisplayRef} className="code-display">
-                    {snippet.codeText}
+                    {normalizedSnippetText}
                 </pre>
 
                 <TypingProgressBar

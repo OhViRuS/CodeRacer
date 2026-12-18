@@ -201,6 +201,38 @@ describe('TypingChallenge (single player)', () => {
         expect(display.scrollTop).toBeGreaterThan(0);
         expect(display.scrollTop).toBeLessThanOrEqual(400);
     });
+
+    it('uses the measured character position so wrapped lines scroll accurately', () => {
+        const longSingleLine = 'a'.repeat(200);
+        renderChallenge({ codeSnippet: { id: 'wrap-1', codeText: longSingleLine } });
+
+        const display = document.querySelector('.code-display');
+        Object.defineProperty(display, 'scrollHeight', { value: 500, configurable: true });
+        Object.defineProperty(display, 'clientHeight', { value: 200, configurable: true });
+
+        const displayRectSpy = vi.spyOn(display, 'getBoundingClientRect').mockReturnValue({
+            top: 100,
+            height: 200
+        });
+        const originalGetBoundingClientRect = Range.prototype.getBoundingClientRect;
+        Range.prototype.getBoundingClientRect = vi.fn().mockReturnValue({
+            top: 340,
+            height: 28
+        });
+
+        try {
+            // Even with zero newlines, a wrapped character at visual offset 240px scrolls to 240 - 60 = 180px.
+            typeValue('a'.repeat(120));
+            expect(display.scrollTop).toBe(180);
+        } finally {
+            displayRectSpy.mockRestore();
+            if (originalGetBoundingClientRect) {
+                Range.prototype.getBoundingClientRect = originalGetBoundingClientRect;
+            } else {
+                delete Range.prototype.getBoundingClientRect;
+            }
+        }
+    });
 });
 
 describe('TypingChallenge (imported code)', () => {

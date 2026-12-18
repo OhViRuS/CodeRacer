@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using CodeRacer.Server.Dtos;
 using CodeRacer.Server.Interfaces;
 using CodeRacer.Server.Models;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CodeRacer.Server.Tests.Integration;
@@ -475,5 +476,26 @@ public class UsersControllerIntegrationTests
         Assert.Equal(2, results.Count);
         Assert.Equal(exact.UserName, results[0].UserName);
         Assert.Equal(prefixed.UserName, results[1].UserName);
+    }
+
+    [Fact]
+    public async Task SearchProfiles_ExceedingRateLimit_Returns429()
+    {
+        using var limitedFactory = _factory.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureAppConfiguration((_, config) =>
+            {
+                config.AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["RateLimiting:UserSearch:PermitLimit"] = "2",
+                    ["RateLimiting:UserSearch:WindowSeconds"] = "60"
+                });
+            });
+        });
+        using var limitedClient = limitedFactory.CreateClient();
+
+        Assert.Equal(HttpStatusCode.OK, (await limitedClient.GetAsync("/api/users/search?query=a")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await limitedClient.GetAsync("/api/users/search?query=a")).StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await limitedClient.GetAsync("/api/users/search?query=a")).StatusCode);
     }
 }
