@@ -2,6 +2,7 @@ using CodeRacer.Server.Data;
 using CodeRacer.Server.Models;
 using CodeRacer.Server.Repositories;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace CodeRacer.Server.Tests.Unit;
 
@@ -13,13 +14,42 @@ public class PasswordResetRepositoryTests
     private static readonly DateTime Now = new(2026, 1, 15, 12, 0, 0, DateTimeKind.Utc);
     private static CancellationToken Cancellation => CancellationToken.None;
 
-    private static CodeRacerDbContext CreateContext()
+    private static CodeRacerDbContext CreateContext(string? databaseName = null, IInterceptor? interceptor = null)
     {
-        var options = new DbContextOptionsBuilder<CodeRacerDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
+        var builder = new DbContextOptionsBuilder<CodeRacerDbContext>()
+            .UseInMemoryDatabase(databaseName ?? Guid.NewGuid().ToString());
 
-        return new CodeRacerDbContext(options);
+        if (interceptor is not null)
+        {
+            builder.AddInterceptors(interceptor);
+        }
+
+        return new CodeRacerDbContext(builder.Options);
+    }
+
+    /// <summary>
+    /// Plays a second request that is faster: just before the first save of the context under test,
+    /// it deletes every token from the shared database, as if it had used them up already.
+    /// </summary>
+    private sealed class OtherRequestDeletesTokensFirst(string databaseName) : SaveChangesInterceptor
+    {
+        private bool _done;
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (!_done)
+            {
+                _done = true;
+                await using var other = CreateContext(databaseName);
+                other.PasswordResetTokens.RemoveRange(await other.PasswordResetTokens.ToListAsync(cancellationToken));
+                await other.SaveChangesAsync(cancellationToken);
+            }
+
+            return result;
+        }
     }
 
     private static async Task<User> AddUserAsync(CodeRacerDbContext context, string name = "racer")
@@ -138,5 +168,64 @@ public class PasswordResetRepositoryTests
 
         // Assert
         Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task RemoveExpiredAsync_AnotherRequestDeletesTheSameRowsFirst_DoesNotThrow()
+    {
+        // Arrange - the other request deletes the expired token after this one has loaded it
+        var database = Guid.NewGuid().ToString();
+        await using var setup = CreateContext(database);
+        var user = await AddUserAsync(setup);
+        await new PasswordResetRepository(setup).AddAsync(Token(user.Id, "expired", Now.AddMinutes(-1)), Cancellation);
+        await using var context = CreateContext(database, new OtherRequestDeletesTokensFirst(database));
+        var repository = new PasswordResetRepository(context);
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => repository.RemoveExpiredAsync(user.Id, Now, Cancellation));
+
+        // Assert - no error, and the context can still save new tokens afterwards
+        Assert.Null(exception);
+        await repository.AddAsync(Token(user.Id, "fresh", Now.AddMinutes(10)), Cancellation);
+        Assert.Equal(1, await repository.CountActiveAsync(user.Id, Now, Cancellation));
+    }
+
+    [Fact]
+    public async Task RedeemAsync_AnotherRequestUsesTheSameTokenFirst_ReturnsNull()
+    {
+        // Arrange - the other request redeems (deletes) the token after this one has loaded it
+        var database = Guid.NewGuid().ToString();
+        await using var setup = CreateContext(database);
+        var user = await AddUserAsync(setup);
+        await new PasswordResetRepository(setup).AddAsync(Token(user.Id, "shared", Now.AddMinutes(10)), Cancellation);
+        await using var context = CreateContext(database, new OtherRequestDeletesTokensFirst(database));
+        var repository = new PasswordResetRepository(context);
+        var token = await repository.FindByHashAsync("shared", Cancellation);
+
+        // Act
+        var result = await repository.RedeemAsync(token!, "second-hash", Cancellation);
+
+        // Assert - only one request can win, so the link works exactly once
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task RemoveByHashAsync_DeletesOnlyThatToken_AndIgnoresAMissingOne()
+    {
+        // Arrange
+        await using var context = CreateContext();
+        var user = await AddUserAsync(context);
+        var repository = new PasswordResetRepository(context);
+        await repository.AddAsync(Token(user.Id, "failed-email", Now.AddMinutes(10)), Cancellation);
+        await repository.AddAsync(Token(user.Id, "other-link", Now.AddMinutes(10)), Cancellation);
+
+        // Act
+        await repository.RemoveByHashAsync("failed-email", Cancellation);
+        var exception = await Record.ExceptionAsync(() => repository.RemoveByHashAsync("missing", Cancellation));
+
+        // Assert
+        Assert.Null(exception);
+        var remaining = Assert.Single(await context.PasswordResetTokens.AsNoTracking().ToListAsync());
+        Assert.Equal("other-link", remaining.TokenHash);
     }
 }

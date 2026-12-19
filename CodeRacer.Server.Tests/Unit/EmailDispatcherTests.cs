@@ -97,4 +97,101 @@ public class EmailDispatcherTests
         // Assert
         Assert.Null(exception);
     }
+
+    [Fact]
+    public async Task FailedEmail_RunsItsOnSendFailedCallback()
+    {
+        // Arrange
+        var released = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _sender.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new InvalidOperationException("mail server is down"));
+        using var dispatcher = CreateDispatcher();
+        await dispatcher.StartAsync(CancellationToken.None);
+
+        // Act
+        _queue.Enqueue(new EmailMessage("racer@example.com", "Subject", "Body", _ =>
+        {
+            released.TrySetResult();
+            return Task.CompletedTask;
+        }));
+        await released.Task.WaitAsync(Timeout);
+        await dispatcher.StopAsync(CancellationToken.None);
+
+        // Assert
+        Assert.True(released.Task.IsCompletedSuccessfully);
+    }
+
+    [Fact]
+    public async Task SentEmail_DoesNotRunItsOnSendFailedCallback()
+    {
+        // Arrange
+        var sent = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var callbackRan = false;
+        _sender.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
+            .Returns(_ =>
+            {
+                sent.TrySetResult();
+                return Task.CompletedTask;
+            });
+        using var dispatcher = CreateDispatcher();
+        await dispatcher.StartAsync(CancellationToken.None);
+
+        // Act
+        _queue.Enqueue(new EmailMessage("racer@example.com", "Subject", "Body", _ =>
+        {
+            callbackRan = true;
+            return Task.CompletedTask;
+        }));
+        await sent.Task.WaitAsync(Timeout);
+        await dispatcher.StopAsync(CancellationToken.None);
+
+        // Assert
+        Assert.False(callbackRan);
+    }
+
+    [Fact]
+    public async Task FailingOnSendFailedCallback_DoesNotStopTheWorker()
+    {
+        // Arrange - every send fails and the first callback throws as well
+        var secondCallback = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _sender.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new InvalidOperationException("mail server is down"));
+        using var dispatcher = CreateDispatcher();
+        await dispatcher.StartAsync(CancellationToken.None);
+
+        // Act
+        _queue.Enqueue(new EmailMessage("first@example.com", "One", "Body", _ => throw new InvalidOperationException("database down")));
+        _queue.Enqueue(new EmailMessage("second@example.com", "Two", "Body", _ =>
+        {
+            secondCallback.TrySetResult();
+            return Task.CompletedTask;
+        }));
+        await secondCallback.Task.WaitAsync(Timeout);
+        await dispatcher.StopAsync(CancellationToken.None);
+
+        // Assert
+        Assert.True(secondCallback.Task.IsCompletedSuccessfully);
+    }
+
+    [Fact]
+    public async Task Enqueue_WhenTheQueueIsFull_RunsTheOnSendFailedCallbackOfTheDroppedEmail()
+    {
+        // Arrange - fill the queue (no worker reading)
+        for (var i = 0; i < 100; i++)
+        {
+            _queue.Enqueue(new EmailMessage("racer@example.com", "Subject", "Body"));
+        }
+
+        var released = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        // Act - this one does not fit
+        _queue.Enqueue(new EmailMessage("racer@example.com", "Subject", "Body", _ =>
+        {
+            released.TrySetResult();
+            return Task.CompletedTask;
+        }));
+
+        // Assert
+        await released.Task.WaitAsync(Timeout);
+    }
 }

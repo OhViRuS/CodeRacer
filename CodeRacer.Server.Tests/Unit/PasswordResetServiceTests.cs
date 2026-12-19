@@ -3,6 +3,7 @@ using CodeRacer.Server.Models;
 using CodeRacer.Server.Services;
 using CodeRacer.Server.Settings;
 using CodeRacer.Server.Tests.TestDoubles;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NSubstitute;
@@ -50,7 +51,7 @@ public class PasswordResetServiceTests
             _tokens,
             _authentication,
             _tokenService,
-            _emails,
+            new PasswordResetNotifier(_emails, Options.Create(_options), Substitute.For<IServiceScopeFactory>()),
             Options.Create(_options),
             _clock,
             NullLogger<PasswordResetService>.Instance);

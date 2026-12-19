@@ -30,7 +30,8 @@ public sealed class SmtpEmailSender(IOptions<EmailOptions> options) : IEmailSend
 
         using var client = new SmtpClient(_options.Host, _options.Port)
         {
-            EnableSsl = _options.UseTls
+            EnableSsl = _options.UseTls,
+            Timeout = _options.TimeoutSeconds * 1000
         };
 
         if (!string.IsNullOrEmpty(_options.UserName))
@@ -38,6 +39,19 @@ public sealed class SmtpEmailSender(IOptions<EmailOptions> options) : IEmailSend
             client.Credentials = new NetworkCredential(_options.UserName, _options.Password);
         }
 
-        await client.SendMailAsync(mail).WaitAsync(cancellationToken);
+        // One stuck mail server must not hold up every email behind it for the framework's 100 seconds.
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(_options.TimeoutSeconds));
+
+        try
+        {
+            await client.SendMailAsync(mail).WaitAsync(timeout.Token);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            client.SendAsyncCancel();
+            throw new TimeoutException(
+                $"The mail server did not answer within {_options.TimeoutSeconds} seconds.");
+        }
     }
 }

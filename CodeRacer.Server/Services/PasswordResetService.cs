@@ -14,18 +14,16 @@ public class PasswordResetService(
     IPasswordResetRepository passwordResetRepository,
     IAuthenticationService authenticationService,
     ISecureTokenService tokenService,
-    IEmailQueue emailQueue,
+    IPasswordResetNotifier notifier,
     IOptions<PasswordResetOptions> options,
     TimeProvider timeProvider,
     ILogger<PasswordResetService> logger) : IPasswordResetService
 {
-    private const int MinimumPasswordLength = 8;
-
     private readonly IUserRepository _userRepository = userRepository;
     private readonly IPasswordResetRepository _passwordResetRepository = passwordResetRepository;
     private readonly IAuthenticationService _authenticationService = authenticationService;
     private readonly ISecureTokenService _tokenService = tokenService;
-    private readonly IEmailQueue _emailQueue = emailQueue;
+    private readonly IPasswordResetNotifier _notifier = notifier;
     private readonly PasswordResetOptions _options = options.Value;
     private readonly TimeProvider _timeProvider = timeProvider;
     private readonly ILogger<PasswordResetService> _logger = logger;
@@ -57,17 +55,18 @@ public class PasswordResetService(
         }
 
         var token = _tokenService.GenerateToken();
+        var tokenHash = _tokenService.ComputeHash(token);
         await _passwordResetRepository.AddAsync(
             new PasswordResetToken
             {
                 UserId = user.Id,
-                TokenHash = _tokenService.ComputeHash(token),
+                TokenHash = tokenHash,
                 CreatedAt = now,
                 ExpiresAt = now.AddMinutes(_options.TokenLifetimeMinutes)
             },
             cancellationToken);
 
-        _emailQueue.Enqueue(CreateResetEmail(user, token));
+        _notifier.SendResetLink(user, token, tokenHash);
     }
 
     public async Task<PasswordResetResult> ResetPasswordAsync(
@@ -91,9 +90,7 @@ public class PasswordResetService(
         }
 
         // Checked after the token and before it is used up, so a typo does not burn the link.
-        if (string.IsNullOrWhiteSpace(newPassword)
-            || newPassword != confirmPassword
-            || newPassword.Length < MinimumPasswordLength)
+        if (!PasswordRules.IsAcceptable(newPassword, confirmPassword))
         {
             return PasswordResetResult.InvalidPassword;
         }
@@ -107,39 +104,7 @@ public class PasswordResetService(
             return PasswordResetResult.InvalidToken;
         }
 
-        _emailQueue.Enqueue(CreatePasswordChangedEmail(user));
+        _notifier.SendPasswordChanged(user);
         return PasswordResetResult.Succeeded;
-    }
-
-    private EmailMessage CreateResetEmail(User user, string token)
-    {
-        var link = $"{_options.PublicBaseUrl.TrimEnd('/')}/?reset={Uri.EscapeDataString(token)}";
-
-        var body = $"""
-            Hi {user.UserName},
-
-            Someone asked to reset the password of your CodeRacer account. To choose a new password, open this link:
-
-            {link}
-
-            The link works once and expires in {_options.TokenLifetimeMinutes} minutes.
-
-            If you did not ask for this, you can ignore this email. Your password has not been changed.
-            """;
-
-        return new EmailMessage(user.Email, "Reset your CodeRacer password", body);
-    }
-
-    private static EmailMessage CreatePasswordChangedEmail(User user)
-    {
-        var body = $"""
-            Hi {user.UserName},
-
-            The password of your CodeRacer account was just changed.
-
-            If this was you, there is nothing to do. If it was not, reset your password again right away.
-            """;
-
-        return new EmailMessage(user.Email, "Your CodeRacer password was changed", body);
     }
 }

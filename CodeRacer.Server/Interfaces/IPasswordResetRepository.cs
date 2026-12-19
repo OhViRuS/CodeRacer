@@ -11,6 +11,9 @@ public interface IPasswordResetRepository : IRepository<PasswordResetToken>
     /// <summary>Deletes the user's tokens that have expired.</summary>
     Task RemoveExpiredAsync(Guid userId, DateTime now, CancellationToken cancellationToken);
 
+    /// <summary>Deletes the token with the given hash, if it is still there.</summary>
+    Task RemoveByHashAsync(string tokenHash, CancellationToken cancellationToken);
+
     /// <summary>Finds a token by the hash of its value, or returns null.</summary>
     Task<PasswordResetToken?> FindByHashAsync(string tokenHash, CancellationToken cancellationToken);
 

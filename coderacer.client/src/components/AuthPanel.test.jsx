@@ -246,12 +246,37 @@ describe('forgotten password (through AuthPanel)', () => {
         expect(screen.getByRole('heading', { name: 'Forgot password' })).toBeInTheDocument();
     });
 
-    it('does not show the reset form to a signed-in user', () => {
+    it('shows the reset form to a signed-in user who opens a reset link', () => {
         window.history.replaceState(null, '', '/?reset=link-token');
 
         renderPanel({ user: { userName: 'ana' } });
 
-        expect(screen.queryByRole('heading', { name: 'Set new password' })).not.toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Set new password' })).toBeInTheDocument();
+        expect(window.location.search).toBe('');
+    });
+
+    it('goes back to the signed-in card with a notice after a signed-in user resets the password', async () => {
+        resetPassword.mockResolvedValue(undefined);
+        window.history.replaceState(null, '', '/?reset=link-token');
+        renderPanel({ user: { userName: 'ana' } });
+
+        type('New password', 'NewPassword123');
+        type('Confirm new password', 'NewPassword123');
+        await act(async () => submit('Set new password'));
+
         expect(screen.getByText('ana')).toBeInTheDocument();
+        expect(screen.getByRole('status')).toHaveTextContent('Your password was changed');
+    });
+
+    it('lets a signed-in user ask for a new link and come back to the signed-in card', () => {
+        window.history.replaceState(null, '', '/?reset=old-token');
+        renderPanel({ user: { userName: 'ana' } });
+
+        fireEvent.click(screen.getByRole('button', { name: 'Request a new link' }));
+        expect(screen.getByRole('heading', { name: 'Forgot password' })).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Back to login' }));
+        expect(screen.getByText('ana')).toBeInTheDocument();
+        expect(screen.queryByRole('heading', { name: 'Forgot password' })).not.toBeInTheDocument();
     });
 });

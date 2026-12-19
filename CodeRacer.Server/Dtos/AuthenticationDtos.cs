@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using CodeRacer.Server.Models;
 
 namespace CodeRacer.Server.Dtos;
 
@@ -10,7 +11,7 @@ namespace CodeRacer.Server.Dtos;
 public record RegisterUserRequest(
     [Required, StringLength(50, MinimumLength = 1), RegularExpression("^[^@]+$", ErrorMessage = "Username cannot contain '@'.")] string UserName,
     [Required, EmailAddress, StringLength(320)] string Email,
-    [Required, MinLength(8)] string Password,
+    [Required, MinLength(PasswordRules.MinimumLength)] string Password,
     [Required] string ConfirmPassword
 );
 
@@ -110,6 +111,6 @@ public record ForgotPasswordRequest(
 /// </summary>
 public record ResetPasswordRequest(
     [Required] string Token,
-    [Required, MinLength(8)] string NewPassword,
+    [Required, MinLength(PasswordRules.MinimumLength)] string NewPassword,
     [Required] string ConfirmPassword
 );

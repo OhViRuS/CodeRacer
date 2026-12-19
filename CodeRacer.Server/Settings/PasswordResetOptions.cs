@@ -22,9 +22,11 @@ public class PasswordResetOptions
 
     /// <summary>
     /// Address of the web app that the reset link points to, for example https://coderacer.example.
-    /// The link is this address followed by <c>/?reset=TOKEN</c>.
+    /// The link is this address followed by <c>/?reset=TOKEN</c>. There is no default, so the app does
+    /// not start without it instead of sending links that point to localhost; appsettings.Development.json
+    /// and appsettings.Testing.json set it for local use.
     /// </summary>
     [Required]
     [Url]
-    public string PublicBaseUrl { get; set; } = "https://localhost:58745";
+    public string PublicBaseUrl { get; set; } = string.Empty;
 }

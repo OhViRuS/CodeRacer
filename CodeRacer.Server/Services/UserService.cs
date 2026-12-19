@@ -17,7 +17,6 @@ public class UserService(
     IAuthenticationService authenticationService,
     TimeProvider timeProvider) : IUserService
 {
-    private const int MinimumPasswordLength = 8;
     private const int DefaultSearchLimit = 10;
     private const int MaxSearchLimit = 20;
     private const int MaxSearchQueryLength = 50;
@@ -48,9 +47,7 @@ public class UserService(
             return null;
         }
 
-        if (string.IsNullOrWhiteSpace(request.Password)
-            || request.Password != request.ConfirmPassword
-            || request.Password.Length < MinimumPasswordLength)
+        if (!PasswordRules.IsAcceptable(request.Password, request.ConfirmPassword))
         {
             return null;
         }

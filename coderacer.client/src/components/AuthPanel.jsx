@@ -27,25 +27,35 @@ function AuthPanel({ user, isLoading, onLogin, onRegister, onLogout }) {
         );
     }
 
-    if (user) {
+    // A reset link opened by a signed-in user still shows the reset form: the link is theirs, and
+    // hiding it without a word would lose it. The signed-in card shows again once the form is left.
+    if (user && mode === 'login') {
         return (
-            <div className="auth-card auth-user">
-                <div>
-                    <span className="auth-label">Signed in as</span>
-                    <strong>{user.userName}</strong>
+            <>
+                <div className="auth-card auth-user">
+                    <div>
+                        <span className="auth-label">Signed in as</span>
+                        <strong>{user.userName}</strong>
+                    </div>
+
+                    <button
+                        className="secondary-btn"
+                        type="button"
+                        onClick={() => {
+                            setNotice('');
+                            onLogout();
+                        }}
+                    >
+                        Logout
+                    </button>
                 </div>
 
-                <button
-                    className="secondary-btn"
-                    type="button"
-                    onClick={() => {
-                        setMode('login');
-                        onLogout();
-                    }}
-                >
-                    Logout
-                </button>
-            </div>
+                {notice && (
+                    <p className="auth-success" role="status">
+                        {notice}
+                    </p>
+                )}
+            </>
         );
     }
 

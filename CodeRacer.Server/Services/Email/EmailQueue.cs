@@ -27,6 +27,7 @@ public sealed class EmailQueue(ILogger<EmailQueue> logger) : IEmailQueue
         if (!_channel.Writer.TryWrite(message))
         {
             logger.LogWarning("The email queue is full; an email was dropped.");
+            _ = EmailFailureHandler.RunAsync(message, logger, CancellationToken.None);
         }
     }
 }

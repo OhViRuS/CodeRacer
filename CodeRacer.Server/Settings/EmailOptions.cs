@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace CodeRacer.Server.Settings;
 
 /// <summary>
@@ -22,8 +24,12 @@ public class EmailOptions
 
     public string Password { get; set; } = string.Empty;
 
-    /// <summary>Address the emails are sent from.</summary>
-    public string FromAddress { get; set; } = "no-reply@coderacer.local";
+    /// <summary>Address the emails are sent from. Required once <see cref="Host"/> is set (no default).</summary>
+    public string FromAddress { get; set; } = string.Empty;
 
     public string FromName { get; set; } = "CodeRacer";
+
+    /// <summary>How long to wait for the mail server before giving up on one email.</summary>
+    [Range(5, 120)]
+    public int TimeoutSeconds { get; set; } = 20;
 }

@@ -45,6 +45,7 @@ builder.Services.AddScoped<ICodeSnippetProvider>(sp => sp.GetRequiredService<ICo
 builder.Services.AddScoped<IAuthenticationService, AuthenticationService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IPasswordResetService, PasswordResetService>();
+builder.Services.AddSingleton<IPasswordResetNotifier, PasswordResetNotifier>();
 builder.Services.AddSingleton<ISecureTokenService, SecureTokenService>();
 // Profile: the service loads the data; the skill level rules, history sections and best
 // leaderboard placement are separate parts.
@@ -92,7 +93,11 @@ builder.Services.AddOptions<PasswordResetOptions>()
 
 // Email: requests put emails in a queue and return at once; a background worker sends them.
 // Without Email:Host nothing is sent (see LoggingEmailSender), so the app runs without a mail server.
-builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection(EmailOptions.SectionName));
+builder.Services.AddSingleton<IValidateOptions<EmailOptions>, EmailOptionsValidator>();
+builder.Services.AddOptions<EmailOptions>()
+    .Bind(builder.Configuration.GetSection(EmailOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
 builder.Services.AddSingleton<EmailQueue>();
 builder.Services.AddSingleton<IEmailQueue>(services => services.GetRequiredService<EmailQueue>());
 builder.Services.AddSingleton<IEmailSender>(services =>
@@ -149,53 +154,26 @@ builder.Services.AddRateLimiter(options =>
     static string PartitionKey(HttpContext context) =>
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
-    options.AddPolicy(RateLimitingOptions.UserSearchPolicy, context =>
-    {
-        var policy = context.RequestServices
-            .GetRequiredService<IOptions<RateLimitingOptions>>()
-            .Value.UserSearch;
+    // Every policy is a per-IP fixed window; only the name and the settings it reads differ.
+    void AddPerIpPolicy(string policyName, Func<RateLimitingOptions, FixedWindowPolicyOptions> selectSettings) =>
+        options.AddPolicy(policyName, context =>
+        {
+            var policy = selectSettings(
+                context.RequestServices.GetRequiredService<IOptions<RateLimitingOptions>>().Value);
 
-        return RateLimitPartition.GetFixedWindowLimiter(
-            PartitionKey(context),
-            _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = Math.Max(1, policy.PermitLimit),
-                Window = TimeSpan.FromSeconds(Math.Max(1, policy.WindowSeconds)),
-                QueueLimit = 0
-            });
-    });
+            return RateLimitPartition.GetFixedWindowLimiter(
+                PartitionKey(context),
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = Math.Max(1, policy.PermitLimit),
+                    Window = TimeSpan.FromSeconds(Math.Max(1, policy.WindowSeconds)),
+                    QueueLimit = 0
+                });
+        });
 
-    options.AddPolicy(RateLimitingOptions.PasswordResetPolicy, context =>
-    {
-        var policy = context.RequestServices
-            .GetRequiredService<IOptions<RateLimitingOptions>>()
-            .Value.PasswordReset;
-
-        return RateLimitPartition.GetFixedWindowLimiter(
-            PartitionKey(context),
-            _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = Math.Max(1, policy.PermitLimit),
-                Window = TimeSpan.FromSeconds(Math.Max(1, policy.WindowSeconds)),
-                QueueLimit = 0
-            });
-    });
-
-    options.AddPolicy(RateLimitingOptions.AuthPolicy, context =>
-    {
-        var policy = context.RequestServices
-            .GetRequiredService<IOptions<RateLimitingOptions>>()
-            .Value.Auth;
-
-        return RateLimitPartition.GetFixedWindowLimiter(
-            PartitionKey(context),
-            _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = Math.Max(1, policy.PermitLimit),
-                Window = TimeSpan.FromSeconds(Math.Max(1, policy.WindowSeconds)),
-                QueueLimit = 0
-            });
-    });
+    AddPerIpPolicy(RateLimitingOptions.UserSearchPolicy, limits => limits.UserSearch);
+    AddPerIpPolicy(RateLimitingOptions.PasswordResetPolicy, limits => limits.PasswordReset);
+    AddPerIpPolicy(RateLimitingOptions.AuthPolicy, limits => limits.Auth);
 });
 
 builder.Services.AddScoped<ISnippetSeeder, JsonSnippetSeeder>();
@@ -231,6 +209,7 @@ builder.Services.AddHealthChecks()
             await db.CodeSnippets.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
             await db.Users.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
             await db.RaceResults.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
+            await db.PasswordResetTokens.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
             return true;
         });
 

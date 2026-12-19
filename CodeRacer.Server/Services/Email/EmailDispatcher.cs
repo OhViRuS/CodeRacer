@@ -29,6 +29,7 @@ public sealed class EmailDispatcher(
                 {
                     // The address and the content are left out of the log on purpose.
                     logger.LogError(exception, "Sending an email failed.");
+                    await EmailFailureHandler.RunAsync(message, logger, stoppingToken);
                 }
             }
         }

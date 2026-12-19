@@ -35,7 +35,46 @@ public class PasswordResetRepository(CodeRacerDbContext context)
         }
 
         DbSet.RemoveRange(expired);
-        await Context.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await Context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // A parallel request deleted the same expired rows first, which is what this wanted anyway.
+            // Detach them, or the next save would try to delete them again and fail.
+            foreach (var token in expired)
+            {
+                Context.Entry(token).State = EntityState.Detached;
+            }
+        }
+    }
+
+    public async Task RemoveByHashAsync(string tokenHash, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var tokens = await DbSet.Where(token => token.TokenHash == tokenHash).ToListAsync(cancellationToken);
+        if (tokens.Count == 0)
+        {
+            return;
+        }
+
+        DbSet.RemoveRange(tokens);
+
+        try
+        {
+            await Context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Already deleted by another request.
+            foreach (var token in tokens)
+            {
+                Context.Entry(token).State = EntityState.Detached;
+            }
+        }
     }
 
     public async Task<PasswordResetToken?> FindByHashAsync(string tokenHash, CancellationToken cancellationToken)
