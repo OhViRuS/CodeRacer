@@ -1,0 +1,22 @@
+using CodeRacer.Server.Models;
+
+namespace CodeRacer.Server.Interfaces;
+
+/// <summary>Stores password reset tokens and applies a reset.</summary>
+public interface IPasswordResetRepository : IRepository<PasswordResetToken>
+{
+    /// <summary>Counts the user's tokens that have not expired yet.</summary>
+    Task<int> CountActiveAsync(Guid userId, DateTime now, CancellationToken cancellationToken);
+
+    /// <summary>Deletes the user's tokens that have expired.</summary>
+    Task RemoveExpiredAsync(Guid userId, DateTime now, CancellationToken cancellationToken);
+
+    /// <summary>Finds a token by the hash of its value, or returns null.</summary>
+    Task<PasswordResetToken?> FindByHashAsync(string tokenHash, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Sets the new password hash and deletes all of the user's tokens, in one save. Returns the
+    /// user, or null when the token was already used by another request or the user is gone.
+    /// </summary>
+    Task<User?> RedeemAsync(PasswordResetToken token, string newPasswordHash, CancellationToken cancellationToken);
+}

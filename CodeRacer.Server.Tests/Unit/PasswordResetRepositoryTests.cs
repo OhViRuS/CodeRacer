@@ -1,0 +1,142 @@
+using CodeRacer.Server.Data;
+using CodeRacer.Server.Models;
+using CodeRacer.Server.Repositories;
+using Microsoft.EntityFrameworkCore;
+
+namespace CodeRacer.Server.Tests.Unit;
+
+/// <summary>
+/// Repository tests for password reset tokens, using the EF Core in-memory database.
+/// </summary>
+public class PasswordResetRepositoryTests
+{
+    private static readonly DateTime Now = new(2026, 1, 15, 12, 0, 0, DateTimeKind.Utc);
+    private static CancellationToken Cancellation => CancellationToken.None;
+
+    private static CodeRacerDbContext CreateContext()
+    {
+        var options = new DbContextOptionsBuilder<CodeRacerDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .Options;
+
+        return new CodeRacerDbContext(options);
+    }
+
+    private static async Task<User> AddUserAsync(CodeRacerDbContext context, string name = "racer")
+    {
+        var user = new User { UserName = name, Email = name + "@example.com", PasswordHash = "old-hash" };
+        context.Users.Add(user);
+        await context.SaveChangesAsync();
+        return user;
+    }
+
+    private static PasswordResetToken Token(Guid userId, string hash, DateTime expiresAt) => new()
+    {
+        UserId = userId,
+        TokenHash = hash,
+        CreatedAt = Now.AddMinutes(-10),
+        ExpiresAt = expiresAt
+    };
+
+    [Fact]
+    public async Task CountActiveAsync_CountsOnlyTheUsersUnexpiredTokens()
+    {
+        // Arrange
+        await using var context = CreateContext();
+        var user = await AddUserAsync(context);
+        var other = await AddUserAsync(context, "other");
+        var repository = new PasswordResetRepository(context);
+        await repository.AddAsync(Token(user.Id, "a", Now.AddMinutes(10)), Cancellation);
+        await repository.AddAsync(Token(user.Id, "b", Now.AddMinutes(20)), Cancellation);
+        await repository.AddAsync(Token(user.Id, "expired", Now.AddMinutes(-1)), Cancellation);
+        await repository.AddAsync(Token(other.Id, "c", Now.AddMinutes(10)), Cancellation);
+
+        // Act
+        var count = await repository.CountActiveAsync(user.Id, Now, Cancellation);
+
+        // Assert
+        Assert.Equal(2, count);
+    }
+
+    [Fact]
+    public async Task RemoveExpiredAsync_RemovesOnlyTheUsersExpiredTokens()
+    {
+        // Arrange
+        await using var context = CreateContext();
+        var user = await AddUserAsync(context);
+        var other = await AddUserAsync(context, "other");
+        var repository = new PasswordResetRepository(context);
+        await repository.AddAsync(Token(user.Id, "active", Now.AddMinutes(10)), Cancellation);
+        await repository.AddAsync(Token(user.Id, "expired", Now.AddMinutes(-1)), Cancellation);
+        await repository.AddAsync(Token(other.Id, "other-expired", Now.AddMinutes(-1)), Cancellation);
+
+        // Act
+        await repository.RemoveExpiredAsync(user.Id, Now, Cancellation);
+
+        // Assert
+        var remaining = await context.PasswordResetTokens.AsNoTracking().Select(t => t.TokenHash).ToListAsync();
+        Assert.Equal(new[] { "active", "other-expired" }, remaining.Order().ToArray());
+    }
+
+    [Fact]
+    public async Task FindByHashAsync_FindsTheTokenOrReturnsNull()
+    {
+        // Arrange
+        await using var context = CreateContext();
+        var user = await AddUserAsync(context);
+        var repository = new PasswordResetRepository(context);
+        await repository.AddAsync(Token(user.Id, "known-hash", Now.AddMinutes(10)), Cancellation);
+
+        // Act
+        var found = await repository.FindByHashAsync("known-hash", Cancellation);
+        var missing = await repository.FindByHashAsync("unknown-hash", Cancellation);
+
+        // Assert
+        Assert.NotNull(found);
+        Assert.Equal(user.Id, found.UserId);
+        Assert.Null(missing);
+    }
+
+    [Fact]
+    public async Task RedeemAsync_ChangesThePasswordAndDeletesAllOfTheUsersTokens()
+    {
+        // Arrange
+        await using var context = CreateContext();
+        var user = await AddUserAsync(context);
+        var other = await AddUserAsync(context, "other");
+        var repository = new PasswordResetRepository(context);
+        await repository.AddAsync(Token(user.Id, "used", Now.AddMinutes(10)), Cancellation);
+        await repository.AddAsync(Token(user.Id, "second-link", Now.AddMinutes(10)), Cancellation);
+        await repository.AddAsync(Token(other.Id, "others-link", Now.AddMinutes(10)), Cancellation);
+        var token = await repository.FindByHashAsync("used", Cancellation);
+
+        // Act
+        var redeemedUser = await repository.RedeemAsync(token!, "new-hash", Cancellation);
+
+        // Assert
+        Assert.NotNull(redeemedUser);
+        Assert.Equal(user.Id, redeemedUser.Id);
+        Assert.Equal("new-hash", (await context.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id)).PasswordHash);
+        Assert.Equal("old-hash", (await context.Users.AsNoTracking().SingleAsync(u => u.Id == other.Id)).PasswordHash);
+
+        var remaining = await context.PasswordResetTokens.AsNoTracking().ToListAsync();
+        var onlyRemaining = Assert.Single(remaining);
+        Assert.Equal("others-link", onlyRemaining.TokenHash);
+        Assert.Null(await repository.FindByHashAsync("used", Cancellation));
+    }
+
+    [Fact]
+    public async Task RedeemAsync_UserNoLongerExists_ReturnsNullAndChangesNothing()
+    {
+        // Arrange
+        await using var context = CreateContext();
+        var repository = new PasswordResetRepository(context);
+        var orphan = Token(Guid.NewGuid(), "orphan", Now.AddMinutes(10));
+
+        // Act
+        var result = await repository.RedeemAsync(orphan, "new-hash", Cancellation);
+
+        // Assert
+        Assert.Null(result);
+    }
+}

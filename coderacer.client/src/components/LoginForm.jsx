@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-function LoginForm({ onLogin, onSwitchToRegister }) {
+function LoginForm({ onLogin, onSwitchToRegister, onForgotPassword, notice }) {
     const [userNameOrEmail, setUserNameOrEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
@@ -32,6 +32,12 @@ function LoginForm({ onLogin, onSwitchToRegister }) {
         <form className="auth-form" onSubmit={handleSubmit}>
             <h2>Login</h2>
 
+            {notice && (
+                <p className="auth-success" role="status">
+                    {notice}
+                </p>
+            )}
+
             <label className="auth-field">
                 <span>Username or email</span>
                 <input
@@ -59,6 +65,12 @@ function LoginForm({ onLogin, onSwitchToRegister }) {
             <button className="primary-btn auth-submit" type="submit" disabled={isSubmitting}>
                 {isSubmitting ? 'Logging in...' : 'Login'}
             </button>
+
+            {onForgotPassword && (
+                <button className="auth-link-btn" type="button" onClick={onForgotPassword}>
+                    Forgot password?
+                </button>
+            )}
 
             <button className="auth-link-btn" type="button" onClick={onSwitchToRegister}>
                 Create account

@@ -1,6 +1,12 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import AuthPanel from './AuthPanel';
+import { requestPasswordReset, resetPassword } from '../api/authApi';
+
+vi.mock('../api/authApi', () => ({
+    requestPasswordReset: vi.fn(),
+    resetPassword: vi.fn()
+}));
 
 // AuthPanel switches between LoginForm and RegisterForm, so these tests cover all three.
 
@@ -174,5 +180,78 @@ describe('RegisterForm (through AuthPanel)', () => {
         expect(screen.getByLabelText('Username')).toHaveAttribute('pattern', '[^@]+');
         expect(screen.getByLabelText('Email')).toHaveAttribute('type', 'email');
         expect(screen.getByLabelText('Password')).toHaveAttribute('minLength', '8');
+    });
+});
+
+describe('forgotten password (through AuthPanel)', () => {
+    afterEach(() => {
+        window.history.replaceState(null, '', '/');
+    });
+
+    it('opens the forgot password form from the login form and comes back', () => {
+        renderPanel();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Forgot password?' }));
+        expect(screen.getByRole('heading', { name: 'Forgot password' })).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Back to login' }));
+        expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument();
+    });
+
+    it('requests a reset link for the typed email', async () => {
+        requestPasswordReset.mockResolvedValue('A link was sent if the account exists.');
+        renderPanel();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Forgot password?' }));
+        type('Email', 'ana@example.com');
+        await act(async () => submit('Send reset link'));
+
+        expect(requestPasswordReset).toHaveBeenCalledWith('ana@example.com');
+        expect(screen.getByText('A link was sent if the account exists.')).toBeInTheDocument();
+    });
+
+    it('opens the set new password form for a reset link and takes the token out of the URL', () => {
+        window.history.replaceState(null, '', '/?reset=link-token');
+
+        renderPanel();
+
+        expect(screen.getByRole('heading', { name: 'Set new password' })).toBeInTheDocument();
+        expect(window.location.search).toBe('');
+    });
+
+    it('changes the password with the token from the link, then shows the login form with a notice', async () => {
+        resetPassword.mockResolvedValue(undefined);
+        window.history.replaceState(null, '', '/?reset=link-token');
+        renderPanel();
+
+        type('New password', 'NewPassword123');
+        type('Confirm new password', 'NewPassword123');
+        await act(async () => submit('Set new password'));
+
+        expect(resetPassword).toHaveBeenCalledWith(
+            'link-token',
+            'NewPassword123',
+            'NewPassword123'
+        );
+        expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument();
+        expect(screen.getByRole('status')).toHaveTextContent('Your password was changed');
+    });
+
+    it('lets the user ask for a new link when the old one does not work', () => {
+        window.history.replaceState(null, '', '/?reset=old-token');
+        renderPanel();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Request a new link' }));
+
+        expect(screen.getByRole('heading', { name: 'Forgot password' })).toBeInTheDocument();
+    });
+
+    it('does not show the reset form to a signed-in user', () => {
+        window.history.replaceState(null, '', '/?reset=link-token');
+
+        renderPanel({ user: { userName: 'ana' } });
+
+        expect(screen.queryByRole('heading', { name: 'Set new password' })).not.toBeInTheDocument();
+        expect(screen.getByText('ana')).toBeInTheDocument();
     });
 });
