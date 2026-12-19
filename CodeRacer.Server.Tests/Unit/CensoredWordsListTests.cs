@@ -49,6 +49,8 @@ public class CensoredWordsListTests
     [InlineData("kung fu class, nice kids, not us, nit germ, big gears, as shown, as she, pus system")]
     [InlineData("k = y * s; a[s] = s; c + u + m; f(a, g)")]
     [InlineData("good luck, have fun! gg wp, 1v1? 60 wpm at 98.5% accuracy :)")]
+    [InlineData("455, 4 5 5, v4.5.5, 4.5.5, 7.1.7.5, 8*1*3*7, 7 | 1 | 7 | 5")]
+    [InlineData("60 wpm @55%, @$5 each, * $5 $5, costs $$")]
     [InlineData("if (a[i] != null && b*b > 0) { x = y | 1; }")]
     public void EverydayText_StaysVisible(string text)
     {
@@ -64,6 +66,9 @@ public class CensoredWordsListTests
     [InlineData("bullshitting")]
     [InlineData("b1tches")]
     [InlineData("a$$")]
+    [InlineData("@$$")]
+    [InlineData("4$$")]
+    [InlineData("@ $ $")]
     [InlineData("@sshole")]
     [InlineData("d1ck")]
     [InlineData("wh0re")]

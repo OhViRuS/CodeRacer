@@ -14,6 +14,8 @@ public sealed class WordListChatCensor : IChatCensor
     // A safety net: ordinary messages take well under a millisecond.
     private static readonly TimeSpan MatchTimeout = TimeSpan.FromMilliseconds(250);
 
+    private static readonly Regex TwoDollarSigns = new(@"\$[^\p{L}\p{N}]*\$", RegexOptions.CultureInvariant);
+
     private readonly Regex? _censoredWords;
 
     public WordListChatCensor(IOptions<ChatOptions> options)
@@ -46,7 +48,11 @@ public sealed class WordListChatCensor : IChatCensor
         }
     }
 
-    // Look-alike digits alone are a number, not a disguised word.
     private static string Hide(string found) =>
-        found.Any(char.IsLetter) ? new string('*', found.Length) : found;
+        IsDisguisedWord(found) ? new string('*', found.Length) : found;
+
+    // Without any letters it is usually a number or a price, such as 4.5.5 or @$5, which stays visible.
+    // Two dollar signs with no digit between them, as in @$$, are not.
+    private static bool IsDisguisedWord(string found) =>
+        found.Any(char.IsLetter) || TwoDollarSigns.IsMatch(found);
 }
