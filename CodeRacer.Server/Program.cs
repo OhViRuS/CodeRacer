@@ -69,6 +69,12 @@ builder.Services.AddSingleton<LobbyManager>();
 builder.Services.AddSingleton<ILobbyManager>(services => new LobbyManagerMetricsDecorator(
     services.GetRequiredService<LobbyManager>(),
     services.GetRequiredService<ICodeRacerMetrics>()));
+// Lobby chat: its rules, the censored words, and a message limit that remembers every connection,
+// so it is shared.
+builder.Services.Configure<ChatOptions>(builder.Configuration.GetSection(ChatOptions.SectionName));
+builder.Services.AddSingleton<IChatCensor, WordListChatCensor>();
+builder.Services.AddSingleton<IChatRateLimiter, SlidingWindowChatRateLimiter>();
+builder.Services.AddSingleton<ILobbyChat, LobbyChat>();
 
 // Live metrics, exported at /metrics in Prometheus format (mapped below).
 builder.Services.AddOpenTelemetry()

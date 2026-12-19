@@ -9,4 +9,5 @@ public static class RaceHubEvents
     public const string GameStarted = "GameStarted";
     public const string PlayerProgressUpdated = "PlayerProgressUpdated";
     public const string GameFinished = "GameFinished";
+    public const string ChatMessageReceived = "ChatMessageReceived";
 }

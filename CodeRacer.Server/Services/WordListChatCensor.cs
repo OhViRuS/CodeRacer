@@ -1,0 +1,52 @@
+using System.Text.RegularExpressions;
+using CodeRacer.Server.Interfaces;
+using CodeRacer.Server.Settings;
+using Microsoft.Extensions.Options;
+
+namespace CodeRacer.Server.Services;
+
+/// <summary>
+/// Censors the words listed in <see cref="ChatOptions.CensoredWords"/>, also when they are
+/// disguised in one of the ways <see cref="CensorPattern"/> knows.
+/// </summary>
+public sealed class WordListChatCensor : IChatCensor
+{
+    // A safety net: ordinary messages take well under a millisecond.
+    private static readonly TimeSpan MatchTimeout = TimeSpan.FromMilliseconds(250);
+
+    private readonly Regex? _censoredWords;
+
+    public WordListChatCensor(IOptions<ChatOptions> options)
+    {
+        var patterns = options.Value.CensoredWords.Select(CensorPattern.Create).OfType<string>().ToList();
+
+        if (patterns.Count > 0)
+        {
+            _censoredWords = new Regex(
+                string.Join('|', patterns),
+                RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
+                MatchTimeout);
+
+            // .NET compiles the pattern on its first use, which alone can take longer than the limit.
+            // Doing that here keeps the first real message from being hidden completely.
+            Censor(string.Join(' ', options.Value.CensoredWords));
+        }
+    }
+
+    public string Censor(string text)
+    {
+        try
+        {
+            return _censoredWords?.Replace(text, match => Hide(match.Value)) ?? text;
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            // The text could not be checked, so none of it is shown to players who want censoring.
+            return new string('*', text.Length);
+        }
+    }
+
+    // Look-alike digits alone are a number, not a disguised word.
+    private static string Hide(string found) =>
+        found.Any(char.IsLetter) ? new string('*', found.Length) : found;
+}
