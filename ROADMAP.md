@@ -64,6 +64,7 @@ functionality to the requirements of each lab assignment.
 - [x] Advanced statistics.
 - [x] Personalized challenge recommendations.
 - [x] Programming skill profiles.
+- [x] Password reset by email for forgotten passwords.
 
 ### Multiplayer Format
 

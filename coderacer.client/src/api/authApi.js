@@ -71,3 +71,47 @@ export async function fetchCurrentUser(token) {
 
     return response.json();
 }
+
+export async function requestPasswordReset(email) {
+    let response;
+
+    try {
+        response = await fetch('/api/users/forgot-password', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ email })
+        });
+    } catch {
+        throw new Error(NETWORK_ERROR_MESSAGE);
+    }
+
+    if (!response.ok) {
+        throw await createResponseError(response, 'Could not request a password reset');
+    }
+
+    const data = await response.json();
+
+    return data.message;
+}
+
+export async function resetPassword(token, newPassword, confirmPassword) {
+    let response;
+
+    try {
+        response = await fetch('/api/users/reset-password', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ token, newPassword, confirmPassword })
+        });
+    } catch {
+        throw new Error(NETWORK_ERROR_MESSAGE);
+    }
+
+    if (!response.ok) {
+        throw await createResponseError(response, 'Could not reset the password');
+    }
+}
