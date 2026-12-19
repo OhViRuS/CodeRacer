@@ -210,6 +210,45 @@ public class PasswordResetRepositoryTests
     }
 
     [Fact]
+    public async Task TryAddWithinLimitAsync_BelowTheLimit_AddsTheToken()
+    {
+        // Arrange
+        await using var context = CreateContext();
+        var user = await AddUserAsync(context);
+        var repository = new PasswordResetRepository(context);
+
+        // Act
+        var added = await repository.TryAddWithinLimitAsync(Token(user.Id, "first", Now.AddMinutes(10)), 2, Now, Cancellation);
+
+        // Assert
+        Assert.True(added);
+        Assert.Equal(1, await repository.CountActiveAsync(user.Id, Now, Cancellation));
+    }
+
+    [Fact]
+    public async Task TryAddWithinLimitAsync_AtTheLimit_AddsNothing()
+    {
+        // Arrange - expired tokens and other users' tokens do not count
+        await using var context = CreateContext();
+        var user = await AddUserAsync(context);
+        var other = await AddUserAsync(context, "other");
+        var repository = new PasswordResetRepository(context);
+        await repository.AddAsync(Token(user.Id, "a", Now.AddMinutes(10)), Cancellation);
+        await repository.AddAsync(Token(user.Id, "expired", Now.AddMinutes(-1)), Cancellation);
+        await repository.AddAsync(Token(other.Id, "b", Now.AddMinutes(10)), Cancellation);
+        await repository.AddAsync(Token(other.Id, "c", Now.AddMinutes(10)), Cancellation);
+
+        // Act
+        var second = await repository.TryAddWithinLimitAsync(Token(user.Id, "second", Now.AddMinutes(10)), 2, Now, Cancellation);
+        var third = await repository.TryAddWithinLimitAsync(Token(user.Id, "third", Now.AddMinutes(10)), 2, Now, Cancellation);
+
+        // Assert
+        Assert.True(second);
+        Assert.False(third);
+        Assert.Null(await repository.FindByHashAsync("third", Cancellation));
+    }
+
+    [Fact]
     public async Task RemoveByHashAsync_DeletesOnlyThatToken_AndIgnoresAMissingOne()
     {
         // Arrange

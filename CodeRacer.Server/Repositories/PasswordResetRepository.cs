@@ -21,6 +21,49 @@ public class PasswordResetRepository(CodeRacerDbContext context)
             .CountAsync(token => token.UserId == userId && token.ExpiresAt > now, cancellationToken);
     }
 
+    public async Task<bool> TryAddWithinLimitAsync(
+        PasswordResetToken token,
+        int maxActive,
+        DateTime now,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (!Context.Database.IsRelational())
+        {
+            // The in-memory provider (tests without Docker) has no transactions or row locks.
+            return await AddIfBelowLimitAsync(token, maxActive, now, cancellationToken);
+        }
+
+        await using var transaction = await Context.Database.BeginTransactionAsync(cancellationToken);
+
+        // Locks the user's row until the commit. Concurrent requests for the same user wait here, so
+        // each one counts after the previous one has saved its token (a plain count followed by an
+        // insert would let all of them pass the check).
+        await Context.Database.ExecuteSqlInterpolatedAsync(
+            $"""SELECT "Id" FROM "Users" WHERE "Id" = {token.UserId} FOR UPDATE""",
+            cancellationToken);
+
+        var added = await AddIfBelowLimitAsync(token, maxActive, now, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return added;
+    }
+
+    private async Task<bool> AddIfBelowLimitAsync(
+        PasswordResetToken token,
+        int maxActive,
+        DateTime now,
+        CancellationToken cancellationToken)
+    {
+        if (await CountActiveAsync(token.UserId, now, cancellationToken) >= maxActive)
+        {
+            return false;
+        }
+
+        await AddAsync(token, cancellationToken);
+        return true;
+    }
+
     public async Task RemoveExpiredAsync(Guid userId, DateTime now, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();

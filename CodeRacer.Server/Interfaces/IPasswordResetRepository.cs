@@ -8,6 +8,17 @@ public interface IPasswordResetRepository : IRepository<PasswordResetToken>
     /// <summary>Counts the user's tokens that have not expired yet.</summary>
     Task<int> CountActiveAsync(Guid userId, DateTime now, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Adds the token only when the user has fewer than <paramref name="maxActive"/> active tokens,
+    /// and returns whether it was added. Counting and adding happen under a lock on the user, so
+    /// concurrent requests cannot all pass the check and exceed the limit.
+    /// </summary>
+    Task<bool> TryAddWithinLimitAsync(
+        PasswordResetToken token,
+        int maxActive,
+        DateTime now,
+        CancellationToken cancellationToken);
+
     /// <summary>Deletes the user's tokens that have expired.</summary>
     Task RemoveExpiredAsync(Guid userId, DateTime now, CancellationToken cancellationToken);
 

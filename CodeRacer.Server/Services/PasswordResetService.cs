@@ -47,16 +47,11 @@ public class PasswordResetService(
 
         await _passwordResetRepository.RemoveExpiredAsync(user.Id, now, cancellationToken);
 
-        var activeTokens = await _passwordResetRepository.CountActiveAsync(user.Id, now, cancellationToken);
-        if (activeTokens >= _options.MaxActiveTokensPerUser)
-        {
-            _logger.LogInformation("A password reset request was ignored: user {UserId} already has {Count} active links.", user.Id, activeTokens);
-            return;
-        }
-
         var token = _tokenService.GenerateToken();
         var tokenHash = _tokenService.ComputeHash(token);
-        await _passwordResetRepository.AddAsync(
+
+        // The limit is checked and the token stored in one step, so parallel requests cannot exceed it.
+        var added = await _passwordResetRepository.TryAddWithinLimitAsync(
             new PasswordResetToken
             {
                 UserId = user.Id,
@@ -64,7 +59,14 @@ public class PasswordResetService(
                 CreatedAt = now,
                 ExpiresAt = now.AddMinutes(_options.TokenLifetimeMinutes)
             },
+            _options.MaxActiveTokensPerUser,
+            now,
             cancellationToken);
+        if (!added)
+        {
+            _logger.LogInformation("A password reset request was ignored: user {UserId} already has the maximum number of active links.", user.Id);
+            return;
+        }
 
         _notifier.SendResetLink(user, token, tokenHash);
     }

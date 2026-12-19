@@ -45,6 +45,9 @@ public class PasswordResetServiceTests
         _tokenService.GenerateToken().Returns(RawToken);
         _tokenService.ComputeHash(RawToken).Returns(TokenHash);
         _authentication.HashPassword(Arg.Any<string>()).Returns(call => "hashed:" + call.Arg<string>());
+        _tokens.TryAddWithinLimitAsync(
+                Arg.Any<PasswordResetToken>(), Arg.Any<int>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns(true);
 
         _service = new PasswordResetService(
             _users,
@@ -72,18 +75,19 @@ public class PasswordResetServiceTests
     {
         // Arrange
         _users.FindByEmailAsync("racer@example.com", Cancellation).Returns(_user);
-        _tokens.CountActiveAsync(_user.Id, Now, Cancellation).Returns(0);
 
         // Act
         await _service.RequestResetAsync("racer@example.com", Cancellation);
 
         // Assert - the stored row holds the hash, never the token, and expires after 30 minutes
-        await _tokens.Received(1).AddAsync(
+        await _tokens.Received(1).TryAddWithinLimitAsync(
             Arg.Is<PasswordResetToken>(token =>
                 token.UserId == _user.Id
                 && token.TokenHash == TokenHash
                 && token.CreatedAt == Now
                 && token.ExpiresAt == Now.AddMinutes(30)),
+            _options.MaxActiveTokensPerUser,
+            Now,
             Cancellation);
 
         var email = Assert.Single(_emails.Messages);
@@ -116,7 +120,7 @@ public class PasswordResetServiceTests
         await _service.RequestResetAsync("nobody@example.com", Cancellation);
 
         // Assert
-        await _tokens.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+        await _tokens.DidNotReceiveWithAnyArgs().TryAddWithinLimitAsync(default!, default, default, default);
         Assert.Empty(_emails.Messages);
     }
 
@@ -131,7 +135,7 @@ public class PasswordResetServiceTests
         await _service.RequestResetAsync(GuestAccount.Email, Cancellation);
 
         // Assert
-        await _tokens.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+        await _tokens.DidNotReceiveWithAnyArgs().TryAddWithinLimitAsync(default!, default, default, default);
         Assert.Empty(_emails.Messages);
     }
 
@@ -153,13 +157,14 @@ public class PasswordResetServiceTests
     {
         // Arrange
         _users.FindByEmailAsync("racer@example.com", Cancellation).Returns(_user);
-        _tokens.CountActiveAsync(_user.Id, Now, Cancellation).Returns(_options.MaxActiveTokensPerUser);
+        _tokens.TryAddWithinLimitAsync(
+                Arg.Any<PasswordResetToken>(), Arg.Any<int>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns(false);
 
         // Act
         await _service.RequestResetAsync("racer@example.com", Cancellation);
 
-        // Assert
-        await _tokens.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+        // Assert - the repository refused the token, so no email goes out
         Assert.Empty(_emails.Messages);
     }
 

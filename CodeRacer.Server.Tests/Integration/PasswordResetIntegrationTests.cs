@@ -1,9 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
+using CodeRacer.Server.Data;
 using CodeRacer.Server.Dtos;
 using CodeRacer.Server.Interfaces;
 using CodeRacer.Server.Models;
 using CodeRacer.Server.Tests.TestDoubles;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -145,6 +147,31 @@ public class PasswordResetIntegrationTests
         }
 
         // Assert - the default limit is three active links, and the answer never changed
+        Assert.Equal(3, _emails.Messages.Count(message => message.To == user.Email));
+    }
+
+    [Fact]
+    public async Task ForgotPassword_RequestedAtTheSameTime_NeverExceedsTheLimitOfActiveLinks()
+    {
+        // The lock that makes the limit atomic needs a real database; the in-memory fallback
+        // (a machine without Docker) has none. CI always has PostgreSQL.
+        using (var scope = _factory.Services.CreateScope())
+        {
+            if (!scope.ServiceProvider.GetRequiredService<CodeRacerDbContext>().Database.IsRelational())
+            {
+                return;
+            }
+        }
+
+        // Arrange
+        var user = await RegisterUserAsync();
+
+        // Act - ten requests at once for the same account
+        var responses = await Task.WhenAll(
+            Enumerable.Range(0, 10).Select(_ => ForgotPasswordAsync(user.Email)));
+
+        // Assert - every answer is the same, and only three links were created and emailed
+        Assert.All(responses, response => Assert.Equal(HttpStatusCode.Accepted, response.StatusCode));
         Assert.Equal(3, _emails.Messages.Count(message => message.To == user.Email));
     }
 

@@ -77,4 +77,35 @@ describe('ResetPasswordForm', () => {
 
         expect(onRequestNewLink).toHaveBeenCalledTimes(1);
     });
+
+    it('disables "Request a new link" while the password is being saved', async () => {
+        let finishSaving;
+        resetPassword.mockReturnValue(
+            new Promise(resolve => {
+                finishSaving = resolve;
+            })
+        );
+        const { onRequestNewLink, onSuccess } = renderForm();
+
+        await submit('NewPassword123');
+
+        const newLinkButton = screen.getByRole('button', { name: 'Request a new link' });
+        expect(newLinkButton).toBeDisabled();
+        fireEvent.click(newLinkButton);
+        expect(onRequestNewLink).not.toHaveBeenCalled();
+
+        await act(async () => finishSaving());
+        expect(onSuccess).toHaveBeenCalledTimes(1);
+    });
+
+    it('enables "Request a new link" again when saving fails', async () => {
+        resetPassword.mockRejectedValue(
+            new Error('This password reset link is invalid or has expired.')
+        );
+        renderForm();
+
+        await submit('NewPassword123');
+
+        expect(screen.getByRole('button', { name: 'Request a new link' })).toBeEnabled();
+    });
 });
