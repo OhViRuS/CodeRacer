@@ -41,6 +41,15 @@ public class WordListChatCensorTests
     [InlineData("SSHHIIPP")]
     [InlineData("sh.ip")]
     [InlineData("s.h.i.p")]
+    [InlineData("s,h,i,p")]
+    [InlineData("s/h/i/p")]
+    [InlineData("sh/ip")]
+    [InlineData("s;h;i;p")]
+    [InlineData("s+h|i~p")]
+    [InlineData("s*h*i*p")]
+    [InlineData("s:::h=>i + p")]
+    [InlineData("s(h)[i]{p")]
+    [InlineData("s😀h😀i😀p")]
     [InlineData("s h i p")]
     [InlineData("s  h - 1 p")]
     [InlineData("sh\u200Bip")]
@@ -59,6 +68,8 @@ public class WordListChatCensorTests
     [InlineData("sh ip")]
     [InlineData("wish i passed")]
     [InlineData("shp")]
+    [InlineData("sh=ip")]
+    [InlineData("sh;ip")]
     public void Censor_LettersOfTheWordSpreadOverOtherWords_AreLeftAlone(string text)
     {
         Assert.Equal(text, CreateCensor("ship").Censor(text));
@@ -68,22 +79,45 @@ public class WordListChatCensorTests
     [InlineData("h e c k i n g now", "************* now")]
     [InlineData("h3cking!", "*******!")]
     [InlineData("h.e.c.k.i.n.g", "*************")]
+    [InlineData("h;e;c;k;i;n;g", "*************")]
+    [InlineData("heck,kids", "****,kids")]
     [InlineData("hecki\u0301ng", "********")]
     public void Censor_DisguisedWordWithAsterisk_HidesItsEndingToo(string text, string expected)
     {
         Assert.Equal(expected, CreateCensor("heck*").Censor(text));
     }
 
+    [Theory]
+    [InlineData("h ecking", "********")]
+    [InlineData("he cking good", "******** good")]
+    [InlineData("hec k", "*****")]
+    [InlineData("h ec  k1ng", "**********")]
+    [InlineData("heck kids", "**** kids")]
+    [InlineData("the ck", "the ck")]
+    [InlineData("check", "check")]
+    public void Censor_WordMarkedToIgnoreSpaces_IsHiddenWithSpacesInIt(string text, string expected)
+    {
+        Assert.Equal(expected, CreateCensor("~heck*").Censor(text));
+    }
+
+    [Fact]
+    public void Censor_ShortWordSplitByOtherSymbols_IsLeftAlone()
+    {
+        Assert.Equal("k = y * s", CreateCensor("kys").Censor("k = y * s"));
+    }
+
     [Fact]
     public void Censor_WordWithADoubledLetter_DoesNotHideTheSingleLetterWord()
     {
-        Assert.Equal("a lot of ****", CreateCensor("loot").Censor("a lot of loot"));
+        Assert.Equal("a lot, l.o.t of ****", CreateCensor("loot").Censor("a lot, l.o.t of loot"));
     }
 
     [Theory]
     [InlineData("lo\u0301o\u0301t")]
     [InlineData("lo\u200Bot")]
-    public void Censor_DoubledLetterWithInvisibleCharacters_IsHidden(string disguised)
+    [InlineData("lo.ot")]
+    [InlineData("lo,o/t")]
+    public void Censor_SplitDoubledLetter_IsHidden(string disguised)
     {
         Assert.Equal(new string('*', disguised.Length), CreateCensor("loot").Censor(disguised));
     }
@@ -151,6 +185,8 @@ public class WordListChatCensorTests
     [InlineData("")]
     [InlineData("  ")]
     [InlineData("*")]
+    [InlineData("~")]
+    [InlineData("~*")]
     public void Censor_EmptyListEntry_IsSkipped(string? entry)
     {
         Assert.Equal("good luck ****", CreateCensor(entry!, "darn").Censor("good luck darn"));

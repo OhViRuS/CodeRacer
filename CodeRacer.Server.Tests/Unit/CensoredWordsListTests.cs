@@ -25,6 +25,13 @@ public class CensoredWordsListTests
         return new WordListChatCensor(Options.Create(options));
     }
 
+    // .NET compiles the pattern on its first use, which must not count towards the time limit.
+    [Fact]
+    public void FirstMessageAfterStartup_HidesOnlyTheSwearWord()
+    {
+        Assert.Equal("you ******* legend", CreateCensor().Censor("you fucking legend"));
+    }
+
     [Theory]
     [InlineData("class pass assign assume assassin assembly bass grass as is")]
     [InlineData("cocktail peacock Hancock cookie clock dickens Dickinson prickly")]
@@ -36,6 +43,11 @@ public class CensoredWordsListTests
     [InlineData("grape drape rapeseed rapid therapist spice spicy Pakistan Pakistani")]
     [InlineData("title titan competition Scunthorpe Essex analysis document cucumber")]
     [InlineData("twenty swan wander piston pistachio fig flag tram keys sky skill yourself")]
+    [InlineData("his/her, he/she, and/or, yes/no, a,b,c, src/utils/class.js, pass/fail, n/a, w/o")]
+    [InlineData("it's hit, it's hitting, an alphabet, who read it, as soon as, C until, smart assets")]
+    [InlineData("dumb assumption, Jack assembled it, bit check, kur vyksta, kur varžybos, you're tardy")]
+    [InlineData("kung fu class, nice kids, not us, nit germ, big gears, as shown, as she, pus system")]
+    [InlineData("k = y * s; a[s] = s; c + u + m; f(a, g)")]
     [InlineData("good luck, have fun! gg wp, 1v1? 60 wpm at 98.5% accuracy :)")]
     [InlineData("if (a[i] != null && b*b > 0) { x = y | 1; }")]
     public void EverydayText_StaysVisible(string text)
@@ -60,6 +72,15 @@ public class CensoredWordsListTests
     [InlineData("killyourself")]
     [InlineData("k i l l y o u r s e l f")]
     [InlineData("f.u.c.k.i.n.g")]
+    [InlineData("f/u/c/k")]
+    [InlineData("f ucking")]
+    [InlineData("fuc king")]
+    [InlineData("n igger")]
+    [InlineData("n ig gers")]
+    [InlineData("n;i;g;g;e;r;s")]
+    [InlineData("s=h=i=t")]
+    [InlineData("nig.ger")]
+    [InlineData("n,i,g,g,e,r")]
     [InlineData("as\u0301s\u0301")]
     [InlineData("šudas")]
     [InlineData("šūdas")]

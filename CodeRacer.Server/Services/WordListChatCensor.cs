@@ -26,6 +26,10 @@ public sealed class WordListChatCensor : IChatCensor
                 string.Join('|', patterns),
                 RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
                 MatchTimeout);
+
+            // .NET compiles the pattern on its first use, which alone can take longer than the limit.
+            // Doing that here keeps the first real message from being hidden completely.
+            Censor(string.Join(' ', options.Value.CensoredWords));
         }
     }
 

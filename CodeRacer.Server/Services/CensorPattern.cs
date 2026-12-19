@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text;
 
 namespace CodeRacer.Server.Services;
@@ -9,7 +8,8 @@ namespace CodeRacer.Server.Services;
 /// <list type="bullet">
 /// <item>look-alike characters, accents and invisible characters: sh1t, $hit, shít, sh*t</item>
 /// <item>repeated letters: shiiit</item>
-/// <item>split words: s h i t, s.h.i.t and, for words of four letters or more, sh.it</item>
+/// <item>split words: s h i t, s.h.i.t and, for words of four letters or more, s+h+i+t and sh.it</item>
+/// <item>for entries marked with ~, spaces anywhere in the word: sh it, s hit</item>
 /// </list>
 /// The words of an entry such as "kill yourself" may each be disguised in their own way.
 /// The word must start where a word starts in the text, so "push it" is not mistaken for one.
@@ -17,18 +17,27 @@ namespace CodeRacer.Server.Services;
 internal static class CensorPattern
 {
     private const char PrefixMarker = '*';
-    private const int MinLengthForPartialSplit = 4;
+    private const char IgnoreSpacesMarker = '~';
+    private const int MinLengthForAnySplit = 4;
 
     private const string LetterOrDigit = @"[\p{L}\p{N}]";
-    private const string Punctuation = @"._\-'";
+    private const string Punctuation = @"._\-',/";
 
     // Zero-width characters, and accents typed as a separate character after their letter.
     private const string Invisible = @"\p{Cf}\p{Mn}";
 
     private const string WordStart = $"(?<!{LetterOrDigit}[{Invisible}]*)";
     private const string WordEnd = $"(?![{Invisible}]*{LetterOrDigit})";
-    private const string PartialSplitGap = $"(?:[{Punctuation}][{Punctuation}{Invisible}]*)?";
-    private const string SplitGap = $@"[\s{Punctuation}][\s{Punctuation}{Invisible}]*";
+    private const string JoinedLongerForms = $@"[\p{{L}}\p{{N}}{Invisible}]*";
+
+    // What may stand between two letters of a word, from the strictest to the loosest.
+    private const string PunctuationGap = $"[{Punctuation}][{Punctuation}{Invisible}]*";
+    private const string SeparatorGap = $@"[\s{Punctuation}][\s{Punctuation}{Invisible}]*";
+
+    // At most three symbols: some also stand for letters, so a long row of them could be read in so many
+    // ways that checking it would take very long.
+    private const string AnySymbolGap =
+        $@"(?:{SeparatorGap}|[^\p{{L}}\p{{N}}{Invisible}][^\p{{L}}\p{{N}}]{{0,2}})";
 
     // Characters used in place of a letter; the last ones of most groups are Cyrillic or Greek twins.
     private static readonly Dictionary<char, string> LookAlikes = new()
@@ -61,7 +70,9 @@ internal static class CensorPattern
     {
         var trimmed = (entry ?? "").Trim();
         var isPrefix = trimmed.EndsWith(PrefixMarker);
+        var ignoresSpaces = trimmed.StartsWith(IgnoreSpacesMarker);
         var words = trimmed
+            .TrimStart(IgnoreSpacesMarker)
             .TrimEnd(PrefixMarker)
             .ToLowerInvariant()
             .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
@@ -72,45 +83,40 @@ internal static class CensorPattern
             return null;
         }
 
-        var joinedEnding = isPrefix ? $@"[\p{{L}}\p{{N}}{Invisible}]*" : WordEnd;
-        var spacedEnding = isPrefix
-            ? $"(?:{SplitGap}{LetterOrDigit}[{Invisible}]*{WordEnd})*{WordEnd}"
-            : WordEnd;
+        var firstWords = words[..^1].Select(word => AnyForm(word, ignoresSpaces, "", "") + AnySymbolGap);
+        var lastWord = isPrefix
+            ? AnyForm(words[^1], ignoresSpaces, SpacedLongerForms(words[^1]), JoinedLongerForms)
+            : AnyForm(words[^1], ignoresSpaces, WordEnd, WordEnd);
 
-        var firstWords = words[..^1].Select(word => AnyForm(word, "", "") + SplitGap);
-
-        return WordStart + string.Concat(firstWords) + AnyForm(words[^1], spacedEnding, joinedEnding);
+        return WordStart + string.Concat(firstWords) + lastWord;
     }
 
     // Spaced goes first: Joined also accepts s.h.i.t, but would then stop at the dot of s.h.i.t.t.y.
-    private static string AnyForm(string word, string spacedEnding, string joinedEnding) =>
-        $"(?:{Spaced(word)}{spacedEnding}|{Joined(word)}{joinedEnding})";
+    private static string AnyForm(string word, bool ignoresSpaces, string spacedEnding, string joinedEnding) =>
+        $"(?:{Spaced(word)}{spacedEnding}|{Joined(word, ignoresSpaces)}{joinedEnding})";
 
-    // Letters next to each other. A doubled letter must be at least doubled in the text too, so that
-    // a listed word does not match a harmless one that differs only by having a single letter.
-    private static string Joined(string word)
+    // Letters next to each other, split in some places at most. A doubled letter must be at least doubled
+    // in the text too, so that a listed word does not match a harmless one with a single letter.
+    private static string Joined(string word, bool ignoresSpaces)
     {
-        var gap = word.Length >= MinLengthForPartialSplit ? PartialSplitGap : "";
-        var runs = new List<string>();
+        var gap = ignoresSpaces ? $"(?:{SeparatorGap})?"
+            : IsLongEnoughToSplit(word) ? $"(?:{PunctuationGap})?"
+            : "";
 
-        for (var start = 0; start < word.Length;)
-        {
-            var end = start;
-            while (end < word.Length && word[end] == word[start])
-            {
-                end++;
-            }
-
-            runs.Add($"{Letter(word[start])}{{{(end - start).ToString(CultureInfo.InvariantCulture)},}}");
-            start = end;
-        }
-
-        return string.Join(gap, runs);
+        return string.Join(gap, word.Select(letter => $"{Letter(letter)}+"));
     }
 
-    // Every letter on its own: a space is only accepted between single letters.
+    // Every letter on its own, which normal text hardly ever has, so more can stand between them.
     private static string Spaced(string word) =>
-        string.Join(SplitGap, word.Select(letter => $"{Letter(letter)}+"));
+        string.Join(SpacedGap(word), word.Select(letter => $"{Letter(letter)}+"));
+
+    private static string SpacedLongerForms(string word) =>
+        $"(?:{SpacedGap(word)}{LetterOrDigit}[{Invisible}]*{WordEnd})*{WordEnd}";
+
+    private static string SpacedGap(string word) => IsLongEnoughToSplit(word) ? AnySymbolGap : SeparatorGap;
+
+    // Short words appear by accident too easily, as in "k = y * s".
+    private static bool IsLongEnoughToSplit(string word) => word.Length >= MinLengthForAnySplit;
 
     // One letter in any of its forms, with the invisible characters that follow it.
     private static string Letter(char letter)
