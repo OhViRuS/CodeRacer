@@ -11,6 +11,9 @@ namespace CodeRacer.Server.Services;
 /// </summary>
 public sealed class WordListChatCensor : IChatCensor
 {
+    // A safety net: ordinary messages take well under a millisecond.
+    private static readonly TimeSpan MatchTimeout = TimeSpan.FromMilliseconds(250);
+
     private readonly Regex? _censoredWords;
 
     public WordListChatCensor(IOptions<ChatOptions> options)
@@ -21,12 +24,23 @@ public sealed class WordListChatCensor : IChatCensor
         {
             _censoredWords = new Regex(
                 string.Join('|', patterns),
-                RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+                RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
+                MatchTimeout);
         }
     }
 
-    public string Censor(string text) =>
-        _censoredWords?.Replace(text, match => Hide(match.Value)) ?? text;
+    public string Censor(string text)
+    {
+        try
+        {
+            return _censoredWords?.Replace(text, match => Hide(match.Value)) ?? text;
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            // The text could not be checked, so none of it is shown to players who want censoring.
+            return new string('*', text.Length);
+        }
+    }
 
     // Look-alike digits alone are a number, not a disguised word.
     private static string Hide(string found) =>

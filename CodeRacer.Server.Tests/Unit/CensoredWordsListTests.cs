@@ -57,6 +57,12 @@ public class CensoredWordsListTests
     [InlineData("wh0re")]
     [InlineData("k u r v a")]
     [InlineData("kill yourself")]
+    [InlineData("killyourself")]
+    [InlineData("k i l l y o u r s e l f")]
+    [InlineData("f.u.c.k.i.n.g")]
+    [InlineData("as\u0301s\u0301")]
+    [InlineData("šudas")]
+    [InlineData("šūdas")]
     public void SwearWord_IsHidden(string word)
     {
         Assert.Equal(new string('*', word.Length), Censor.Censor(word));

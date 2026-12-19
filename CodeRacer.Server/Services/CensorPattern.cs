@@ -7,10 +7,11 @@ namespace CodeRacer.Server.Services;
 /// Turns a word of the censored words list into a regular expression that also finds the usual
 /// ways to disguise it:
 /// <list type="bullet">
-/// <item>look-alike characters and accents: sh1t, $hit, shít, sh*t</item>
+/// <item>look-alike characters, accents and invisible characters: sh1t, $hit, shít, sh*t</item>
 /// <item>repeated letters: shiiit</item>
 /// <item>split words: s h i t, s.h.i.t and, for words of four letters or more, sh.it</item>
 /// </list>
+/// The words of an entry such as "kill yourself" may each be disguised in their own way.
 /// The word must start where a word starts in the text, so "push it" is not mistaken for one.
 /// </summary>
 internal static class CensorPattern
@@ -19,8 +20,15 @@ internal static class CensorPattern
     private const int MinLengthForPartialSplit = 4;
 
     private const string LetterOrDigit = @"[\p{L}\p{N}]";
-    private const string Invisible = @"\p{Cf}";
     private const string Punctuation = @"._\-'";
+
+    // Zero-width characters, and accents typed as a separate character after their letter.
+    private const string Invisible = @"\p{Cf}\p{Mn}";
+
+    private const string WordStart = $"(?<!{LetterOrDigit}[{Invisible}]*)";
+    private const string WordEnd = $"(?![{Invisible}]*{LetterOrDigit})";
+    private const string PartialSplitGap = $"(?:[{Punctuation}][{Punctuation}{Invisible}]*)?";
+    private const string SplitGap = $@"[\s{Punctuation}][\s{Punctuation}{Invisible}]*";
 
     // Characters used in place of a letter; the last ones of most groups are Cyrillic or Greek twins.
     private static readonly Dictionary<char, string> LookAlikes = new()
@@ -49,31 +57,40 @@ internal static class CensorPattern
         .ToLookup(letter => letter.ToString().Normalize(NormalizationForm.FormD)[0]);
 
     /// <summary>Builds the pattern for one list entry, or returns null when it holds no word.</summary>
-    public static string? Create(string entry)
+    public static string? Create(string? entry)
     {
-        var trimmed = entry.Trim();
+        var trimmed = (entry ?? "").Trim();
         var isPrefix = trimmed.EndsWith(PrefixMarker);
-        var word = trimmed.TrimEnd(PrefixMarker).ToLowerInvariant();
+        var words = trimmed
+            .TrimEnd(PrefixMarker)
+            .ToLowerInvariant()
+            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
 
-        if (word.Length == 0)
+        if (words.Length == 0)
         {
             // An empty prefix would match, and so censor, every word.
             return null;
         }
 
-        var joinedEnding = isPrefix ? $"{LetterOrDigit}*" : $"(?!{LetterOrDigit})";
+        var joinedEnding = isPrefix ? $@"[\p{{L}}\p{{N}}{Invisible}]*" : WordEnd;
         var spacedEnding = isPrefix
-            ? $@"(?:[\s{Punctuation}{Invisible}]+{LetterOrDigit}(?!{LetterOrDigit}))*(?!{LetterOrDigit})"
-            : $"(?!{LetterOrDigit})";
+            ? $"(?:{SplitGap}{LetterOrDigit}[{Invisible}]*{WordEnd})*{WordEnd}"
+            : WordEnd;
 
-        return $"(?<!{LetterOrDigit})(?:{Joined(word)}{joinedEnding}|{Spaced(word)}{spacedEnding})";
+        var firstWords = words[..^1].Select(word => AnyForm(word, "", "") + SplitGap);
+
+        return WordStart + string.Concat(firstWords) + AnyForm(words[^1], spacedEnding, joinedEnding);
     }
+
+    // Spaced goes first: Joined also accepts s.h.i.t, but would then stop at the dot of s.h.i.t.t.y.
+    private static string AnyForm(string word, string spacedEnding, string joinedEnding) =>
+        $"(?:{Spaced(word)}{spacedEnding}|{Joined(word)}{joinedEnding})";
 
     // Letters next to each other. A doubled letter must be at least doubled in the text too, so that
     // a listed word does not match a harmless one that differs only by having a single letter.
     private static string Joined(string word)
     {
-        var gap = word.Length >= MinLengthForPartialSplit ? $"[{Punctuation}{Invisible}]*" : $"[{Invisible}]*";
+        var gap = word.Length >= MinLengthForPartialSplit ? PartialSplitGap : "";
         var runs = new List<string>();
 
         for (var start = 0; start < word.Length;)
@@ -93,14 +110,29 @@ internal static class CensorPattern
 
     // Every letter on its own: a space is only accepted between single letters.
     private static string Spaced(string word) =>
-        string.Join($@"[\s{Punctuation}{Invisible}]+", word.Select(letter => $"{Letter(letter)}+"));
+        string.Join(SplitGap, word.Select(letter => $"{Letter(letter)}+"));
 
+    // One letter in any of its forms, with the invisible characters that follow it.
     private static string Letter(char letter)
     {
         var characters = letter + LookAlikes.GetValueOrDefault(letter, "") + string.Concat(AccentedLetters[letter]);
-        var set = string.Concat(characters.Distinct().Select(character => $@"\u{(int)character:X4}"));
+        var forms = new List<string> { $"[{string.Concat(characters.Distinct().Select(Escape))}]" };
 
-        // '!' stands for an i only inside a word; at the end it is an exclamation mark.
-        return letter == 'i' ? $"(?:[{set}]|!(?={LetterOrDigit}))" : $"[{set}]";
+        if (letter == 'i')
+        {
+            // '!' stands for an i only inside a word; at the end it is an exclamation mark.
+            forms.Add($"!(?=[{Invisible}]*{LetterOrDigit})");
+        }
+
+        var decomposed = letter.ToString().Normalize(NormalizationForm.FormD);
+        if (decomposed.Length > 1)
+        {
+            // A listed š is also found when it is typed as an s followed by a separate caron.
+            forms.Add(string.Concat(decomposed.Select(Escape)));
+        }
+
+        return $"(?:(?:{string.Join('|', forms)})[{Invisible}]*)";
     }
+
+    private static string Escape(char character) => $@"\u{(int)character:X4}";
 }

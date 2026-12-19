@@ -460,6 +460,36 @@ public class RaceHubTests
         _lobbyChat.Received(1).Forget("guest-1");
     }
 
+    [Fact]
+    public async Task OnDisconnected_ForgetsTheConnectionOnlyAfterItLeftTheLobby()
+    {
+        _lobbyManager.CreateLobby("host-1", "Alice", null);
+        LobbyRoom? lobbyWhenForgotten = null;
+        _lobbyChat
+            .When(chat => chat.Forget("host-1"))
+            .Do(_ => lobbyWhenForgotten = _lobbyManager.GetLobbyByConnectionId("host-1"));
+        using var hub = CreateHub("host-1");
+
+        await hub.OnDisconnectedAsync(null);
+
+        _lobbyChat.Received(1).Forget("host-1");
+        Assert.Null(lobbyWhenForgotten);
+    }
+
+    [Fact]
+    public async Task OnDisconnected_LeavingFails_StillForgetsTheConnection()
+    {
+        _lobbyManager.CreateLobby("host-1", "Alice", null);
+        _groups
+            .RemoveFromGroupAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(new InvalidOperationException()));
+        using var hub = CreateHub("host-1");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => hub.OnDisconnectedAsync(null));
+
+        _lobbyChat.Received(1).Forget("host-1");
+    }
+
     private static ClaimsPrincipal CreateAuthenticatedPrincipal(string userName, Guid? userId = null) =>
         new(new ClaimsIdentity(
             [

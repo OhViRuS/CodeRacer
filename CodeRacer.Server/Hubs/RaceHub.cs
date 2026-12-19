@@ -225,8 +225,16 @@ public class RaceHub(
     /// <summary>Removes a player whose browser tab closed or whose connection dropped.</summary>
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
-        _lobbyChat.Forget(Context.ConnectionId);
-        await HandleLeaveAsync();
+        try
+        {
+            await HandleLeaveAsync();
+        }
+        finally
+        {
+            // After leaving: a message still being handled could otherwise bring the connection back.
+            _lobbyChat.Forget(Context.ConnectionId);
+        }
+
         await base.OnDisconnectedAsync(exception);
     }
 

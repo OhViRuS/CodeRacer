@@ -70,9 +70,22 @@ public class LobbyChatTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData(" \n\t ")]
+    [InlineData("\u200B\u200B")]
+    [InlineData("\u200B \u0301")]
+    [InlineData("\u2800")]
+    [InlineData("\u3164")]
     public void CreateMessage_WithoutText_IsRejected(string? text)
     {
         AssertRejected(SendChatMessageStatus.Empty, _chat.CreateMessage("host-1", text));
+    }
+
+    [Theory]
+    [InlineData("one\ntwo", "one two")]
+    [InlineData("one\u2028two\0", "one two")]
+    [InlineData("👩\u200D💻", "👩\u200D💻")]
+    public void CreateMessage_SendsOneLineAndKeepsEmojiWhole(string text, string expected)
+    {
+        Assert.Equal(expected, _chat.CreateMessage("host-1", text).Message?.Text);
     }
 
     [Fact]

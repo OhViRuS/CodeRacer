@@ -33,13 +33,13 @@ public sealed class LobbyChat(
             return new SendChatMessageResult(SendChatMessageStatus.NotInLobby);
         }
 
-        var trimmed = text?.Trim();
-        if (string.IsNullOrEmpty(trimmed))
+        var message = ChatMessageText.Clean(text);
+        if (message.Length == 0)
         {
             return new SendChatMessageResult(SendChatMessageStatus.Empty);
         }
 
-        if (trimmed.Length > ILobbyChat.MaxMessageLength)
+        if (message.Length > ILobbyChat.MaxMessageLength)
         {
             return new SendChatMessageResult(SendChatMessageStatus.TooLong);
         }
@@ -57,8 +57,8 @@ public sealed class LobbyChat(
                 lobby.Id,
                 connectionId,
                 sender.UserName,
-                trimmed,
-                _censor.Censor(trimmed),
+                message,
+                _censor.Censor(message),
                 _timeProvider.GetUtcNow().UtcDateTime));
     }
 
