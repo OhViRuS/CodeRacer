@@ -16,7 +16,8 @@ namespace CodeRacer.Server.Hubs;
 public class RaceHub(
     ILobbyManager lobbyManager,
     ICodeSnippetProvider snippetProvider,
-    IUserRepository userRepository) : Hub
+    IUserRepository userRepository,
+    ILobbyChat lobbyChat) : Hub
 {
     /// <summary>Same limit as a registered user name (see User).</summary>
     public const int MaxUserNameLength = 50;
@@ -26,6 +27,7 @@ public class RaceHub(
     private readonly ILobbyManager _lobbyManager = lobbyManager;
     private readonly ICodeSnippetProvider _snippetProvider = snippetProvider;
     private readonly IUserRepository _userRepository = userRepository;
+    private readonly ILobbyChat _lobbyChat = lobbyChat;
 
     /// <summary>Creates a lobby with the caller as host and returns it.</summary>
     public async Task<LobbyRoomDto> CreateLobby(string? userName)
@@ -180,6 +182,28 @@ public class RaceHub(
         }
     }
 
+    /// <summary>Sends a chat message to everyone in the caller's lobby, the caller included.</summary>
+    public async Task SendChatMessage(string? text)
+    {
+        var result = _lobbyChat.CreateMessage(Context.ConnectionId, text);
+
+        if (result.Status != SendChatMessageStatus.Sent || result.Message is null)
+        {
+            throw new HubException(result.Status switch
+            {
+                SendChatMessageStatus.Empty => "The message cannot be empty.",
+                SendChatMessageStatus.TooLong => $"The message must be at most {ILobbyChat.MaxMessageLength} characters.",
+                SendChatMessageStatus.TooManyMessages => "You are sending messages too fast. Wait a few seconds.",
+                _ => "You are not in a lobby."
+            });
+        }
+
+        await Clients.Group(result.Message.LobbyId).SendAsync(
+            RaceHubEvents.ChatMessageReceived,
+            result.Message,
+            CancellationToken.None);
+    }
+
     /// <summary>Leaves the caller's current lobby.</summary>
     public Task LeaveLobby() => HandleLeaveAsync();
 
@@ -201,6 +225,7 @@ public class RaceHub(
     /// <summary>Removes a player whose browser tab closed or whose connection dropped.</summary>
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
+        _lobbyChat.Forget(Context.ConnectionId);
         await HandleLeaveAsync();
         await base.OnDisconnectedAsync(exception);
     }
