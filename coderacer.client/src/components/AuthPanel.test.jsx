@@ -279,4 +279,52 @@ describe('forgotten password (through AuthPanel)', () => {
         expect(screen.getByText('ana')).toBeInTheDocument();
         expect(screen.queryByRole('heading', { name: 'Forgot password' })).not.toBeInTheDocument();
     });
+
+    it('shows the signed-in card after registering, not the "Create account" form', () => {
+        const { rerender, onLogin, onRegister, onLogout } = renderPanel();
+        fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+        expect(screen.getByRole('heading', { name: 'Create account' })).toBeInTheDocument();
+
+        // The parent signs the new user in, which sets the user prop
+        rerender(
+            <AuthPanel
+                user={{ userName: 'ana' }}
+                isLoading={false}
+                onLogin={onLogin}
+                onRegister={onRegister}
+                onLogout={onLogout}
+            />
+        );
+
+        expect(screen.getByText('ana')).toBeInTheDocument();
+        expect(screen.queryByRole('heading', { name: 'Create account' })).not.toBeInTheDocument();
+    });
+
+    it('shows the login form after logging out, even if the user registered in this session', () => {
+        const { rerender, onLogin, onRegister, onLogout } = renderPanel();
+        fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+        rerender(
+            <AuthPanel
+                user={{ userName: 'ana' }}
+                isLoading={false}
+                onLogin={onLogin}
+                onRegister={onRegister}
+                onLogout={onLogout}
+            />
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Logout' }));
+        rerender(
+            <AuthPanel
+                user={null}
+                isLoading={false}
+                onLogin={onLogin}
+                onRegister={onRegister}
+                onLogout={onLogout}
+            />
+        );
+
+        expect(onLogout).toHaveBeenCalledTimes(1);
+        expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument();
+    });
 });

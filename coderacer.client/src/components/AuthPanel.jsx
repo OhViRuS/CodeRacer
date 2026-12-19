@@ -27,9 +27,10 @@ function AuthPanel({ user, isLoading, onLogin, onRegister, onLogout }) {
         );
     }
 
-    // A reset link opened by a signed-in user still shows the reset form: the link is theirs, and
-    // hiding it without a word would lose it. The signed-in card shows again once the form is left.
-    if (user && mode === 'login') {
+    // The signed-in card shows in every mode except the reset steps: a reset link opened by a
+    // signed-in user still shows its form, because hiding it without a word would lose the link.
+    // (After registering, the mode is still 'register', so it cannot be limited to 'login'.)
+    if (user && mode !== 'reset' && mode !== 'forgot') {
         return (
             <>
                 <div className="auth-card auth-user">
@@ -43,6 +44,7 @@ function AuthPanel({ user, isLoading, onLogin, onRegister, onLogout }) {
                         type="button"
                         onClick={() => {
                             setNotice('');
+                            setMode('login');
                             onLogout();
                         }}
                     >
@@ -77,7 +79,7 @@ function AuthPanel({ user, isLoading, onLogin, onRegister, onLogout }) {
                     token={resetToken}
                     onSuccess={() => {
                         setResetToken(null);
-                        setNotice('Your password was changed. You can log in with it now.');
+                        setNotice('Your password was changed.');
                         setMode('login');
                     }}
                     onRequestNewLink={() => {

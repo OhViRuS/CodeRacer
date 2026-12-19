@@ -191,6 +191,29 @@ public class PasswordResetRepositoryTests
     }
 
     [Fact]
+    public async Task RedeemAsync_BothRequestsLoadedTheToken_AndTheFirstFinishesFirst_TheSecondGetsNull()
+    {
+        // Arrange - two requests load the same token, as happens while a password is being hashed
+        var database = Guid.NewGuid().ToString();
+        await using var first = CreateContext(database);
+        await using var second = CreateContext(database);
+        var user = await AddUserAsync(first);
+        var firstRepository = new PasswordResetRepository(first);
+        var secondRepository = new PasswordResetRepository(second);
+        await firstRepository.AddAsync(Token(user.Id, "shared", Now.AddMinutes(10)), Cancellation);
+        var tokenForFirst = await firstRepository.FindByHashAsync("shared", Cancellation);
+        var tokenForSecond = await secondRepository.FindByHashAsync("shared", Cancellation);
+
+        // Act - the first request finishes completely before the second one calls RedeemAsync
+        var firstResult = await firstRepository.RedeemAsync(tokenForFirst!, "first-hash", Cancellation);
+        var secondResult = await secondRepository.RedeemAsync(tokenForSecond!, "second-hash", Cancellation);
+
+        // Assert - the link worked once; the second request is refused although the row is already gone
+        Assert.NotNull(firstResult);
+        Assert.Null(secondResult);
+    }
+
+    [Fact]
     public async Task RedeemAsync_AnotherRequestUsesTheSameTokenFirst_ReturnsNull()
     {
         // Arrange - the other request redeems (deletes) the token after this one has loaded it

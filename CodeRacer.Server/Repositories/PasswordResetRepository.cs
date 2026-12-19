@@ -72,26 +72,7 @@ public class PasswordResetRepository(CodeRacerDbContext context)
             .Where(token => token.UserId == userId && token.ExpiresAt <= now)
             .ToListAsync(cancellationToken);
 
-        if (expired.Count == 0)
-        {
-            return;
-        }
-
-        DbSet.RemoveRange(expired);
-
-        try
-        {
-            await Context.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            // A parallel request deleted the same expired rows first, which is what this wanted anyway.
-            // Detach them, or the next save would try to delete them again and fail.
-            foreach (var token in expired)
-            {
-                Context.Entry(token).State = EntityState.Detached;
-            }
-        }
+        await DeleteIgnoringMissingAsync(expired, cancellationToken);
     }
 
     public async Task RemoveByHashAsync(string tokenHash, CancellationToken cancellationToken)
@@ -99,6 +80,17 @@ public class PasswordResetRepository(CodeRacerDbContext context)
         cancellationToken.ThrowIfCancellationRequested();
 
         var tokens = await DbSet.Where(token => token.TokenHash == tokenHash).ToListAsync(cancellationToken);
+
+        await DeleteIgnoringMissingAsync(tokens, cancellationToken);
+    }
+
+    /// <summary>
+    /// Deletes the tokens. A parallel request may have deleted some of them already, which is what
+    /// was wanted anyway, so that is not an error; the tokens are detached so a later save does not
+    /// try to delete them again.
+    /// </summary>
+    private async Task DeleteIgnoringMissingAsync(List<PasswordResetToken> tokens, CancellationToken cancellationToken)
+    {
         if (tokens.Count == 0)
         {
             return;
@@ -112,7 +104,6 @@ public class PasswordResetRepository(CodeRacerDbContext context)
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Already deleted by another request.
             foreach (var token in tokens)
             {
                 Context.Entry(token).State = EntityState.Detached;
@@ -145,7 +136,11 @@ public class PasswordResetRepository(CodeRacerDbContext context)
 
         // Every other link of this user stops working too, now that the password has changed.
         var userTokens = await DbSet.Where(t => t.UserId == token.UserId).ToListAsync(cancellationToken);
-        DbSet.RemoveRange(userTokens);
+
+        // The given token is always deleted too. If another request used it in the meantime, its row is
+        // gone and the query above no longer returns it; deleting the token that was loaded earlier makes
+        // the save fail, so the link cannot be used twice.
+        DbSet.RemoveRange(userTokens.Append(token).DistinctBy(t => t.Id));
 
         try
         {
