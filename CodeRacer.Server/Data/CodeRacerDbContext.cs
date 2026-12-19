@@ -8,6 +8,7 @@ public class CodeRacerDbContext(DbContextOptions<CodeRacerDbContext> options) : 
     public DbSet<User> Users => Set<User>();
     public DbSet<CodeSnippet> CodeSnippets => Set<CodeSnippet>();
     public DbSet<RaceResult> RaceResults => Set<RaceResult>();
+    public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -56,6 +57,20 @@ public class CodeRacerDbContext(DbContextOptions<CodeRacerDbContext> options) : 
                 .OnDelete(DeleteBehavior.Restrict);
 
             entity.HasIndex(result => new { result.UserId, result.CreatedAt });
+        });
+
+        modelBuilder.Entity<PasswordResetToken>(entity =>
+        {
+            entity.HasKey(token => token.Id);
+            entity.Property(token => token.TokenHash).IsRequired().HasMaxLength(PasswordResetToken.TokenHashLength);
+            // Tokens are looked up by their hash, and a hash can only belong to one token.
+            entity.HasIndex(token => token.TokenHash).IsUnique();
+            entity.HasIndex(token => token.UserId);
+
+            entity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(token => token.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

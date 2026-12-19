@@ -112,6 +112,28 @@ public class HealthCheckTests(CodeRacerWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.ServiceUnavailable, ready.StatusCode);
     }
 
+    [Fact]
+    public async Task Ready_PasswordResetTokensTableMissing_ReturnsServiceUnavailable()
+    {
+        // Same as above for the password reset table, which the ready check has to read as well.
+        var migratedThenDropped = await CreateDatabaseAsync(targetMigration: null);
+        if (migratedThenDropped is null)
+        {
+            return;
+        }
+
+        await using (var context = CreateContext(migratedThenDropped))
+        {
+            await context.Database.ExecuteSqlRawAsync("""DROP TABLE "PasswordResetTokens";""");
+        }
+
+        await using var app = WithDatabase(builder => builder.UseNpgsql(migratedThenDropped));
+
+        var ready = await app.CreateClient().GetAsync(ReadyPath);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, ready.StatusCode);
+    }
+
     /// <summary>
     /// Creates a new database on the test PostgreSQL server, migrated up to and including
     /// <paramref name="targetMigration"/> (every migration when null), and returns its connection string.
