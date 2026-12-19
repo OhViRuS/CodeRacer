@@ -1,9 +1,23 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import ForgotPasswordForm from './ForgotPasswordForm';
 import LoginForm from './LoginForm';
 import RegisterForm from './RegisterForm';
+import ResetPasswordForm from './ResetPasswordForm';
+import { clearPasswordResetTokenFromUrl, getPasswordResetToken } from '../utils/passwordResetLink';
 
+// Switches between login, registration and the forgotten password steps. A reset link from an
+// email (?reset=TOKEN) opens the "Set new password" form; its token is kept here and taken out of
+// the address bar.
 function AuthPanel({ user, isLoading, onLogin, onRegister, onLogout }) {
-    const [mode, setMode] = useState('login');
+    const [resetToken, setResetToken] = useState(() => getPasswordResetToken());
+    const [mode, setMode] = useState(resetToken ? 'reset' : 'login');
+    const [notice, setNotice] = useState('');
+
+    useEffect(() => {
+        if (resetToken) {
+            clearPasswordResetTokenFromUrl();
+        }
+    }, [resetToken]);
 
     if (isLoading) {
         return (
@@ -13,34 +27,81 @@ function AuthPanel({ user, isLoading, onLogin, onRegister, onLogout }) {
         );
     }
 
-    if (user) {
+    // The signed-in card shows in every mode except the reset steps: a reset link opened by a
+    // signed-in user still shows its form, because hiding it without a word would lose the link.
+    // (After registering, the mode is still 'register', so it cannot be limited to 'login'.)
+    if (user && mode !== 'reset' && mode !== 'forgot') {
         return (
-            <div className="auth-card auth-user">
-                <div>
-                    <span className="auth-label">Signed in as</span>
-                    <strong>{user.userName}</strong>
+            <>
+                <div className="auth-card auth-user">
+                    <div>
+                        <span className="auth-label">Signed in as</span>
+                        <strong>{user.userName}</strong>
+                    </div>
+
+                    <button
+                        className="secondary-btn"
+                        type="button"
+                        onClick={() => {
+                            setNotice('');
+                            setMode('login');
+                            onLogout();
+                        }}
+                    >
+                        Logout
+                    </button>
                 </div>
 
-                <button
-                    className="secondary-btn"
-                    type="button"
-                    onClick={() => {
-                        setMode('login');
-                        onLogout();
-                    }}
-                >
-                    Logout
-                </button>
-            </div>
+                {notice && (
+                    <p className="auth-success" role="status">
+                        {notice}
+                    </p>
+                )}
+            </>
         );
+    }
+
+    function showLogin() {
+        setNotice('');
+        setMode('login');
     }
 
     return (
         <div className="auth-card">
-            {mode === 'register' ? (
-                <RegisterForm onRegister={onRegister} onSwitchToLogin={() => setMode('login')} />
-            ) : (
-                <LoginForm onLogin={onLogin} onSwitchToRegister={() => setMode('register')} />
+            {mode === 'register' && (
+                <RegisterForm onRegister={onRegister} onSwitchToLogin={showLogin} />
+            )}
+
+            {mode === 'forgot' && <ForgotPasswordForm onBackToLogin={showLogin} />}
+
+            {mode === 'reset' && (
+                <ResetPasswordForm
+                    token={resetToken}
+                    onSuccess={() => {
+                        setResetToken(null);
+                        setNotice('Your password was changed.');
+                        setMode('login');
+                    }}
+                    onRequestNewLink={() => {
+                        setResetToken(null);
+                        setMode('forgot');
+                    }}
+                />
+            )}
+
+            {mode === 'login' && (
+                <LoginForm
+                    onLogin={onLogin}
+                    notice={notice}
+                    onForgotPassword={() => {
+                        setNotice('');
+                        setMode('forgot');
+                    }}
+                    onSwitchToRegister={() => {
+                        setNotice('');
+                        setMode('register');
+                    }}
+                />
             )}
         </div>
     );

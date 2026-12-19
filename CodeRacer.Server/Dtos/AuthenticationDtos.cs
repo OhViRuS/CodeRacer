@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using CodeRacer.Server.Models;
 
 namespace CodeRacer.Server.Dtos;
 
@@ -10,7 +11,7 @@ namespace CodeRacer.Server.Dtos;
 public record RegisterUserRequest(
     [Required, StringLength(50, MinimumLength = 1), RegularExpression("^[^@]+$", ErrorMessage = "Username cannot contain '@'.")] string UserName,
     [Required, EmailAddress, StringLength(320)] string Email,
-    [Required, MinLength(8)] string Password,
+    [Required, MinLength(PasswordRules.MinimumLength)] string Password,
     [Required] string ConfirmPassword
 );
 
@@ -95,4 +96,21 @@ public record UserStatisticsDto(
     long TotalMistakes,
     DateTime? FirstRaceDate,
     DateTime? LastRaceDate
+);
+
+/// <summary>
+/// DTO for asking for a password reset link.
+/// </summary>
+public record ForgotPasswordRequest(
+    [Required, EmailAddress, StringLength(320)] string Email
+);
+
+/// <summary>
+/// DTO for setting a new password with the token from a reset link.
+/// The attributes give clients field-level 400 errors; PasswordResetService repeats the checks.
+/// </summary>
+public record ResetPasswordRequest(
+    [Required] string Token,
+    [Required, MinLength(PasswordRules.MinimumLength)] string NewPassword,
+    [Required] string ConfirmPassword
 );

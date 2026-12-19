@@ -4,6 +4,7 @@ using CodeRacer.Server.Hubs;
 using CodeRacer.Server.Interfaces;
 using CodeRacer.Server.Repositories;
 using CodeRacer.Server.Services;
+using CodeRacer.Server.Services.Email;
 using CodeRacer.Server.Services.Profile;
 using CodeRacer.Server.Services.SnippetExtraction;
 using CodeRacer.Server.Settings;
@@ -26,6 +27,7 @@ builder.Services.AddDbContext<CodeRacerDbContext>(options =>
 
 // Register repositories (scoped: new instance per HTTP request)
 builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IPasswordResetRepository, PasswordResetRepository>();
 // One repository per request behind four small interfaces, so each service asks only for the
 // queries it uses (Interface Segregation) and all of them share the request's DbContext.
 builder.Services.AddScoped<RaceResultRepository>();
@@ -42,6 +44,9 @@ builder.Services.AddScoped<ICodeSnippetProvider>(sp => sp.GetRequiredService<ICo
 // Register services (scoped: new instance per HTTP request)
 builder.Services.AddScoped<IAuthenticationService, AuthenticationService>();
 builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IPasswordResetService, PasswordResetService>();
+builder.Services.AddSingleton<IPasswordResetNotifier, PasswordResetNotifier>();
+builder.Services.AddSingleton<ISecureTokenService, SecureTokenService>();
 // Profile: the service loads the data; the skill level rules, history sections and best
 // leaderboard placement are separate parts.
 builder.Services.AddSingleton<ISkillLevelClassifier, SkillLevelClassifier>();
@@ -79,6 +84,27 @@ builder.Services.AddOpenTelemetry()
             "Microsoft.EntityFrameworkCore",     // database queries
             "System.Runtime")                    // CPU, memory, garbage collection
         .AddPrometheusExporter());
+
+// Password reset settings (token lifetime, link address): bound once and validated at startup.
+builder.Services.AddOptions<PasswordResetOptions>()
+    .Bind(builder.Configuration.GetSection(PasswordResetOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+// Email: requests put emails in a queue and return at once; a background worker sends them.
+// Without Email:Host nothing is sent (see LoggingEmailSender), so the app runs without a mail server.
+builder.Services.AddSingleton<IValidateOptions<EmailOptions>, EmailOptionsValidator>();
+builder.Services.AddOptions<EmailOptions>()
+    .Bind(builder.Configuration.GetSection(EmailOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddSingleton<EmailQueue>();
+builder.Services.AddSingleton<IEmailQueue>(services => services.GetRequiredService<EmailQueue>());
+builder.Services.AddSingleton<IEmailSender>(services =>
+    string.IsNullOrWhiteSpace(services.GetRequiredService<IOptions<EmailOptions>>().Value.Host)
+        ? ActivatorUtilities.CreateInstance<LoggingEmailSender>(services)
+        : ActivatorUtilities.CreateInstance<SmtpEmailSender>(services));
+builder.Services.AddHostedService<EmailDispatcher>();
 
 // The system clock; tests replace it with a fixed point in time.
 builder.Services.AddSingleton(TimeProvider.System);
@@ -128,37 +154,26 @@ builder.Services.AddRateLimiter(options =>
     static string PartitionKey(HttpContext context) =>
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
-    options.AddPolicy(RateLimitingOptions.UserSearchPolicy, context =>
-    {
-        var policy = context.RequestServices
-            .GetRequiredService<IOptions<RateLimitingOptions>>()
-            .Value.UserSearch;
+    // Every policy is a per-IP fixed window; only the name and the settings it reads differ.
+    void AddPerIpPolicy(string policyName, Func<RateLimitingOptions, FixedWindowPolicyOptions> selectSettings) =>
+        options.AddPolicy(policyName, context =>
+        {
+            var policy = selectSettings(
+                context.RequestServices.GetRequiredService<IOptions<RateLimitingOptions>>().Value);
 
-        return RateLimitPartition.GetFixedWindowLimiter(
-            PartitionKey(context),
-            _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = Math.Max(1, policy.PermitLimit),
-                Window = TimeSpan.FromSeconds(Math.Max(1, policy.WindowSeconds)),
-                QueueLimit = 0
-            });
-    });
+            return RateLimitPartition.GetFixedWindowLimiter(
+                PartitionKey(context),
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = Math.Max(1, policy.PermitLimit),
+                    Window = TimeSpan.FromSeconds(Math.Max(1, policy.WindowSeconds)),
+                    QueueLimit = 0
+                });
+        });
 
-    options.AddPolicy(RateLimitingOptions.AuthPolicy, context =>
-    {
-        var policy = context.RequestServices
-            .GetRequiredService<IOptions<RateLimitingOptions>>()
-            .Value.Auth;
-
-        return RateLimitPartition.GetFixedWindowLimiter(
-            PartitionKey(context),
-            _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = Math.Max(1, policy.PermitLimit),
-                Window = TimeSpan.FromSeconds(Math.Max(1, policy.WindowSeconds)),
-                QueueLimit = 0
-            });
-    });
+    AddPerIpPolicy(RateLimitingOptions.UserSearchPolicy, limits => limits.UserSearch);
+    AddPerIpPolicy(RateLimitingOptions.PasswordResetPolicy, limits => limits.PasswordReset);
+    AddPerIpPolicy(RateLimitingOptions.AuthPolicy, limits => limits.Auth);
 });
 
 builder.Services.AddScoped<ISnippetSeeder, JsonSnippetSeeder>();
@@ -194,6 +209,7 @@ builder.Services.AddHealthChecks()
             await db.CodeSnippets.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
             await db.Users.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
             await db.RaceResults.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
+            await db.PasswordResetTokens.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
             return true;
         });
 
