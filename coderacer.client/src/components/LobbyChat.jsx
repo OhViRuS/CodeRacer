@@ -50,11 +50,7 @@ function LobbyChat({ connection, lobbyId, isConnected }) {
 
     if (!isOpen) {
         return (
-            <button
-                type="button"
-                className="lobby-chat-toggle"
-                onClick={() => setIsOpen(true)}
-            >
+            <button type="button" className="lobby-chat-toggle" onClick={() => setIsOpen(true)}>
                 Chat
             </button>
         );

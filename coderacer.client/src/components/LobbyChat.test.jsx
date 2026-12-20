@@ -22,12 +22,7 @@ function renderChat(overrides = {}) {
     connection.invoke.mockResolvedValue(undefined);
 
     render(
-        <LobbyChat
-            connection={connection}
-            lobbyId="ABC123"
-            isConnected={true}
-            {...overrides}
-        />
+        <LobbyChat connection={connection} lobbyId="ABC123" isConnected={true} {...overrides} />
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Chat' }));
