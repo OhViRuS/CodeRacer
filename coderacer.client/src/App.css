@@ -25,7 +25,15 @@ td {
 }
 
 .top-right-actions .leaderboard-section {
+    position: relative;
     margin: 0;
+}
+
+.leaderboard-panel {
+    position: absolute;
+    top: calc(100% + 12px);
+    right: 0;
+    z-index: 10;
 }
 
 .profile-menu-button {
