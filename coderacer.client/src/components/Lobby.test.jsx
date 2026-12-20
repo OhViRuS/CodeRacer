@@ -19,6 +19,10 @@ vi.mock('./AuthPanel', () => ({
     default: () => <div data-testid="auth-panel" />
 }));
 
+vi.mock('./LobbyChat', () => ({
+    default: ({ lobbyId }) => <div data-testid="lobby-chat">{lobbyId}</div>
+}));
+
 function createLobbyState(overrides = {}) {
     return {
         lobby: null,
@@ -425,5 +429,26 @@ describe('Lobby invite links', () => {
         );
 
         expect(screen.queryByTestId('source-file-import')).not.toBeInTheDocument();
+    });
+
+    it('shows the chat while the player is inside a lobby', () => {
+        const lobbyState = createLobbyState({
+            lobby: {
+                id: 'ROOM42',
+                hostConnectionId: 'conn-1',
+                hostUserName: 'Jonas',
+                players: [{ connectionId: 'conn-1', userName: 'Jonas' }]
+            }
+        });
+
+        render(
+            <Lobby
+                {...createBaseProps({
+                    lobbyState
+                })}
+            />
+        );
+
+        expect(screen.getByTestId('lobby-chat')).toHaveTextContent('ROOM42');
     });
 });

@@ -1,0 +1,167 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import LobbyChat from './LobbyChat';
+import { createFakeHubConnection } from '../test/fakeHubConnection';
+
+function createMessage(overrides = {}) {
+    return {
+        id: 'message-1',
+        lobbyId: 'ABC123',
+        connectionId: 'c2',
+        userName: 'Ben',
+        text: 'bad word',
+        censoredText: '*** word',
+        sentAt: '2026-12-19T20:00:00Z',
+        ...overrides
+    };
+}
+
+function renderChat(overrides = {}) {
+    const connection = createFakeHubConnection();
+    connection.connectionId = 'me';
+    connection.invoke.mockResolvedValue(undefined);
+
+    render(
+        <LobbyChat
+            connection={connection}
+            lobbyId="ABC123"
+            isConnected={true}
+            {...overrides}
+        />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Chat' }));
+
+    return connection;
+}
+
+describe('LobbyChat', () => {
+    it('shows an empty state before any messages arrive', () => {
+        renderChat();
+
+        expect(screen.getByText('No messages yet. Say hello!')).toBeInTheDocument();
+    });
+
+    it('shows received messages with censorship enabled by default', () => {
+        const connection = renderChat();
+
+        act(() => {
+            connection.emit('ChatMessageReceived', createMessage());
+        });
+
+        expect(screen.getByText('Ben')).toBeInTheDocument();
+        expect(screen.getByText('*** word')).toBeInTheDocument();
+        expect(screen.queryByText('bad word')).not.toBeInTheDocument();
+    });
+
+    it('can show the original message when censorship is disabled', () => {
+        const connection = renderChat();
+
+        act(() => {
+            connection.emit('ChatMessageReceived', createMessage());
+        });
+
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Censor language' }));
+
+        expect(screen.getByText('bad word')).toBeInTheDocument();
+        expect(screen.queryByText('*** word')).not.toBeInTheDocument();
+    });
+
+    it('marks messages sent by the current connection', () => {
+        const connection = renderChat();
+
+        act(() => {
+            connection.emit(
+                'ChatMessageReceived',
+                createMessage({
+                    connectionId: 'me',
+                    userName: 'Ana'
+                })
+            );
+        });
+
+        expect(screen.getByText('You')).toBeInTheDocument();
+    });
+
+    it('sends the entered message and clears the input', async () => {
+        const connection = renderChat();
+
+        const input = screen.getByRole('textbox', { name: 'Chat message' });
+
+        fireEvent.change(input, {
+            target: { value: 'Hello everyone' }
+        });
+
+        fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+        await waitFor(() => {
+            expect(connection.invoke).toHaveBeenCalledWith('SendChatMessage', 'Hello everyone');
+        });
+
+        expect(input).toHaveValue('');
+    });
+
+    it('shows a server error and keeps the message for retrying', async () => {
+        const connection = renderChat();
+
+        connection.invoke.mockRejectedValue(
+            new Error(
+                "An unexpected error occurred invoking 'SendChatMessage' on the server. HubException: You are sending messages too fast. Wait a few seconds."
+            )
+        );
+
+        const input = screen.getByRole('textbox', { name: 'Chat message' });
+
+        fireEvent.change(input, {
+            target: { value: 'Hello' }
+        });
+
+        fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+        expect(
+            await screen.findByText('You are sending messages too fast. Wait a few seconds.')
+        ).toBeInTheDocument();
+
+        expect(input).toHaveValue('Hello');
+    });
+
+    it('disables sending while disconnected', () => {
+        const connection = createFakeHubConnection();
+        connection.connectionId = 'me';
+
+        render(<LobbyChat connection={connection} lobbyId="ABC123" isConnected={false} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Chat' }));
+
+        expect(screen.getByRole('textbox', { name: 'Chat message' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+        expect(screen.getByText('Reconnecting...')).toBeInTheDocument();
+    });
+
+    it('shows the 200 character limit', () => {
+        renderChat();
+
+        const input = screen.getByRole('textbox', { name: 'Chat message' });
+
+        fireEvent.change(input, {
+            target: { value: 'a'.repeat(200) }
+        });
+
+        expect(screen.getByText('200/200')).toBeInTheDocument();
+    });
+
+    it('opens and closes the chat', () => {
+        const connection = createFakeHubConnection();
+        connection.connectionId = 'me';
+
+        render(<LobbyChat connection={connection} lobbyId="ABC123" isConnected={true} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Chat' }));
+
+        expect(screen.getByRole('heading', { name: 'Lobby Chat' })).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Close chat' }));
+
+        expect(screen.queryByRole('heading', { name: 'Lobby Chat' })).not.toBeInTheDocument();
+    });
+});

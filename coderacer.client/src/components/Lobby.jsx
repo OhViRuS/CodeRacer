@@ -4,6 +4,7 @@ import LobbyHome from './lobby/LobbyHome';
 import LobbyRoom from './lobby/LobbyRoom';
 import useLobbyInvite from '../hooks/useLobbyInvite';
 import useQueuedAction from '../hooks/useQueuedAction';
+import LobbyChat from './LobbyChat';
 
 // Picks the lobby screen: inside a lobby, joining one through an invite link, or the start
 // screen. The invite flow and the quick create are kept here, above the screens, because they
@@ -51,17 +52,26 @@ function Lobby({
 
         return (
             <>
-                <LobbyRoom
-                    lobby={lobby}
-                    isHost={isHost}
-                    error={error}
-                    isLinkCopied={invite.isLinkCopied}
-                    onCopyInviteLink={invite.copyInviteLink}
-                    onStartGame={startGame}
-                    onCloseLobby={closeLobby}
-                    onLeaveLobby={leaveLobby}
-                    onSelectPlayer={onSelectPlayer}
-                />
+                <div className="lobby-room-with-chat">
+                    <LobbyRoom
+                        lobby={lobby}
+                        isHost={isHost}
+                        error={error}
+                        isLinkCopied={invite.isLinkCopied}
+                        onCopyInviteLink={invite.copyInviteLink}
+                        onStartGame={startGame}
+                        onCloseLobby={closeLobby}
+                        onLeaveLobby={leaveLobby}
+                        onSelectPlayer={onSelectPlayer}
+                    />
+
+                    <LobbyChat
+                        key={lobby.id}
+                        connection={raceConnection}
+                        lobbyId={lobby.id}
+                        isConnected={isRaceConnected}
+                    />
+                </div>
 
                 {isHost && <SourceFileImport onStartChallenge={onStartImportedChallenge} />}
             </>
