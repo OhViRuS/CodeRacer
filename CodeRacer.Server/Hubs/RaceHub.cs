@@ -187,7 +187,7 @@ public class RaceHub(
     {
         var result = _lobbyChat.CreateMessage(Context.ConnectionId, text);
 
-        if (result.Status != SendChatMessageStatus.Sent || result.Message is null)
+        if (result.Status != SendChatMessageStatus.Sent || result.Message is null || result.RecipientConnectionIds is null)
         {
             throw new HubException(result.Status switch
             {
@@ -198,7 +198,8 @@ public class RaceHub(
             });
         }
 
-        await Clients.Group(result.Message.LobbyId).SendAsync(
+        // Not to the SignalR group: JoinLobby adds a connection to it before knowing that the player may join.
+        await Clients.Clients(result.RecipientConnectionIds).SendAsync(
             RaceHubEvents.ChatMessageReceived,
             result.Message,
             CancellationToken.None);

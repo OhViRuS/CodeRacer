@@ -37,9 +37,23 @@ public sealed class WordListChatCensor : IChatCensor
 
     public string Censor(string text)
     {
+        if (_censoredWords is null)
+        {
+            return text;
+        }
+
         try
         {
-            return _censoredWords?.Replace(text, match => Hide(match.Value)) ?? text;
+            var censored = text.ToCharArray();
+            foreach (Match match in _censoredWords.Matches(StyledLetters.ToPlain(text)))
+            {
+                if (IsDisguisedWord(match.Value))
+                {
+                    censored.AsSpan(match.Index, match.Length).Fill('*');
+                }
+            }
+
+            return new string(censored);
         }
         catch (RegexMatchTimeoutException)
         {
@@ -47,9 +61,6 @@ public sealed class WordListChatCensor : IChatCensor
             return new string('*', text.Length);
         }
     }
-
-    private static string Hide(string found) =>
-        IsDisguisedWord(found) ? new string('*', found.Length) : found;
 
     // Without any letters it is usually a number or a price, such as 4.5.5 or @$5, which stays visible.
     // Two dollar signs with no digit between them, as in @$$, are not.

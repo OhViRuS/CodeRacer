@@ -42,6 +42,18 @@ public class LobbyChatTests
     }
 
     [Fact]
+    public void CreateMessage_IsForThePlayersWhoAreInTheLobbyNow()
+    {
+        _lobbyManager.JoinLobby(_room.Id, "guest-2", "Cara", null, out _);
+        _lobbyManager.LeaveLobby("guest-2");
+        _lobbyManager.CreateLobby("stranger", "Eve", null);
+
+        var result = _chat.CreateMessage("guest-1", "Ready?");
+
+        Assert.Equal(["guest-1", "host-1"], result.RecipientConnectionIds?.Order());
+    }
+
+    [Fact]
     public void CreateMessage_KeepsTheOriginalTextNextToTheCensoredOne()
     {
         _censor.Censor("darn it").Returns("**** it");

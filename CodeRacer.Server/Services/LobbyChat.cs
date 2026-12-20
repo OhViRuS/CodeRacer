@@ -59,7 +59,8 @@ public sealed class LobbyChat(
                 sender.UserName,
                 message,
                 _censor.Censor(message),
-                _timeProvider.GetUtcNow().UtcDateTime));
+                _timeProvider.GetUtcNow().UtcDateTime),
+            lobby.Players.Select(player => player.ConnectionId).ToList());
     }
 
     public void Forget(string connectionId) => _rateLimiter.Remove(connectionId);

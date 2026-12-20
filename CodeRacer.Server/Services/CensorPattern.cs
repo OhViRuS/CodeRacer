@@ -6,7 +6,7 @@ namespace CodeRacer.Server.Services;
 /// Turns a word of the censored words list into a regular expression that also finds the usual
 /// ways to disguise it:
 /// <list type="bullet">
-/// <item>look-alike characters, accents and invisible characters: sh1t, $hit, shít, sh*t</item>
+/// <item>look-alike characters, accents and invisible characters: sh1t, $hit, shít, sh*t, sh#t</item>
 /// <item>repeated letters: shiiit</item>
 /// <item>split words: s h i t, s.h.i.t and, for words of four letters or more, s+h+i+t and sh.it</item>
 /// <item>for entries marked with ~, spaces anywhere in the word: sh it, s hit</item>
@@ -18,7 +18,7 @@ internal static class CensorPattern
 {
     private const char PrefixMarker = '*';
     private const char IgnoreSpacesMarker = '~';
-    private const int MinLengthForAnySplit = 4;
+    private const int MinLongWordLength = 4;
 
     private const string LetterOrDigit = @"[\p{L}\p{N}]";
     private const string Punctuation = @"._\-',/";
@@ -57,6 +57,20 @@ internal static class CensorPattern
         ['x'] = "\u0445",
         ['y'] = "\u0443",
         ['z'] = "2"
+    };
+
+    // Characters that are used in place of a letter too, but are too common in numbers and code to be
+    // read as one everywhere: 900k, (until, C#. They count only inside a long word.
+    private static readonly Dictionary<char, string> LookAlikesInsideLongWords = new()
+    {
+        ['a'] = "#",
+        ['c'] = "(<",
+        ['e'] = "#",
+        ['g'] = "69",
+        ['h'] = "#",
+        ['i'] = "#",
+        ['o'] = "#",
+        ['u'] = "#"
     };
 
     private static readonly ILookup<char, char> AccentedLetters = Enumerable
@@ -100,26 +114,29 @@ internal static class CensorPattern
     private static string Joined(string word, bool ignoresSpaces)
     {
         var gap = ignoresSpaces ? $"(?:{SeparatorGap})?"
-            : IsLongEnoughToSplit(word) ? $"(?:{PunctuationGap})?"
+            : IsLongWord(word) ? $"(?:{PunctuationGap})?"
             : "";
 
-        return string.Join(gap, word.Select(letter => $"{Letter(letter)}+"));
+        return string.Join(gap, RepeatableLetters(word));
     }
 
     // Every letter on its own, which normal text hardly ever has, so more can stand between them.
     private static string Spaced(string word) =>
-        string.Join(SpacedGap(word), word.Select(letter => $"{Letter(letter)}+"));
+        string.Join(SpacedGap(word), RepeatableLetters(word));
+
+    private static IEnumerable<string> RepeatableLetters(string word) =>
+        word.Select(letter => $"{Letter(letter, IsLongWord(word))}+");
 
     private static string SpacedLongerForms(string word) =>
         $"(?:{SpacedGap(word)}{LetterOrDigit}[{Invisible}]*{WordEnd})*{WordEnd}";
 
-    private static string SpacedGap(string word) => IsLongEnoughToSplit(word) ? AnySymbolGap : SeparatorGap;
+    private static string SpacedGap(string word) => IsLongWord(word) ? AnySymbolGap : SeparatorGap;
 
-    // Short words appear by accident too easily, as in "k = y * s".
-    private static bool IsLongEnoughToSplit(string word) => word.Length >= MinLengthForAnySplit;
+    // Short words appear by accident too easily, as in "k = y * s" or "f(k)".
+    private static bool IsLongWord(string word) => word.Length >= MinLongWordLength;
 
     // One letter in any of its forms, with the invisible characters that follow it.
-    private static string Letter(char letter)
+    private static string Letter(char letter, bool isInLongWord)
     {
         var characters = letter + LookAlikes.GetValueOrDefault(letter, "") + string.Concat(AccentedLetters[letter]);
         var forms = new List<string> { $"[{string.Concat(characters.Distinct().Select(Escape))}]" };
@@ -128,6 +145,11 @@ internal static class CensorPattern
         {
             // '!' stands for an i only inside a word; at the end it is an exclamation mark.
             forms.Add($"!(?=[{Invisible}]*{LetterOrDigit})");
+        }
+
+        if (isInLongWord && LookAlikesInsideLongWords.TryGetValue(letter, out var insideOnly))
+        {
+            forms.Add($"(?<={LetterOrDigit}[{Invisible}]*)[{string.Concat(insideOnly.Select(Escape))}](?=[{Invisible}]*{LetterOrDigit})");
         }
 
         var decomposed = letter.ToString().Normalize(NormalizationForm.FormD);

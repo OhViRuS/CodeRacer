@@ -418,17 +418,19 @@ public class RaceHubTests
     }
 
     [Fact]
-    public async Task SendChatMessage_AcceptedMessage_IsSentToTheWholeLobby()
+    public async Task SendChatMessage_AcceptedMessage_IsSentToItsRecipients()
     {
         var message = new ChatMessageDto(Guid.NewGuid(), "ABC123", "guest-1", "Bob", "Hi!", "Hi!", _clock.GetUtcNow().UtcDateTime);
+        IReadOnlyList<string> recipients = ["host-1", "guest-1"];
+        var recipientsProxy = Substitute.For<IClientProxy>();
+        _clients.Clients(recipients).Returns(recipientsProxy);
         _lobbyChat.CreateMessage("guest-1", "Hi!")
-            .Returns(new SendChatMessageResult(SendChatMessageStatus.Sent, message));
+            .Returns(new SendChatMessageResult(SendChatMessageStatus.Sent, message, recipients));
         using var hub = CreateHub("guest-1");
 
         await hub.SendChatMessage("Hi!");
 
-        _clients.Received(1).Group("ABC123");
-        await _groupProxy.Received(1).SendCoreAsync(
+        await recipientsProxy.Received(1).SendCoreAsync(
             RaceHubEvents.ChatMessageReceived,
             Arg.Is<object?[]>(args => args.Length == 1 && Equals(args[0], message)),
             CancellationToken.None);
@@ -447,7 +449,7 @@ public class RaceHubTests
         var exception = await Assert.ThrowsAsync<HubException>(() => hub.SendChatMessage("Hi!"));
 
         Assert.Equal(expected, exception.Message);
-        await _groupProxy.DidNotReceiveWithAnyArgs().SendCoreAsync(default!, default!, default);
+        _clients.DidNotReceiveWithAnyArgs().Clients(default!);
     }
 
     [Fact]

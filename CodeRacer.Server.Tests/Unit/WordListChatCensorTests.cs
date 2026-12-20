@@ -157,6 +157,12 @@ public class WordListChatCensorTests
     }
 
     [Fact]
+    public void Censor_StyledLetters_OnlyTheWordChanges()
+    {
+        Assert.Equal("ｏｈ **** 𝐨𝐤 ﬁne", CreateCensor("ship").Censor("ｏｈ ｓｈｉｐ 𝐨𝐤 ﬁne"));
+    }
+
+    [Fact]
     public void Censor_PlainNumber_IsLeftAlone()
     {
         Assert.Equal("745", CreateCensor("tas").Censor("745"));

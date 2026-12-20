@@ -12,7 +12,10 @@ public enum SendChatMessageStatus
 }
 
 /// <summary>
-/// Outcome of a chat message. <see cref="Message"/> is set only when the status is
-/// <see cref="SendChatMessageStatus.Sent"/>.
+/// Outcome of a chat message. <see cref="Message"/> and the connections of the players who should
+/// receive it are set only when the status is <see cref="SendChatMessageStatus.Sent"/>.
 /// </summary>
-public sealed record SendChatMessageResult(SendChatMessageStatus Status, ChatMessageDto? Message = null);
+public sealed record SendChatMessageResult(
+    SendChatMessageStatus Status,
+    ChatMessageDto? Message = null,
+    IReadOnlyList<string>? RecipientConnectionIds = null);
