@@ -1,7 +1,7 @@
 # Builds the website and the server into one image. See docs/deployment.md.
 
 # The website. It gets its own stage, so Node.js is not part of the final image.
-FROM node:lts-slim AS frontend
+FROM node:24-slim AS frontend
 WORKDIR /src/coderacer.client
 COPY coderacer.client/package.json coderacer.client/package-lock.json ./
 RUN npm ci

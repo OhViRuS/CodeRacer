@@ -37,15 +37,20 @@ public class MetricsEndpointTests(CodeRacerWebApplicationFactory factory)
         }
     }
 
-    [Fact]
-    public async Task Metrics_NotEnabled_ReturnsNotFound()
+    [Theory]
+    [InlineData("GET")]
+    [InlineData("HEAD")]
+    [InlineData("POST")]
+    public async Task Metrics_NotEnabled_ReturnsNotFound(string method)
     {
+        // Null removes the value from appsettings.Testing.json, so this also checks that metrics are off by default.
         using var closedFactory = factory.WithWebHostBuilder(builder =>
             builder.ConfigureAppConfiguration((_, config) =>
                 config.AddInMemoryCollection(new Dictionary<string, string?> { ["Metrics:Enabled"] = null })));
         using var client = closedFactory.CreateClient();
+        using var request = new HttpRequestMessage(new HttpMethod(method), "/metrics");
 
-        using var response = await client.GetAsync("/metrics");
+        using var response = await client.SendAsync(request);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }

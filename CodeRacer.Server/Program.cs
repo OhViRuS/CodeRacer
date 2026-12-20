@@ -273,7 +273,7 @@ if (app.Services.GetRequiredService<IOptions<MetricsOptions>>().Value.Enabled)
 else
 {
     // Otherwise the fallback below would answer with the web page.
-    app.MapGet("/metrics", () => Results.NotFound()).ExcludeFromDescription();
+    app.Map("/metrics", () => Results.NotFound()).ExcludeFromDescription();
 }
 
 app.MapControllers();

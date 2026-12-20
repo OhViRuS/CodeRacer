@@ -5,7 +5,7 @@
 ## 1. Create the database
 
 1. In Neon, create a project in the **Frankfurt** region.
-2. Copy its connection string in the **.NET** format (`Host=...;Database=...;Username=...;Password=...;SSL Mode=Require`).
+2. Copy its connection string in the **.NET** format (`Host=...;Database=...;Username=...;Password=...;SSL Mode=Require`). Turn **connection pooling off** first, so that you get the direct address: it has no `-pooler` in the host name. The app applies migrations when it starts, and [those can fail through the pooled connection](https://neon.com/docs/guides/entity-migrations).
 
 The app creates the tables and adds the starter snippets when it first starts.
 
@@ -49,9 +49,11 @@ Login, registration, search and password reset are limited per IP address. Behin
 
 ## 3. Check the result
 
+Do all of these after the first deploy, before sharing the address. The limit check is required: if Render does not send `CF-Connecting-IP`, the app still works, but all players share one limit.
+
 1. Open the address, register an account and finish a race.
 2. Open `/health/ready`: it must say `Healthy`.
-3. Check the limits: search for players more than 30 times within a minute on one device until it is refused. A phone on mobile data must still be able to search.
+3. **Check the limits (required):** search for players more than 30 times within a minute on one device until it is refused. A phone on mobile data must still be able to search. If it is refused too, the visitor's address is not being read: check the two `ReverseProxy__` settings.
 4. Play a multiplayer race from two devices.
 
 ## Updates
