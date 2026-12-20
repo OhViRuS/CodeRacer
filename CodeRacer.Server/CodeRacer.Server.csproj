@@ -31,7 +31,8 @@
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.19.2" />
   </ItemGroup>
 
-  <ItemGroup>
+  <!-- The Dockerfile builds the frontend in a step of its own and sets SkipFrontend. -->
+  <ItemGroup Condition="'$(SkipFrontend)' != 'true'">
     <ProjectReference Include="..\coderacer.client\coderacer.client.esproj">
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
     </ProjectReference>

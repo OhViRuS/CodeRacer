@@ -1,0 +1,20 @@
+# Only what the Dockerfile needs is sent to the build.
+*
+!CodeRacer.Server/
+!coderacer.client/
+
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+**/coverage/
+**/.env
+**/.env.*
+**/*.user
+
+# The Dockerfile puts the freshly built website here; leftovers from a local build must not be mixed in.
+CodeRacer.Server/wwwroot/
+
+# Settings for local use; they hold a JWT key that everyone can read in the repository.
+CodeRacer.Server/appsettings.Development.json
+CodeRacer.Server/appsettings.Testing.json
