@@ -1,5 +1,7 @@
 using System.Net;
 using CodeRacer.Server.Interfaces;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CodeRacer.Server.Tests.Integration;
@@ -33,5 +35,18 @@ public class MetricsEndpointTests(CodeRacerWebApplicationFactory factory)
             // The lobby manager is shared by every integration test: close the lobby again.
             lobbyManager.LeaveLobby(connectionId);
         }
+    }
+
+    [Fact]
+    public async Task Metrics_NotEnabled_ReturnsNotFound()
+    {
+        using var closedFactory = factory.WithWebHostBuilder(builder =>
+            builder.ConfigureAppConfiguration((_, config) =>
+                config.AddInMemoryCollection(new Dictionary<string, string?> { ["Metrics:Enabled"] = null })));
+        using var client = closedFactory.CreateClient();
+
+        using var response = await client.GetAsync("/metrics");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 }

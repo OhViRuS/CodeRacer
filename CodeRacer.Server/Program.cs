@@ -81,7 +81,8 @@ builder.Services.AddSingleton<IChatCensor, WordListChatCensor>();
 builder.Services.AddSingleton<IChatRateLimiter, SlidingWindowChatRateLimiter>();
 builder.Services.AddSingleton<ILobbyChat, LobbyChat>();
 
-// Live metrics, exported at /metrics in Prometheus format (mapped below).
+// Live metrics, exported at /metrics in Prometheus format when Metrics:Enabled is set (mapped below).
+builder.Services.Configure<MetricsOptions>(builder.Configuration.GetSection(MetricsOptions.SectionName));
 builder.Services.AddOpenTelemetry()
     .WithMetrics(metrics => metrics
         .AddAspNetCoreInstrumentation()          // HTTP requests, Kestrel and SignalR connections
@@ -149,6 +150,13 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
     });
 
 builder.Services.AddAuthorization();
+
+// Behind a host's proxy: the visitor's own address and scheme, which the per-IP rate limits below need.
+builder.Services.AddOptions<ReverseProxyOptions>()
+    .Bind(builder.Configuration.GetSection(ReverseProxyOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddSingleton<IConfigureOptions<ForwardedHeadersOptions>, ForwardedHeadersSetup>();
 
 builder.Services.Configure<RateLimitingOptions>(
     builder.Configuration.GetSection(RateLimitingOptions.SectionName));
@@ -230,6 +238,9 @@ using (var scope = app.Services.CreateScope())
     await initializer.InitializeAsync(CancellationToken.None);
 }
 
+// First, so that everything after it sees the visitor's address instead of the proxy's.
+app.UseForwardedHeaders();
+
 app.UseDefaultFiles();
 app.MapStaticAssets();
 
@@ -255,7 +266,15 @@ app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => fa
 // Ready: the app can do its job (the database is reachable and migrated), so it may be sent traffic.
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
 // Metrics: the current values of every meter registered above, for Prometheus or a quick look in the browser.
-app.MapPrometheusScrapingEndpoint("/metrics");
+if (app.Services.GetRequiredService<IOptions<MetricsOptions>>().Value.Enabled)
+{
+    app.MapPrometheusScrapingEndpoint("/metrics");
+}
+else
+{
+    // Otherwise the fallback below would answer with the web page.
+    app.MapGet("/metrics", () => Results.NotFound()).ExcludeFromDescription();
+}
 
 app.MapControllers();
 app.MapHub<RaceHub>("/hubs/race");
