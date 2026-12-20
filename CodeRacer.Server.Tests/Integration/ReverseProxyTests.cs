@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 
 namespace CodeRacer.Server.Tests.Integration;
@@ -33,6 +34,26 @@ public class ReverseProxyTests(CodeRacerWebApplicationFactory factory)
         Assert.Equal(
             [HttpStatusCode.OK, HttpStatusCode.TooManyRequests],
             await SearchFromAsync(proxyEnabled: false, "203.0.113.1", "203.0.113.2"));
+    }
+
+    // The proxy already sends visitors to HTTPS. Its own requests, such as health checks, use plain HTTP.
+    [Theory]
+    [InlineData(true, HttpStatusCode.OK)]
+    [InlineData(false, HttpStatusCode.TemporaryRedirect)]
+    public async Task HttpRequest_IsOnlyRedirectedToHttpsWithoutAProxy(bool proxyEnabled, HttpStatusCode expected)
+    {
+        using var httpsFactory = factory.WithWebHostBuilder(builder =>
+            builder.ConfigureAppConfiguration((_, config) =>
+                config.AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["ReverseProxy:Enabled"] = proxyEnabled.ToString(),
+                    ["https_port"] = "443"
+                })));
+        using var client = httpsFactory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        using var response = await client.GetAsync("/health/live");
+
+        Assert.Equal(expected, response.StatusCode);
     }
 
     private Task<List<HttpStatusCode>> SearchFromAsync(bool proxyEnabled, params string[] addresses) =>

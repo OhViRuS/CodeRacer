@@ -1,8 +1,10 @@
 using System.Net;
 using CodeRacer.Server.Interfaces;
+using CodeRacer.Server.Settings;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.Extensions.Configuration;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using OpenTelemetry.Metrics;
 
 namespace CodeRacer.Server.Tests.Integration;
 
@@ -43,10 +45,7 @@ public class MetricsEndpointTests(CodeRacerWebApplicationFactory factory)
     [InlineData("POST")]
     public async Task Metrics_NotEnabled_ReturnsNotFound(string method)
     {
-        // Null removes the value from appsettings.Testing.json, so this also checks that metrics are off by default.
-        using var closedFactory = factory.WithWebHostBuilder(builder =>
-            builder.ConfigureAppConfiguration((_, config) =>
-                config.AddInMemoryCollection(new Dictionary<string, string?> { ["Metrics:Enabled"] = null })));
+        using var closedFactory = CreateFactoryWithMetricsOff();
         using var client = closedFactory.CreateClient();
         using var request = new HttpRequestMessage(new HttpMethod(method), "/metrics");
 
@@ -54,4 +53,25 @@ public class MetricsEndpointTests(CodeRacerWebApplicationFactory factory)
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
+
+    // Collecting values that nobody can read would only cost memory and CPU.
+    [Fact]
+    public void Metrics_NotEnabled_AreNotCollected()
+    {
+        using var closedFactory = CreateFactoryWithMetricsOff();
+
+        Assert.Null(closedFactory.Services.GetService<MeterProvider>());
+        Assert.NotNull(factory.Services.GetService<MeterProvider>());
+    }
+
+    [Fact]
+    public void Metrics_AreOffByDefault()
+    {
+        Assert.False(new MetricsOptions().Enabled);
+    }
+
+    // UseSetting, not ConfigureAppConfiguration: Program.cs reads Metrics:Enabled before the app is built,
+    // and values from ConfigureAppConfiguration only arrive after that.
+    private WebApplicationFactory<Program> CreateFactoryWithMetricsOff() =>
+        factory.WithWebHostBuilder(builder => builder.UseSetting("Metrics:Enabled", "false"));
 }
