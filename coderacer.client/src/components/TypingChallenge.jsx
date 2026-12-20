@@ -220,9 +220,15 @@ function TypingChallenge({
                 />
 
                 {importedSnippet && hasNextSnippet ? (
-                    <button className="primary-btn" onClick={handleNextSnippet}>
-                        Next Snippet
-                    </button>
+                    <>
+                        <button className="primary-btn" onClick={handleNextSnippet}>
+                            Next Snippet
+                        </button>
+
+                        <button type="button" className="secondary-btn" onClick={onExit}>
+                            Back to Lobby
+                        </button>
+                    </>
                 ) : isMultiplayer && !multiplayerFinishedLobby ? (
                     <>
                         <p className="waiting-for-players">
@@ -307,7 +313,7 @@ function TypingChallenge({
                 </>
             )}
 
-            {!isMultiplayer && !importedSnippet && (
+            {!isMultiplayer && (
                 <div className="lobby-actions">
                     <button type="button" className="secondary-btn" onClick={onExit}>
                         Back to Lobby
