@@ -106,6 +106,16 @@ npm run build
 - **Live metrics:** `GET /metrics` exposes Prometheus metrics (ASP.NET Core, SignalR, EF Core, runtime, and custom CodeRacer lobby/race/result counters).
 - **Tests and coverage:** Run `.\scripts\coverage.ps1` from the repository root to run the backend unit and PostgreSQL integration tests and the front-end tests with one combined coverage gate (see [coverage.md](coverage.md)). The lower of the combined line and branch coverage must be at least 80%, both in the script and in CI. Back-end line coverage must additionally stay at or above 80% at all times.
 
+## Lobby Chat
+
+Players in a multiplayer lobby can write to each other through the SignalR hub at `/hubs/race`. Only the backend is done so far.
+
+- **Send:** call `SendChatMessage(text)`. A message can have up to 200 characters, and each connection can send 5 messages in 5 seconds. A rejected message fails with a readable reason.
+- **Receive:** listen for `ChatMessageReceived`. It carries `id`, `lobbyId`, `connectionId`, `userName`, `text`, `censoredText` and `sentAt`. Only players in the lobby receive it, the sender included. Tell senders apart by `connectionId`, because two guests can use the same name.
+- **Censored words:** `Chat:CensoredWords` in `appsettings.json` lists the words hidden in `censoredText`. End an entry with `*` to include longer words that start with it, and start it with `~` to also find it with spaces inside (`~heck*` finds `h ecking`). Common disguises such as `sh1p` for `ship` are found without an entry of their own.
+
+Messages are not stored, so players who join later do not see earlier ones.
+
 ## Technologies
 
 Planned technology stack:

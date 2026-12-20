@@ -3,6 +3,7 @@ using CodeRacer.Server.Dtos;
 using CodeRacer.Server.Hubs;
 using CodeRacer.Server.Interfaces;
 using CodeRacer.Server.Models;
+using CodeRacer.Server.Models.Multiplayer;
 using CodeRacer.Server.Services;
 using CodeRacer.Server.Tests.TestDoubles;
 using Microsoft.AspNetCore.SignalR;
@@ -16,6 +17,7 @@ public class RaceHubTests
     private readonly ILobbyManager _lobbyManager;
     private readonly ICodeSnippetProvider _snippetProvider = Substitute.For<ICodeSnippetProvider>();
     private readonly IUserRepository _userRepository = Substitute.For<IUserRepository>();
+    private readonly ILobbyChat _lobbyChat = Substitute.For<ILobbyChat>();
     private readonly IHubCallerClients _clients = Substitute.For<IHubCallerClients>();
     private readonly IClientProxy _groupProxy = Substitute.For<IClientProxy>();
     private readonly IClientProxy _othersInGroupProxy = Substitute.For<IClientProxy>();
@@ -415,6 +417,81 @@ public class RaceHubTests
             CancellationToken.None);
     }
 
+    [Fact]
+    public async Task SendChatMessage_AcceptedMessage_IsSentToItsRecipients()
+    {
+        var message = new ChatMessageDto(Guid.NewGuid(), "ABC123", "guest-1", "Bob", "Hi!", "Hi!", _clock.GetUtcNow().UtcDateTime);
+        IReadOnlyList<string> recipients = ["host-1", "guest-1"];
+        var recipientsProxy = Substitute.For<IClientProxy>();
+        _clients.Clients(recipients).Returns(recipientsProxy);
+        _lobbyChat.CreateMessage("guest-1", "Hi!")
+            .Returns(new SendChatMessageResult(SendChatMessageStatus.Sent, message, recipients));
+        using var hub = CreateHub("guest-1");
+
+        await hub.SendChatMessage("Hi!");
+
+        await recipientsProxy.Received(1).SendCoreAsync(
+            RaceHubEvents.ChatMessageReceived,
+            Arg.Is<object?[]>(args => args.Length == 1 && Equals(args[0], message)),
+            CancellationToken.None);
+    }
+
+    [Theory]
+    [InlineData(SendChatMessageStatus.NotInLobby, "You are not in a lobby.")]
+    [InlineData(SendChatMessageStatus.Empty, "The message cannot be empty.")]
+    [InlineData(SendChatMessageStatus.TooLong, "The message must be at most 200 characters.")]
+    [InlineData(SendChatMessageStatus.TooManyMessages, "You are sending messages too fast. Wait a few seconds.")]
+    public async Task SendChatMessage_RejectedMessage_TellsOnlyTheSender(SendChatMessageStatus status, string expected)
+    {
+        _lobbyChat.CreateMessage("guest-1", Arg.Any<string?>()).Returns(new SendChatMessageResult(status));
+        using var hub = CreateHub("guest-1");
+
+        var exception = await Assert.ThrowsAsync<HubException>(() => hub.SendChatMessage("Hi!"));
+
+        Assert.Equal(expected, exception.Message);
+        _clients.DidNotReceiveWithAnyArgs().Clients(default!);
+    }
+
+    [Fact]
+    public async Task OnDisconnected_ForgetsTheConnectionInTheChat()
+    {
+        using var hub = CreateHub("guest-1");
+
+        await hub.OnDisconnectedAsync(null);
+
+        _lobbyChat.Received(1).Forget("guest-1");
+    }
+
+    [Fact]
+    public async Task OnDisconnected_ForgetsTheConnectionOnlyAfterItLeftTheLobby()
+    {
+        _lobbyManager.CreateLobby("host-1", "Alice", null);
+        LobbyRoom? lobbyWhenForgotten = null;
+        _lobbyChat
+            .When(chat => chat.Forget("host-1"))
+            .Do(_ => lobbyWhenForgotten = _lobbyManager.GetLobbyByConnectionId("host-1"));
+        using var hub = CreateHub("host-1");
+
+        await hub.OnDisconnectedAsync(null);
+
+        _lobbyChat.Received(1).Forget("host-1");
+        Assert.Null(lobbyWhenForgotten);
+    }
+
+    [Fact]
+    public async Task OnDisconnected_LeavingFails_StillForgetsTheConnection()
+    {
+        _lobbyManager.CreateLobby("host-1", "Alice", null);
+        _groups
+            .RemoveFromGroupAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(new InvalidOperationException()));
+        using var hub = CreateHub("host-1");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => hub.OnDisconnectedAsync(null));
+
+        _lobbyChat.Received(1).Forget("host-1");
+    }
+
     private static ClaimsPrincipal CreateAuthenticatedPrincipal(string userName, Guid? userId = null) =>
         new(new ClaimsIdentity(
             [
@@ -433,7 +510,7 @@ public class RaceHubTests
         context.ConnectionAborted.Returns(connectionAborted);
         context.User.Returns(user);
 
-        return new RaceHub(_lobbyManager, _snippetProvider, _userRepository)
+        return new RaceHub(_lobbyManager, _snippetProvider, _userRepository, _lobbyChat)
         {
             Context = context,
             Clients = _clients,
