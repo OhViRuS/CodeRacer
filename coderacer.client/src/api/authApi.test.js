@@ -130,14 +130,23 @@ describe('authApi', () => {
             expect(fetchMock).toHaveBeenCalledWith('/api/users/forgot-password/available');
         });
 
-        it.each([
-            ['the server says no', () => jsonResponse({ available: false })],
-            ['the server answers with an error', () => jsonResponse({}, { status: 500 })],
-            ['the server cannot be reached', () => Promise.reject(new TypeError('Failed to fetch'))]
-        ])('returns false when %s', async (_case, respond) => {
-            fetchMock.mockImplementation(respond);
+        it('returns false when the server says no', async () => {
+            fetchMock.mockResolvedValue(jsonResponse({ available: false }));
 
             await expect(fetchPasswordResetAvailability()).resolves.toBe(false);
+        });
+
+        // A failed check must not look like a "no", so the caller can try again.
+        it('throws when the server answers with an error', async () => {
+            fetchMock.mockResolvedValue(jsonResponse({}, { status: 500 }));
+
+            await expect(fetchPasswordResetAvailability()).rejects.toThrow();
+        });
+
+        it('throws the network message when the server cannot be reached', async () => {
+            fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+
+            await expect(fetchPasswordResetAvailability()).rejects.toThrow(NETWORK_ERROR_MESSAGE);
         });
     });
 

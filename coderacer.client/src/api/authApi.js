@@ -72,20 +72,26 @@ export async function fetchCurrentUser(token) {
     return response.json();
 }
 
-// Whether reset emails can arrive. Any failure counts as "no", so "Forgot password?" is never offered
-// when nobody would receive the link.
+// Whether reset emails can arrive. Throws when the server cannot be asked, so the caller can tell
+// a failed check, worth trying again, from a real "no".
 export async function fetchPasswordResetAvailability() {
-    try {
-        const response = await fetch('/api/users/forgot-password/available');
-        if (!response.ok) {
-            return false;
-        }
+    let response;
 
-        const data = await response.json();
-        return data.available === true;
+    try {
+        response = await fetch('/api/users/forgot-password/available');
     } catch {
-        return false;
+        throw new Error(NETWORK_ERROR_MESSAGE);
     }
+
+    if (!response.ok) {
+        throw await createResponseError(
+            response,
+            'Failed to check whether reset emails can be sent'
+        );
+    }
+
+    const data = await response.json();
+    return data.available === true;
 }
 
 export async function requestPasswordReset(email) {
