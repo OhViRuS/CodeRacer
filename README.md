@@ -111,10 +111,10 @@ npm run build
 
 ## Lobby Chat
 
-Players in a multiplayer lobby can write to each other through the SignalR hub at `/hubs/race`. Only the backend is done so far.
+Players in a multiplayer lobby can write to each other through the SignalR hub at `/hubs/race`.
 
 - **Send:** call `SendChatMessage(text)`. A message can have up to 200 characters, and each connection can send 5 messages in 5 seconds. A rejected message fails with a readable reason.
-- **Receive:** listen for `ChatMessageReceived`. It carries `id`, `lobbyId`, `connectionId`, `userName`, `text`, `censoredText` and `sentAt`. Only players in the lobby receive it, the sender included. Tell senders apart by `connectionId`, because two guests can use the same name.
+- **Receive:** listen for `ChatMessageReceived`. It carries `id`, `lobbyId`, `connectionId`, `userName`, `text`, `censoredText` and `sentAt`. Only players in the lobby receive it, the sender included.
 - **Censored words:** `Chat:CensoredWords` in `appsettings.json` lists the words hidden in `censoredText`. End an entry with `*` to include longer words that start with it, and start it with `~` to also find it with spaces inside (`~heck*` finds `h ecking`). Common disguises such as `sh1p` for `ship` are found without an entry of their own.
 
 Messages are not stored, so players who join later do not see earlier ones.

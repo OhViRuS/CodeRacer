@@ -134,9 +134,9 @@ public class RaceHubIntegrationTests(CodeRacerWebApplicationFactory factory)
             }
 
             var lobby = await players[0].CreateLobbyAsync("Host");
-            foreach (var player in players.Skip(1))
+            for (var i = 1; i < players.Count; i++)
             {
-                await player.JoinLobbyAsync(lobby.Id, "Player");
+                await players[i].JoinLobbyAsync(lobby.Id, $"Player{i}");
             }
 
             await using var latecomer = await ConnectAsync();
@@ -188,6 +188,89 @@ public class RaceHubIntegrationTests(CodeRacerWebApplicationFactory factory)
         var left = await firstHost.NextAsync<PlayerLeftDto>(RaceHubEvents.PlayerLeft);
         Assert.Equal(guest.ConnectionId, left.ConnectionId);
         Assert.Single(left.Lobby.Players);
+    }
+
+    [Theory]
+    [InlineData("Bob", "Bob")]
+    [InlineData("bob", "bob")]
+    [InlineData("  Bob  ", "Bob")]
+    public async Task JoinLobby_DuplicateName_IsRejectedWithReadableMessage(string attemptedName, string displayedName)
+    {
+        await using var host = await ConnectAsync();
+        await using var firstGuest = await ConnectAsync();
+        await using var secondGuest = await ConnectAsync();
+        var lobby = await host.CreateLobbyAsync("Alice");
+        await firstGuest.JoinLobbyAsync(lobby.Id, "Bob");
+        await host.NextAsync<LobbyRoomDto>(RaceHubEvents.LobbyUpdated);
+
+        await RaceHubTestClient.AssertRejectedAsync(
+            () => secondGuest.JoinLobbyAsync(lobby.Id, attemptedName),
+            $"Someone in this lobby is already called '{displayedName}'. Choose another name.");
+        await host.AssertNoEventAsync(RaceHubEvents.LobbyUpdated);
+    }
+
+    [Fact]
+    public async Task JoinLobby_SameSignedInAccountInSecondTab_IsRejected()
+    {
+        var account = await IntegrationTestData.RegisterAsync(_client);
+        await using var firstTab = await ConnectAsync(account.Token);
+        await using var secondTab = await ConnectAsync(account.Token);
+        var lobby = await firstTab.CreateLobbyAsync(null);
+
+        await RaceHubTestClient.AssertRejectedAsync(
+            () => secondTab.JoinLobbyAsync(lobby.Id, null),
+            $"Someone in this lobby is already called '{account.User.UserName}'. Choose another name.");
+    }
+
+    [Fact]
+    public async Task JoinLobby_UnnamedGuests_ReceiveSequentialGuestNumbers()
+    {
+        await using var first = await ConnectAsync();
+        await using var second = await ConnectAsync();
+        await using var third = await ConnectAsync();
+        var lobby = await first.CreateLobbyAsync("");
+
+        var afterSecond = await second.JoinLobbyAsync(lobby.Id, "   ");
+        var afterThird = await third.JoinLobbyAsync(lobby.Id, null);
+
+        Assert.Equal([GuestAccount.UserName, $"{GuestAccount.UserName} 2"], afterSecond.Players.Select(player => player.UserName));
+        Assert.Equal(
+            [GuestAccount.UserName, $"{GuestAccount.UserName} 2", $"{GuestAccount.UserName} 3"],
+            afterThird.Players.Select(player => player.UserName));
+    }
+
+    [Fact]
+    public async Task JoinLobby_UnnamedGuest_SkipsTakenGuestNumber()
+    {
+        await using var host = await ConnectAsync();
+        await using var named = await ConnectAsync();
+        await using var unnamed = await ConnectAsync();
+        var lobby = await host.CreateLobbyAsync(null);
+        await named.JoinLobbyAsync(lobby.Id, "Guest 2");
+
+        var joined = await unnamed.JoinLobbyAsync(lobby.Id, "");
+
+        Assert.Equal(
+            [GuestAccount.UserName, "Guest 2", $"{GuestAccount.UserName} 3"],
+            joined.Players.Select(player => player.UserName));
+    }
+
+    [Fact]
+    public async Task JoinLobby_DuplicateName_DoesNotLeavePreviousLobby()
+    {
+        await using var otherHost = await ConnectAsync();
+        await using var guest = await ConnectAsync();
+        var ownLobby = await guest.CreateLobbyAsync("Bob");
+        var otherLobby = await otherHost.CreateLobbyAsync("Bob");
+
+        await RaceHubTestClient.AssertRejectedAsync(
+            () => guest.JoinLobbyAsync(otherLobby.Id, "bob"),
+            "Someone in this lobby is already called 'bob'. Choose another name.");
+
+        // Still in ownLobby, so sending a chat message succeeds in ownLobby.
+        await guest.SendChatMessageAsync("still here");
+        var chat = await guest.NextAsync<ChatMessageDto>(RaceHubEvents.ChatMessageReceived);
+        Assert.Equal(ownLobby.Id, chat.LobbyId);
     }
 
     // --- Starting a race ---

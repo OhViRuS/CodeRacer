@@ -267,6 +267,21 @@ public class PasswordResetIntegrationTests
     }
 
     [Fact]
+    public async Task ResetPassword_TooLongPassword_Returns400AndKeepsTokenUsable()
+    {
+        var user = await RegisterUserAsync();
+        var token = await RequestTokenAsync(user.Email);
+        var tooLong = new string('X', PasswordRules.MaximumLength + 1);
+
+        var rejected = await ResetPasswordAsync(token, tooLong);
+        var retry = await ResetPasswordAsync(token, NewPassword);
+
+        Assert.Equal(HttpStatusCode.BadRequest, rejected.StatusCode);
+        Assert.Contains("NewPassword", await rejected.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.NoContent, retry.StatusCode);
+    }
+
+    [Fact]
     public async Task ResetPassword_Success_SendsAPasswordChangedNotice()
     {
         // Arrange

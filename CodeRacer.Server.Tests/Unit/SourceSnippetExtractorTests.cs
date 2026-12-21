@@ -2,7 +2,7 @@ using CodeRacer.Server.Models;
 using CodeRacer.Server.Services;
 using CodeRacer.Server.Services.SnippetExtraction;
 
-namespace CodeRacer.Server.Tests;
+namespace CodeRacer.Server.Tests.Unit;
 
 /// <summary>
 /// End-to-end tests for snippet extraction with the same parsers, formatter and filter that

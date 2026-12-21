@@ -555,4 +555,36 @@ public class UsersControllerIntegrationTests
         Assert.NotNull(results);
         Assert.Empty(results);
     }
+
+    [Fact]
+    public async Task Register_PasswordExceedingMaxLength_Returns400()
+    {
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var tooLong = new string('A', PasswordRules.MaximumLength + 1);
+
+        var response = await _client.PostAsJsonAsync(
+            "/api/users/register",
+            new RegisterUserRequest("longpw" + suffix, "longpw" + suffix + "@example.com", tooLong, tooLong));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Login_PasswordExceedingMaxLength_Returns401()
+    {
+        var maxPassword = new string('P', PasswordRules.MaximumLength);
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var userName = "maxpw" + suffix;
+        var register = await _client.PostAsJsonAsync(
+            "/api/users/register",
+            new RegisterUserRequest(userName, userName + "@example.com", maxPassword, maxPassword));
+        Assert.Equal(HttpStatusCode.Created, register.StatusCode);
+
+        // Appending extra characters must not match a 72-byte password through silent BCrypt truncation.
+        var login = await _client.PostAsJsonAsync(
+            "/api/users/login",
+            new LoginRequest(userName, maxPassword + "ignored-by-bcrypt"));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
+    }
 }

@@ -6,7 +6,7 @@ using CodeRacer.Server.Exceptions;
 using CodeRacer.Server.Models;
 using CodeRacer.Server.Services;
 
-namespace CodeRacer.Server.Tests;
+namespace CodeRacer.Server.Tests.Unit;
 
 public class SourceFileImporterTests
 {
