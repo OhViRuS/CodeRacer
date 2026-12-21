@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     fetchCurrentUser,
+    fetchPasswordResetAvailability,
     loginUser,
     registerUser,
     requestPasswordReset,
@@ -118,6 +119,34 @@ describe('authApi', () => {
             fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
 
             await expect(fetchCurrentUser('jwt')).rejects.toThrow(NETWORK_ERROR_MESSAGE);
+        });
+    });
+
+    describe('fetchPasswordResetAvailability', () => {
+        it('returns what the server says', async () => {
+            fetchMock.mockResolvedValue(jsonResponse({ available: true }));
+
+            await expect(fetchPasswordResetAvailability()).resolves.toBe(true);
+            expect(fetchMock).toHaveBeenCalledWith('/api/users/forgot-password/available');
+        });
+
+        it('returns false when the server says no', async () => {
+            fetchMock.mockResolvedValue(jsonResponse({ available: false }));
+
+            await expect(fetchPasswordResetAvailability()).resolves.toBe(false);
+        });
+
+        // A failed check must not look like a "no", so the caller can try again.
+        it('throws when the server answers with an error', async () => {
+            fetchMock.mockResolvedValue(jsonResponse({}, { status: 500 }));
+
+            await expect(fetchPasswordResetAvailability()).rejects.toThrow();
+        });
+
+        it('throws the network message when the server cannot be reached', async () => {
+            fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+
+            await expect(fetchPasswordResetAvailability()).rejects.toThrow(NETWORK_ERROR_MESSAGE);
         });
     });
 

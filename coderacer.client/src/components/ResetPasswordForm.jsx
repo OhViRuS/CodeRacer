@@ -69,15 +69,18 @@ function ResetPasswordForm({ token, onSuccess, onRequestNewLink }) {
                 {isSubmitting ? 'Saving...' : 'Set new password'}
             </button>
 
-            {/* Disabled while saving: a late answer would otherwise change the form the user moved to. */}
-            <button
-                className="auth-link-btn"
-                type="button"
-                onClick={onRequestNewLink}
-                disabled={isSubmitting}
-            >
-                Request a new link
-            </button>
+            {/* Only offered when a new link can be emailed. Disabled while saving: a late answer would
+                otherwise change the form the user moved to. */}
+            {onRequestNewLink && (
+                <button
+                    className="auth-link-btn"
+                    type="button"
+                    onClick={onRequestNewLink}
+                    disabled={isSubmitting}
+                >
+                    Request a new link
+                </button>
+            )}
         </form>
     );
 }
