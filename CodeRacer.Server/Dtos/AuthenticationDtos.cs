@@ -105,6 +105,9 @@ public record ForgotPasswordRequest(
     [Required, EmailAddress, StringLength(320)] string Email
 );
 
+/// <summary>Whether reset emails can arrive, so the website knows whether to offer "Forgot password?".</summary>
+public record PasswordResetAvailabilityResponse(bool Available);
+
 /// <summary>
 /// DTO for setting a new password with the token from a reset link.
 /// The attributes give clients field-level 400 errors; PasswordResetService repeats the checks.

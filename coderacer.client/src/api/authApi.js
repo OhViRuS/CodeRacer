@@ -72,6 +72,22 @@ export async function fetchCurrentUser(token) {
     return response.json();
 }
 
+// Whether reset emails can arrive. Any failure counts as "no", so "Forgot password?" is never offered
+// when nobody would receive the link.
+export async function fetchPasswordResetAvailability() {
+    try {
+        const response = await fetch('/api/users/forgot-password/available');
+        if (!response.ok) {
+            return false;
+        }
+
+        const data = await response.json();
+        return data.available === true;
+    } catch {
+        return false;
+    }
+}
+
 export async function requestPasswordReset(email) {
     let response;
 

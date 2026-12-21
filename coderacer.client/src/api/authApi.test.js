@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     fetchCurrentUser,
+    fetchPasswordResetAvailability,
     loginUser,
     registerUser,
     requestPasswordReset,
@@ -118,6 +119,25 @@ describe('authApi', () => {
             fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
 
             await expect(fetchCurrentUser('jwt')).rejects.toThrow(NETWORK_ERROR_MESSAGE);
+        });
+    });
+
+    describe('fetchPasswordResetAvailability', () => {
+        it('returns what the server says', async () => {
+            fetchMock.mockResolvedValue(jsonResponse({ available: true }));
+
+            await expect(fetchPasswordResetAvailability()).resolves.toBe(true);
+            expect(fetchMock).toHaveBeenCalledWith('/api/users/forgot-password/available');
+        });
+
+        it.each([
+            ['the server says no', () => jsonResponse({ available: false })],
+            ['the server answers with an error', () => jsonResponse({}, { status: 500 })],
+            ['the server cannot be reached', () => Promise.reject(new TypeError('Failed to fetch'))]
+        ])('returns false when %s', async (_case, respond) => {
+            fetchMock.mockImplementation(respond);
+
+            await expect(fetchPasswordResetAvailability()).resolves.toBe(false);
         });
     });
 

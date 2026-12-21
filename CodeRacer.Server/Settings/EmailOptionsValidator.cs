@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 namespace CodeRacer.Server.Settings;
 
 /// <summary>
-/// Checks <see cref="EmailOptions"/> at startup. Once a mail server is configured, the sender
+/// Checks <see cref="EmailOptions"/> at startup. Once emails are really sent, the sender
 /// address must be set too: there is no default, because a made-up default address would send
 /// real emails from an address that does not exist.
 /// </summary>
@@ -12,7 +12,7 @@ public class EmailOptionsValidator : IValidateOptions<EmailOptions>
 {
     public ValidateOptionsResult Validate(string? name, EmailOptions options)
     {
-        if (string.IsNullOrWhiteSpace(options.Host))
+        if (options.DeliveryMode == EmailDeliveryMode.LogOnly)
         {
             return ValidateOptionsResult.Success;
         }
@@ -20,7 +20,7 @@ public class EmailOptionsValidator : IValidateOptions<EmailOptions>
         if (!MailAddress.TryCreate(options.FromAddress, out _))
         {
             return ValidateOptionsResult.Fail(
-                "Email:FromAddress must be a valid email address when Email:Host is set.");
+                "Email:FromAddress must be a valid email address when Email:ApiKey or Email:Host is set.");
         }
 
         return ValidateOptionsResult.Success;

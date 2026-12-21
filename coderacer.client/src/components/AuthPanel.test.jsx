@@ -1,9 +1,14 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import AuthPanel from './AuthPanel';
-import { requestPasswordReset, resetPassword } from '../api/authApi';
+import {
+    fetchPasswordResetAvailability,
+    requestPasswordReset,
+    resetPassword
+} from '../api/authApi';
 
 vi.mock('../api/authApi', () => ({
+    fetchPasswordResetAvailability: vi.fn().mockResolvedValue(true),
     requestPasswordReset: vi.fn(),
     resetPassword: vi.fn()
 }));
@@ -188,10 +193,20 @@ describe('forgotten password (through AuthPanel)', () => {
         window.history.replaceState(null, '', '/');
     });
 
-    it('opens the forgot password form from the login form and comes back', () => {
+    it('hides "Forgot password?" when the server cannot send reset emails', async () => {
+        fetchPasswordResetAvailability.mockResolvedValueOnce(false);
+
+        renderPanel();
+        await act(async () => {});
+
+        expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Forgot password?' })).not.toBeInTheDocument();
+    });
+
+    it('opens the forgot password form from the login form and comes back', async () => {
         renderPanel();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Forgot password?' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Forgot password?' }));
         expect(screen.getByRole('heading', { name: 'Forgot password' })).toBeInTheDocument();
 
         fireEvent.click(screen.getByRole('button', { name: 'Back to login' }));
@@ -202,7 +217,7 @@ describe('forgotten password (through AuthPanel)', () => {
         requestPasswordReset.mockResolvedValue('A link was sent if the account exists.');
         renderPanel();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Forgot password?' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Forgot password?' }));
         type('Email', 'ana@example.com');
         await act(async () => submit('Send reset link'));
 

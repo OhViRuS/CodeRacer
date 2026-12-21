@@ -32,6 +32,13 @@ public class PasswordResetController(IPasswordResetService passwordResetService)
     /// Always returns 202 (Accepted) with the same message, so the response does not reveal which
     /// addresses are registered. Returns 400 (Bad Request) only for text that is not an email address.
     /// </summary>
+    /// <summary>
+    /// Tells the website whether reset emails can arrive, so it only offers "Forgot password?" when they can.
+    /// </summary>
+    [HttpGet("forgot-password/available")]
+    public ActionResult<PasswordResetAvailabilityResponse> GetAvailability([FromServices] IEmailDeliveryStatus emailDelivery) =>
+        Ok(new PasswordResetAvailabilityResponse(emailDelivery.CanSendEmail));
+
     [HttpPost("forgot-password")]
     [EnableRateLimiting(RateLimitingOptions.PasswordResetPolicy)]
     public async Task<IActionResult> ForgotPassword(
