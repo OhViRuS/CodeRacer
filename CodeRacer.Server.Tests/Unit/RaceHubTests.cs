@@ -167,10 +167,15 @@ public class RaceHubTests
     }
 
     [Fact]
-    public async Task StartGame_ByHost_BroadcastsGameStartedWithSnippet()
+    public async Task StartGame_ByHost_SendsGameStartedWithSnippetToEveryPlayer()
     {
         using var hostHub = CreateHub("host-1");
         var created = await hostHub.CreateLobby("Alice");
+        using var guestHub = CreateHub("guest-1");
+        await guestHub.JoinLobby(created.Id, "Bob");
+        var playersProxy = Substitute.For<IClientProxy>();
+        _clients.Clients(Arg.Is<IReadOnlyList<string>>(ids => ids.Order().SequenceEqual(new[] { "guest-1", "host-1" })))
+            .Returns(playersProxy);
         var snippet = new CodeSnippet
         {
             Id = Guid.NewGuid(),
@@ -183,7 +188,7 @@ public class RaceHubTests
 
         await hostHub.StartGame(created.Id, snippet.Id);
 
-        await _groupProxy.Received(1).SendCoreAsync(
+        await playersProxy.Received(1).SendCoreAsync(
             RaceHubEvents.GameStarted,
             Arg.Is<object?[]>(args =>
                 args.Length == 1 &&

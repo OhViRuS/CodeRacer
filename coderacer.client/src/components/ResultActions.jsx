@@ -11,7 +11,7 @@ function ResultActions({
     if (canGoToNextSnippet) {
         return (
             <>
-                <button className="primary-btn" onClick={onNextSnippet}>
+                <button type="button" className="primary-btn" onClick={onNextSnippet}>
                     Next Snippet
                 </button>
 
@@ -29,7 +29,7 @@ function ResultActions({
 
                 {error && <p className="auth-error">{error}</p>}
 
-                <button className="secondary-btn" onClick={onLeaveMultiplayer}>
+                <button type="button" className="secondary-btn" onClick={onLeaveMultiplayer}>
                     Leave Lobby
                 </button>
             </>
@@ -37,7 +37,7 @@ function ResultActions({
     }
 
     return (
-        <button className="primary-btn" onClick={onExit}>
+        <button type="button" className="primary-btn" onClick={onExit}>
             Back to Lobby
         </button>
     );

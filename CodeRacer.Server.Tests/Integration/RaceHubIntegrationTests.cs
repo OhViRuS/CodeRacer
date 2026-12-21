@@ -4,6 +4,7 @@ using CodeRacer.Server.Interfaces;
 using CodeRacer.Server.Models;
 using CodeRacer.Server.Models.Multiplayer;
 using CodeRacer.Server.Services;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CodeRacer.Server.Tests.Integration;
@@ -207,6 +208,24 @@ public class RaceHubIntegrationTests(CodeRacerWebApplicationFactory factory)
             Assert.Equal(snippet.CodeText, started.Snippet.CodeText);
             Assert.Equal(nameof(LobbyStatus.Racing), started.Lobby.Status);
         }
+    }
+
+    // JoinLobby adds a connection to the SignalR group before it knows whether the player may join, so
+    // a refused player can briefly be in the group. Starting the race must not pull them into it.
+    [Fact]
+    public async Task StartGame_DoesNotReachAConnectionThatIsOnlyInTheSignalRGroup()
+    {
+        await using var host = await ConnectAsync();
+        await using var outsider = await ConnectAsync();
+        var lobby = await host.CreateLobbyAsync("Alice");
+        await outsider.CreateLobbyAsync("Eve");
+        await factory.Services.GetRequiredService<IHubContext<RaceHub>>()
+            .Groups.AddToGroupAsync(outsider.ConnectionId, lobby.Id);
+
+        await host.StartGameAsync(lobby.Id, (await IntegrationTestData.CreateSnippetAsync(_client)).Id);
+        await host.NextAsync<GameStartedDto>(RaceHubEvents.GameStarted);
+
+        await outsider.AssertNoEventAsync(RaceHubEvents.GameStarted);
     }
 
     [Fact]

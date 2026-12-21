@@ -138,9 +138,11 @@ public class RaceHub(
         }
 
         // Once lobby state has changed, notify all players even if the caller's own connection drops.
+        // Sent to the players themselves, not the SignalR group: JoinLobby adds a connection to the group
+        // before knowing that it may join. Nobody can join a running race, so this list is complete.
         if (room.TryToDto(out var startedLobby))
         {
-            await Clients.Group(room.Id).SendAsync(
+            await Clients.Clients(startedLobby.Players.Select(player => player.ConnectionId).ToList()).SendAsync(
                 RaceHubEvents.GameStarted,
                 new GameStartedDto(snippet, startedLobby),
                 CancellationToken.None);
