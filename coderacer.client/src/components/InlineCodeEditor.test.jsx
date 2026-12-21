@@ -1,4 +1,4 @@
-import { createRef } from 'react';
+import { createRef, useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import InlineCodeEditor from './InlineCodeEditor';
@@ -140,5 +140,76 @@ describe('InlineCodeEditor', () => {
             clipboardData: { getData: () => 'let x = 1;' }
         });
         expect(pasteAllowed).toBe(false);
+    });
+
+    it('blocks caret navigation keys and keeps the caret pinned to the end', () => {
+        renderEditor({ text: 'abcdef', typedText: 'abc', correctCharacters: 3 });
+        const textarea = screen.getByLabelText('Code typing input');
+
+        textarea.setSelectionRange(1, 1);
+        expect(fireEvent.keyDown(textarea, { key: 'ArrowLeft' })).toBe(false);
+        expect(textarea.selectionStart).toBe(3);
+        expect(textarea.selectionEnd).toBe(3);
+
+        textarea.setSelectionRange(0, 2);
+        expect(fireEvent.keyDown(textarea, { key: 'Home' })).toBe(false);
+        expect(textarea.selectionStart).toBe(3);
+        expect(textarea.selectionEnd).toBe(3);
+
+        expect(fireEvent.keyDown(textarea, { key: 'End' })).toBe(false);
+        expect(fireEvent.keyDown(textarea, { key: 'a' })).toBe(true);
+    });
+
+    it('moves the caret back to the end on select, focus, click, and change', () => {
+        const { container } = renderEditor({
+            text: 'abcdef',
+            typedText: 'abcd',
+            correctCharacters: 4
+        });
+        const editor = container.querySelector('.inline-code-editor');
+        const textarea = screen.getByLabelText('Code typing input');
+
+        textarea.setSelectionRange(1, 3);
+        fireEvent.select(textarea);
+        expect(textarea.selectionStart).toBe(4);
+        expect(textarea.selectionEnd).toBe(4);
+
+        textarea.setSelectionRange(0, 0);
+        fireEvent.focus(textarea);
+        expect(textarea.selectionStart).toBe(4);
+        expect(textarea.selectionEnd).toBe(4);
+
+        textarea.setSelectionRange(2, 2);
+        fireEvent.click(editor);
+        expect(textarea.selectionStart).toBe(4);
+        expect(textarea.selectionEnd).toBe(4);
+    });
+
+    it('keeps the caret at the end after a change event', () => {
+        function ControlledEditor() {
+            const [typedText, setTypedText] = useState('abcd');
+            return (
+                <InlineCodeEditor
+                    text="abcdef"
+                    typedText={typedText}
+                    correctCharacters={typedText.length}
+                    isCorrectSoFar={true}
+                    isCompleted={false}
+                    codeDisplayRef={createRef()}
+                    typingInputRef={createRef()}
+                    onChange={event => setTypedText(event.target.value)}
+                />
+            );
+        }
+
+        render(<ControlledEditor />);
+        const textarea = screen.getByLabelText('Code typing input');
+
+        textarea.setSelectionRange(1, 1);
+        fireEvent.change(textarea, {
+            target: { value: 'abcde', selectionStart: 2, selectionEnd: 2 }
+        });
+        expect(textarea.selectionStart).toBe(5);
+        expect(textarea.selectionEnd).toBe(5);
     });
 });

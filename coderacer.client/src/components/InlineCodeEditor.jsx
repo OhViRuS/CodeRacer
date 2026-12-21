@@ -1,6 +1,28 @@
 import { useState } from 'react';
 import '../styles/InlineCodeEditor.css';
 
+const CARET_NAVIGATION_KEYS = new Set([
+    'ArrowLeft',
+    'ArrowRight',
+    'ArrowUp',
+    'ArrowDown',
+    'Home',
+    'End',
+    'PageUp',
+    'PageDown'
+]);
+
+function moveCaretToEnd(input) {
+    if (!input) {
+        return;
+    }
+
+    const end = input.value.length;
+    if (input.selectionStart !== end || input.selectionEnd !== end) {
+        input.setSelectionRange(end, end);
+    }
+}
+
 // Renders the code snippet as an inline typing template: typed characters light up in place,
 // mistakes highlight right where they occur, and a caret marks the next character to press.
 // A real (visually hidden) textarea captures keyboard, IME, and mobile input underneath.
@@ -29,8 +51,31 @@ function InlineCodeEditor({
 
     function focusInput() {
         if (!isCompleted) {
-            typingInputRef.current?.focus({ preventScroll: true });
+            const input = typingInputRef.current;
+            input?.focus({ preventScroll: true });
+            moveCaretToEnd(input);
         }
+    }
+
+    function handleKeyDown(event) {
+        if (CARET_NAVIGATION_KEYS.has(event.key)) {
+            event.preventDefault();
+            moveCaretToEnd(event.currentTarget);
+        }
+    }
+
+    function handleFocus(event) {
+        setIsFocused(true);
+        moveCaretToEnd(event.currentTarget);
+    }
+
+    function handleChange(event) {
+        onChange(event);
+        moveCaretToEnd(event.currentTarget);
+    }
+
+    function handleSelect(event) {
+        moveCaretToEnd(event.currentTarget);
     }
 
     const editorClassName = [
@@ -49,9 +94,11 @@ function InlineCodeEditor({
                 aria-label="Code typing input"
                 placeholder="Start typing here..."
                 value={typedText}
-                onChange={onChange}
+                onChange={handleChange}
+                onKeyDown={handleKeyDown}
+                onSelect={handleSelect}
                 onPaste={event => event.preventDefault()}
-                onFocus={() => setIsFocused(true)}
+                onFocus={handleFocus}
                 onBlur={() => setIsFocused(false)}
                 disabled={isCompleted}
                 spellCheck={false}
