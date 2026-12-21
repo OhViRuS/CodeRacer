@@ -95,7 +95,7 @@ describe('App', () => {
         expect(
             await screen.findByRole('heading', { name: 'Typing Challenge' })
         ).toBeInTheDocument();
-        expect(screen.getByText('abcde')).toBeInTheDocument();
+        expect(document.querySelector('.code-display')).toHaveTextContent('abcde');
 
         typeInChallenge('abcde');
 
@@ -276,7 +276,9 @@ describe('App', () => {
             });
         });
         fireEvent.click(await screen.findByRole('button', { name: 'Start Challenge' }));
-        expect(await screen.findByText(/def a\(\):/)).toBeInTheDocument();
+        await waitFor(() =>
+            expect(document.querySelector('.code-display')).toHaveTextContent(/def a\(\):/)
+        );
 
         // The host starts a race, which replaces the imported challenge, and it finishes.
         act(() => {

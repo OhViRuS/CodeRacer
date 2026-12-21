@@ -1,0 +1,144 @@
+import { createRef } from 'react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import InlineCodeEditor from './InlineCodeEditor';
+
+function renderEditor(overrides = {}) {
+    const props = {
+        text: 'let x = 1;',
+        typedText: '',
+        correctCharacters: 0,
+        isCorrectSoFar: true,
+        isCompleted: false,
+        codeDisplayRef: createRef(),
+        typingInputRef: createRef(),
+        onChange: vi.fn(),
+        ...overrides
+    };
+
+    const view = render(<InlineCodeEditor {...props} />);
+    return { ...view, props };
+}
+
+describe('InlineCodeEditor', () => {
+    it('renders the full snippet as ghost text with the first character highlighted as current', () => {
+        const { container } = renderEditor({ text: 'abcde' });
+
+        const display = container.querySelector('.code-display');
+        expect(display).toHaveTextContent('abcde');
+        expect(container.querySelector('.code-char-correct')).toBeNull();
+        expect(container.querySelector('.code-char-wrong')).toBeNull();
+        expect(container.querySelector('.code-char-extra')).toBeNull();
+        expect(container.querySelector('.code-char-current')).toHaveTextContent('a');
+        expect(container.querySelector('.code-char-remaining')).toHaveTextContent('bcde');
+        expect(screen.getByText('Click code to focus and type')).toBeInTheDocument();
+    });
+
+    it('renders correctly typed characters separately from the current and remaining characters', () => {
+        const { container } = renderEditor({
+            text: 'abcde',
+            typedText: 'ab',
+            correctCharacters: 2,
+            isCorrectSoFar: true
+        });
+
+        expect(container.querySelector('.code-char-correct')).toHaveTextContent('ab');
+        expect(container.querySelector('.code-char-current')).toHaveTextContent('c');
+        expect(container.querySelector('.code-char-remaining')).toHaveTextContent('de');
+        expect(container.querySelector('.inline-code-editor')).not.toHaveClass('is-error');
+    });
+
+    it('highlights mismatched expected characters and adds error classes when a mistake is made', () => {
+        const { container } = renderEditor({
+            text: 'abcde',
+            typedText: 'abx',
+            correctCharacters: 2,
+            isCorrectSoFar: false
+        });
+
+        expect(container.querySelector('.code-char-correct')).toHaveTextContent('ab');
+        expect(container.querySelector('.code-char-wrong')).toHaveTextContent('c');
+        expect(container.querySelector('.code-char-current')).toHaveTextContent('d');
+        expect(container.querySelector('.code-char-remaining')).toHaveTextContent('e');
+        expect(container.querySelector('.inline-code-editor')).toHaveClass('is-error');
+        expect(screen.getByLabelText('Code typing input')).toHaveClass('typing-input-error');
+    });
+
+    it('shows extra typed characters and an end caret when input exceeds the snippet length', () => {
+        const { container } = renderEditor({
+            text: 'abc',
+            typedText: 'abxyz',
+            correctCharacters: 2,
+            isCorrectSoFar: false
+        });
+
+        expect(container.querySelector('.code-char-correct')).toHaveTextContent('ab');
+        expect(container.querySelector('.code-char-wrong')).toHaveTextContent('c');
+        expect(container.querySelector('.code-char-extra')).toHaveTextContent('yz');
+        expect(container.querySelector('.code-char-current')).toBeNull();
+        expect(container.querySelector('.code-char-remaining')).toBeNull();
+        expect(container.querySelector('.code-caret-end')).toBeInTheDocument();
+    });
+
+    it('marks a newline current character with the newline indicator class', () => {
+        const { container } = renderEditor({
+            text: 'a\nb',
+            typedText: 'a',
+            correctCharacters: 1,
+            isCorrectSoFar: true
+        });
+
+        const current = container.querySelector('.code-char-current');
+        expect(current).toHaveClass('code-char-newline');
+        expect(current.textContent).toBe('\n');
+    });
+
+    it('focuses the hidden textarea when the editor is clicked and toggles the focus hint', () => {
+        const { container } = renderEditor();
+        const editor = container.querySelector('.inline-code-editor');
+        const textarea = screen.getByLabelText('Code typing input');
+
+        expect(screen.getByText('Click code to focus and type')).toBeInTheDocument();
+
+        fireEvent.click(editor);
+        expect(textarea).toHaveFocus();
+        expect(editor).toHaveClass('is-focused');
+        expect(screen.queryByText('Click code to focus and type')).not.toBeInTheDocument();
+
+        fireEvent.blur(textarea);
+        expect(editor).not.toHaveClass('is-focused');
+        expect(screen.getByText('Click code to focus and type')).toBeInTheDocument();
+    });
+
+    it('disables input, hides the focus hint, and skips focusing on click when completed', () => {
+        const { container } = renderEditor({
+            text: 'abc',
+            typedText: 'abc',
+            correctCharacters: 3,
+            isCompleted: true
+        });
+
+        const editor = container.querySelector('.inline-code-editor');
+        const textarea = screen.getByLabelText('Code typing input');
+
+        expect(textarea).toBeDisabled();
+        expect(screen.queryByText('Click code to focus and type')).not.toBeInTheDocument();
+        expect(container.querySelector('.code-caret-end')).toBeInTheDocument();
+
+        fireEvent.click(editor);
+        expect(textarea).not.toHaveFocus();
+    });
+
+    it('forwards typing changes and blocks paste events', () => {
+        const { props } = renderEditor();
+        const textarea = screen.getByLabelText('Code typing input');
+
+        fireEvent.change(textarea, { target: { value: 'l' } });
+        expect(props.onChange).toHaveBeenCalledTimes(1);
+
+        const pasteAllowed = fireEvent.paste(textarea, {
+            clipboardData: { getData: () => 'let x = 1;' }
+        });
+        expect(pasteAllowed).toBe(false);
+    });
+});
