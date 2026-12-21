@@ -381,8 +381,26 @@ public class RaceHubTests
         await Assert.ThrowsAsync<HubException>(() => guestHub.JoinLobby("NOPE00", "Bob"));
 
         await _groups.DidNotReceive().RemoveFromGroupAsync("guest-1", first.Id, Arg.Any<CancellationToken>());
-        await _groups.Received(1).RemoveFromGroupAsync("guest-1", "NOPE00", CancellationToken.None);
         Assert.Equal(2, _lobbyManager.GetLobby(first.Id)!.Players.Count);
+    }
+
+    // A refused player must never be in the lobby's SignalR group, not even for a moment, or they would
+    // receive its events.
+    [Fact]
+    public async Task JoinLobby_Refused_NeverJoinsTheLobbysGroup()
+    {
+        using var hostHub = CreateHub("host-1");
+        var lobby = await hostHub.CreateLobby("Alice");
+        for (var i = 1; i < LobbyRoom.MaxPlayers; i++)
+        {
+            using var playerHub = CreateHub($"player-{i}");
+            await playerHub.JoinLobby(lobby.Id, $"Player{i}");
+        }
+
+        using var lateHub = CreateHub("late");
+        await Assert.ThrowsAsync<HubException>(() => lateHub.JoinLobby(lobby.Id, "Late"));
+
+        await _groups.DidNotReceive().AddToGroupAsync("late", Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

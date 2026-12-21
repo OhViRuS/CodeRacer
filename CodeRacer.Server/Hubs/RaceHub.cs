@@ -48,15 +48,6 @@ public class RaceHub(
         var normalizedLobbyId = NormalizeLobbyId(lobbyId);
         var player = await ResolvePlayerAsync(userName);
 
-        var alreadyInTargetGroup = !string.IsNullOrEmpty(normalizedLobbyId)
-            && string.Equals(_lobbyManager.GetLobbyByConnectionId(Context.ConnectionId)?.Id, normalizedLobbyId, StringComparison.OrdinalIgnoreCase);
-
-        // Join the SignalR group before entering the lobby so a concurrent StartGame broadcast is never missed.
-        if (!alreadyInTargetGroup && !string.IsNullOrEmpty(normalizedLobbyId))
-        {
-            await Groups.AddToGroupAsync(Context.ConnectionId, normalizedLobbyId, CancellationToken.None);
-        }
-
         var result = _lobbyManager.JoinLobby(
             normalizedLobbyId,
             Context.ConnectionId,
@@ -67,11 +58,6 @@ public class RaceHub(
 
         if (result != JoinLobbyResult.Joined || room is null)
         {
-            if (!alreadyInTargetGroup && !string.IsNullOrEmpty(normalizedLobbyId))
-            {
-                await Groups.RemoveFromGroupAsync(Context.ConnectionId, normalizedLobbyId, CancellationToken.None);
-            }
-
             throw new HubException(result switch
             {
                 JoinLobbyResult.AlreadyStarted => "This race has already started.",
@@ -84,6 +70,10 @@ public class RaceHub(
         {
             await NotifyLeaveAsync(leftPreviousLobby);
         }
+
+        // Only after joining, so a refused player never receives this lobby's events. Nothing is missed in
+        // between: the lobby returned below is read after this, so it already has every earlier change.
+        await Groups.AddToGroupAsync(Context.ConnectionId, room.Id, CancellationToken.None);
 
         if (Context.ConnectionAborted.IsCancellationRequested)
         {

@@ -120,6 +120,8 @@ public class RaceHubIntegrationTests(CodeRacerWebApplicationFactory factory)
             "Lobby 'ZZZZZZ' was not found.");
     }
 
+    // Checks the refusal and that the refused player never hears from the lobby. The moment a race starts
+    // during a join is covered by StartGame_DoesNotReachAConnectionThatIsOnlyInTheSignalRGroup.
     [Fact]
     public async Task JoinLobby_FullLobby_IsRejectedAndTheRejectedPlayerGetsNoRaceEvents()
     {
