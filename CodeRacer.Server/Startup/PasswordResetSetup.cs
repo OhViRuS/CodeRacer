@@ -24,7 +24,8 @@ public static class PasswordResetSetup
             .ValidateOnStart();
 
         // Email: requests put emails in a queue and return at once; a background worker sends them.
-        // Without Email:Host nothing is sent (see LoggingEmailSender), so the app runs without a mail server.
+        // The settings decide how (see EmailDeliveryMode): Brevo's web API, an SMTP server, or only the log,
+        // so the app also runs without any mail service.
         services.AddSingleton<IValidateOptions<EmailOptions>, EmailOptionsValidator>();
         services.AddOptions<EmailOptions>()
             .Bind(configuration.GetSection(EmailOptions.SectionName))
@@ -32,10 +33,16 @@ public static class PasswordResetSetup
             .ValidateOnStart();
         services.AddSingleton<EmailQueue>();
         services.AddSingleton<IEmailQueue>(sp => sp.GetRequiredService<EmailQueue>());
-        services.AddSingleton<IEmailSender>(sp =>
-            string.IsNullOrWhiteSpace(sp.GetRequiredService<IOptions<EmailOptions>>().Value.Host)
-                ? ActivatorUtilities.CreateInstance<LoggingEmailSender>(sp)
-                : ActivatorUtilities.CreateInstance<SmtpEmailSender>(sp));
+        services.AddHttpClient(BrevoEmailSender.HttpClientName, (sp, client) =>
+            client.Timeout = TimeSpan.FromSeconds(sp.GetRequiredService<IOptions<EmailOptions>>().Value.TimeoutSeconds));
+        services.AddSingleton<IEmailSender>(sp => sp.GetRequiredService<IOptions<EmailOptions>>().Value.DeliveryMode switch
+        {
+            EmailDeliveryMode.BrevoApi => ActivatorUtilities.CreateInstance<BrevoEmailSender>(sp),
+            EmailDeliveryMode.Smtp => ActivatorUtilities.CreateInstance<SmtpEmailSender>(sp),
+            _ => ActivatorUtilities.CreateInstance<LoggingEmailSender>(sp)
+        });
+        // Tells the website whether to offer "Forgot password?" at all.
+        services.AddSingleton<IEmailDeliveryStatus, EmailDeliveryStatus>();
         services.AddHostedService<EmailDispatcher>();
         return services;
     }
