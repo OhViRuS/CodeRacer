@@ -78,6 +78,14 @@ describe('ResetPasswordForm', () => {
         expect(onRequestNewLink).toHaveBeenCalledTimes(1);
     });
 
+    it('does not offer a new link when none can be emailed', () => {
+        render(<ResetPasswordForm token="the-token" onSuccess={vi.fn()} />);
+
+        expect(
+            screen.queryByRole('button', { name: 'Request a new link' })
+        ).not.toBeInTheDocument();
+    });
+
     it('disables "Request a new link" while the password is being saved', async () => {
         let finishSaving;
         resetPassword.mockReturnValue(
