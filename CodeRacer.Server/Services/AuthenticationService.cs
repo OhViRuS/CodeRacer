@@ -33,10 +33,10 @@ public class AuthenticationService(IOptions<JwtOptions> jwtOptions, TimeProvider
             throw new ArgumentException("Password cannot be empty", nameof(password));
         }
 
-        if (Encoding.UTF8.GetByteCount(password) > PasswordRules.MaximumLength)
+        if (Encoding.UTF8.GetByteCount(password) > PasswordRules.MaximumBytes)
         {
             throw new ArgumentException(
-                $"Password must be at most {PasswordRules.MaximumLength} UTF-8 bytes",
+                $"Password must be at most {PasswordRules.MaximumBytes} UTF-8 bytes",
                 nameof(password));
         }
 
@@ -45,9 +45,7 @@ public class AuthenticationService(IOptions<JwtOptions> jwtOptions, TimeProvider
 
     public bool VerifyPassword(string password, string hash)
     {
-        if (string.IsNullOrWhiteSpace(password)
-            || string.IsNullOrWhiteSpace(hash)
-            || Encoding.UTF8.GetByteCount(password) > PasswordRules.MaximumLength)
+        if (string.IsNullOrWhiteSpace(password) || string.IsNullOrWhiteSpace(hash))
         {
             return false;
         }

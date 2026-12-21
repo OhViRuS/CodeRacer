@@ -62,9 +62,7 @@ public sealed class LobbyManager(
 
             lock (room.SyncRoot)
             {
-                var normalizedHostName = string.IsNullOrWhiteSpace(hostUserName)
-                    ? GuestAccount.UserName
-                    : hostUserName.Trim();
+                var normalizedHostName = LobbyPlayerNames.NormalizeHostName(hostUserName);
                 room.Players[hostConnectionId] = CreatePlayer(room, hostConnectionId, normalizedHostName, hostUserId, isHost: true);
 
                 // TryAdd instead of a separate "contains" check, so two lobbies can never get the same code.
@@ -128,7 +126,7 @@ public sealed class LobbyManager(
                 return JoinLobbyResult.Full;
             }
 
-            if (!TryResolveJoinUserName(room, userName, userId, out var resolvedUserName))
+            if (!LobbyPlayerNames.TryResolveForJoin(room.Players.Values, userName, userId, out var resolvedUserName))
             {
                 room = null;
                 return JoinLobbyResult.NameTaken;
@@ -307,54 +305,6 @@ public sealed class LobbyManager(
             return new LeaveLobbyResult(room, player, RoomClosed: false, FinishRaceIfEveryoneFinished(room));
         }
     }
-
-    // Must be called while room.SyncRoot is held.
-    private static bool TryResolveJoinUserName(
-        LobbyRoom room,
-        string userName,
-        Guid? userId,
-        out string resolvedUserName)
-    {
-        var trimmed = userName.Trim();
-
-        // Unnamed guests are numbered instead of refused, so several guests can play together.
-        if (userId is null && (trimmed.Length == 0 || GuestAccount.IsReservedUserName(trimmed)))
-        {
-            resolvedUserName = PickNextGuestName(room);
-            return true;
-        }
-
-        if (IsNameTaken(room, trimmed))
-        {
-            resolvedUserName = string.Empty;
-            return false;
-        }
-
-        resolvedUserName = trimmed;
-        return true;
-    }
-
-    // Must be called while room.SyncRoot is held.
-    private static string PickNextGuestName(LobbyRoom room)
-    {
-        if (!IsNameTaken(room, GuestAccount.UserName))
-        {
-            return GuestAccount.UserName;
-        }
-
-        var suffix = 2;
-        while (IsNameTaken(room, $"{GuestAccount.UserName} {suffix}"))
-        {
-            suffix++;
-        }
-
-        return $"{GuestAccount.UserName} {suffix}";
-    }
-
-    // Must be called while room.SyncRoot is held.
-    private static bool IsNameTaken(LobbyRoom room, string candidate) =>
-        room.Players.Values.Any(existing =>
-            string.Equals(existing.UserName.Trim(), candidate, StringComparison.OrdinalIgnoreCase));
 
     // Must be called while room.SyncRoot is held.
     private static bool FinishRaceIfEveryoneFinished(LobbyRoom room)

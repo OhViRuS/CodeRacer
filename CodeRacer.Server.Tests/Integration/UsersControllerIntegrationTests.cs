@@ -557,10 +557,10 @@ public class UsersControllerIntegrationTests
     }
 
     [Fact]
-    public async Task Register_PasswordExceedingMaxLength_Returns400()
+    public async Task Register_PasswordExceedingMaxBytes_Returns400()
     {
         var suffix = Guid.NewGuid().ToString("N")[..8];
-        var tooLong = new string('A', PasswordRules.MaximumLength + 1);
+        var tooLong = new string('A', PasswordRules.MaximumBytes + 1);
 
         var response = await _client.PostAsJsonAsync(
             "/api/users/register",
@@ -570,21 +570,32 @@ public class UsersControllerIntegrationTests
     }
 
     [Fact]
-    public async Task Login_PasswordExceedingMaxLength_Returns401()
+    public async Task Login_LegacyPasswordOverMaxBytes_StillReturns200()
     {
-        var maxPassword = new string('P', PasswordRules.MaximumLength);
+        var legacyPassword = new string('P', 80);
         var suffix = Guid.NewGuid().ToString("N")[..8];
-        var userName = "maxpw" + suffix;
-        var register = await _client.PostAsJsonAsync(
-            "/api/users/register",
-            new RegisterUserRequest(userName, userName + "@example.com", maxPassword, maxPassword));
-        Assert.Equal(HttpStatusCode.Created, register.StatusCode);
+        var userName = "legacypw" + suffix;
 
-        // Appending extra characters must not match a 72-byte password through silent BCrypt truncation.
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<IUserRepository>();
+            await users.AddAsync(
+                new User
+                {
+                    Id = Guid.NewGuid(),
+                    UserName = userName,
+                    Email = userName + "@example.com",
+                    PasswordHash = BCrypt.Net.BCrypt.HashPassword(legacyPassword),
+                    CreatedAt = DateTime.UtcNow
+                },
+                CancellationToken.None);
+        }
+
+        // Accounts registered before the 72-byte limit must still be able to sign in.
         var login = await _client.PostAsJsonAsync(
             "/api/users/login",
-            new LoginRequest(userName, maxPassword + "ignored-by-bcrypt"));
+            new LoginRequest(userName, legacyPassword));
 
-        Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
     }
 }

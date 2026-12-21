@@ -70,8 +70,8 @@ public class ConfigurationValidationTests
     [Fact]
     public void PasswordRules_RejectPasswordsExceedingBcryptByteLimit()
     {
-        var maxAscii = new string('a', PasswordRules.MaximumLength);
-        var tooLongAscii = new string('a', PasswordRules.MaximumLength + 1);
+        var maxAscii = new string('a', PasswordRules.MaximumBytes);
+        var tooLongAscii = new string('a', PasswordRules.MaximumBytes + 1);
         // 37 two-byte UTF-8 characters = 74 bytes (> 72), even though .Length is only 37.
         var tooManyUtf8Bytes = new string('ą', 37);
 

@@ -111,12 +111,12 @@ public class AuthenticationServiceTests
     }
 
     [Fact]
-    public void VerifyPassword_PasswordExceedingMaxUtf8Bytes_ReturnsFalse()
+    public void VerifyPassword_LegacyPasswordOverMaxBytes_StillVerifiesExistingHash()
     {
-        var maxPassword = new string('a', 72);
-        var hash = _authenticationService.HashPassword(maxPassword);
+        var legacyPassword = new string('a', 80);
+        var legacyHash = BCrypt.Net.BCrypt.HashPassword(legacyPassword);
 
-        Assert.False(_authenticationService.VerifyPassword(maxPassword + "extra", hash));
+        Assert.True(_authenticationService.VerifyPassword(legacyPassword, legacyHash));
     }
 
     [Fact]

@@ -271,7 +271,7 @@ public class PasswordResetIntegrationTests
     {
         var user = await RegisterUserAsync();
         var token = await RequestTokenAsync(user.Email);
-        var tooLong = new string('X', PasswordRules.MaximumLength + 1);
+        var tooLong = new string('X', PasswordRules.MaximumBytes + 1);
 
         var rejected = await ResetPasswordAsync(token, tooLong);
         var retry = await ResetPasswordAsync(token, NewPassword);
