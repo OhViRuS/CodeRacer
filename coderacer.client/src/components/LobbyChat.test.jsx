@@ -284,16 +284,9 @@ describe('LobbyChat', () => {
 
     it('keeps own messages marked after the connection id changes', () => {
         const connection = createFakeHubConnection();
-        connection.connectionId = 'new-connection';
+        connection.connectionId = 'old-connection';
 
-        render(
-            <LobbyChat
-                connection={connection}
-                lobbyId="ABC123"
-                isConnected={true}
-                currentUserName="Ana"
-            />
-        );
+        render(<LobbyChat connection={connection} lobbyId="ABC123" isConnected={true} />);
 
         fireEvent.click(screen.getByRole('button', { name: 'Chat' }));
 
@@ -308,6 +301,35 @@ describe('LobbyChat', () => {
         });
 
         expect(screen.getByText('You')).toBeInTheDocument();
+
+        act(() => {
+            connection.connectionId = 'new-connection';
+        });
+
+        expect(screen.getByText('You')).toBeInTheDocument();
+    });
+
+    it('does not mark another player with the same name as own', () => {
+        const connection = createFakeHubConnection();
+        connection.connectionId = 'me';
+
+        render(<LobbyChat connection={connection} lobbyId="ABC123" isConnected={true} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Chat' }));
+
+        act(() => {
+            connection.emit(
+                'ChatMessageReceived',
+                createMessage({
+                    id: 'same-name-message',
+                    connectionId: 'other-connection',
+                    userName: 'Ana'
+                })
+            );
+        });
+
+        expect(screen.getByText('Ana')).toBeInTheDocument();
+        expect(screen.queryByText('You')).not.toBeInTheDocument();
     });
 
     it('moves focus into the chat and restores it when closed', () => {

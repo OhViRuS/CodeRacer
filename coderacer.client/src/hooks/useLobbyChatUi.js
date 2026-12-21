@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-export default function useLobbyChatUi({ messages, connection, currentUserName }) {
+export default function useLobbyChatUi({ messages }) {
     const [isOpen, setIsOpen] = useState(false);
     const [lastReadMessageId, setLastReadMessageId] = useState(null);
 
@@ -10,21 +10,13 @@ export default function useLobbyChatUi({ messages, connection, currentUserName }
     const shouldAutoScrollRef = useRef(true);
     const hasOpenedRef = useRef(false);
 
-    function isOwnMessage(message) {
-        if (currentUserName) {
-            return message.userName === currentUserName;
-        }
-
-        return message.connectionId === connection?.connectionId;
-    }
-
     const lastReadIndex = lastReadMessageId
         ? messages.findIndex(message => message.id === lastReadMessageId)
         : -1;
 
     const unreadCount = isOpen
         ? 0
-        : messages.slice(lastReadIndex + 1).filter(message => !isOwnMessage(message)).length;
+        : messages.slice(lastReadIndex + 1).filter(message => !message.isOwn).length;
 
     useEffect(() => {
         const container = messagesRef.current;
@@ -77,7 +69,6 @@ export default function useLobbyChatUi({ messages, connection, currentUserName }
         messagesRef,
         inputRef,
         toggleRef,
-        isOwnMessage,
         handleOpen,
         handleClose,
         handleMessagesScroll

@@ -27,7 +27,12 @@ export default function useLobbyChat(connection, lobbyId) {
                     return current;
                 }
 
-                return [...current, message].slice(-CHAT_MAX_VISIBLE_MESSAGES);
+                const receivedMessage = {
+                    ...message,
+                    isOwn: message.connectionId === connection.connectionId
+                };
+
+                return [...current, receivedMessage].slice(-CHAT_MAX_VISIBLE_MESSAGES);
             });
         }
 

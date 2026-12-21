@@ -28,7 +28,38 @@ describe('useLobbyChat', () => {
             connection.emit('ChatMessageReceived', message);
         });
 
-        expect(result.current.messages).toEqual([message]);
+        expect(result.current.messages).toEqual([
+            {
+                ...message,
+                isOwn: false
+            }
+        ]);
+    });
+
+    it('marks messages from the current connection as own', () => {
+        const connection = createFakeHubConnection();
+        connection.connectionId = 'me';
+
+        const { result } = renderHook(() => useLobbyChat(connection, 'ABC123'));
+
+        act(() => {
+            connection.emit('ChatMessageReceived', {
+                ...message,
+                id: 'own-message',
+                connectionId: 'me',
+                userName: 'Ana'
+            });
+        });
+
+        expect(result.current.messages).toEqual([
+            {
+                ...message,
+                id: 'own-message',
+                connectionId: 'me',
+                userName: 'Ana',
+                isOwn: true
+            }
+        ]);
     });
 
     it('ignores messages from another lobby', () => {

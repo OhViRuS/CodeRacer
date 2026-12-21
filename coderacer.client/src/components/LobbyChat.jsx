@@ -16,7 +16,7 @@ function formatTime(value) {
     });
 }
 
-function LobbyChat({ connection, lobbyId, isConnected, currentUserName }) {
+function LobbyChat({ connection, lobbyId, isConnected }) {
     const { messages, error, isSending, sendMessage, clearError } = useLobbyChat(
         connection,
         lobbyId
@@ -28,14 +28,11 @@ function LobbyChat({ connection, lobbyId, isConnected, currentUserName }) {
         messagesRef,
         inputRef,
         toggleRef,
-        isOwnMessage,
         handleOpen,
         handleClose,
         handleMessagesScroll
     } = useLobbyChatUi({
-        messages,
-        connection,
-        currentUserName
+        messages
     });
 
     const [draft, setDraft] = useState('');
@@ -121,7 +118,7 @@ function LobbyChat({ connection, lobbyId, isConnected, currentUserName }) {
                     <p className="lobby-chat-empty">No messages yet. Say hello!</p>
                 ) : (
                     messages.map(message => {
-                        const ownMessage = isOwnMessage(message);
+                        const ownMessage = message.isOwn;
                         const displayedText = censorEnabled
                             ? (message.censoredText ?? message.text)
                             : message.text;
