@@ -30,7 +30,7 @@ Add these environment variables. Keep the values in Render and never commit them
 | Key | Value |
 | --- | --- |
 | `ConnectionStrings__CodeRacer` | The connection string from Neon, without quotes around it |
-| `Jwt__SecretKey` | A new random text of at least 32 characters. Do not use the one from `appsettings.Development.json`, because everyone can read it. |
+| `Jwt__SecretKey` | A new random text of at least 32 characters. Never reuse a key that has been in the repository or a screenshot. |
 | `PasswordReset__PublicBaseUrl` | The address of the app, for example `https://coderacer.onrender.com` |
 | `ReverseProxy__Enabled` | `true` |
 | `ReverseProxy__ClientIpHeader` | `CF-Connecting-IP` |

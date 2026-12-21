@@ -22,8 +22,9 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddSignalR();
 
+// The connection string comes from user secrets or the environment, never from the repository.
 builder.Services.AddDbContext<CodeRacerDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("CodeRacer")));
+    options.UseNpgsql(DatabaseConnection.GetConnectionString(builder.Configuration)));
 
 // Register repositories (scoped: new instance per HTTP request)
 builder.Services.AddScoped<IUserRepository, UserRepository>();
@@ -128,6 +129,8 @@ builder.Services.AddOptions<JwtOptions>()
     .Bind(builder.Configuration.GetSection(JwtOptions.SectionName))
     .ValidateDataAnnotations()
     .ValidateOnStart();
+// Development and the tests get a random key when none is set, so none is kept in the repository.
+builder.Services.AddSingleton<IPostConfigureOptions<JwtOptions>, LocalJwtKeyGenerator>();
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
