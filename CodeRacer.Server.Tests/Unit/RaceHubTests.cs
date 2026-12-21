@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using CodeRacer.Server.Dtos;
+using CodeRacer.Server.Exceptions;
 using CodeRacer.Server.Hubs;
 using CodeRacer.Server.Interfaces;
 using CodeRacer.Server.Models;
@@ -8,6 +9,7 @@ using CodeRacer.Server.Services;
 using CodeRacer.Server.Tests.TestDoubles;
 using Microsoft.AspNetCore.SignalR;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 
 namespace CodeRacer.Server.Tests.Unit;
 
@@ -16,7 +18,7 @@ public class RaceHubTests
     private readonly FixedTimeProvider _clock = new();
     private readonly ILobbyManager _lobbyManager;
     private readonly ICodeSnippetProvider _snippetProvider = Substitute.For<ICodeSnippetProvider>();
-    private readonly IUserRepository _userRepository = Substitute.For<IUserRepository>();
+    private readonly IPlayerIdentityResolver _playerIdentityResolver = Substitute.For<IPlayerIdentityResolver>();
     private readonly ILobbyChat _lobbyChat = Substitute.For<ILobbyChat>();
     private readonly IHubCallerClients _clients = Substitute.For<IHubCallerClients>();
     private readonly IClientProxy _groupProxy = Substitute.For<IClientProxy>();
@@ -28,6 +30,10 @@ public class RaceHubTests
         _lobbyManager = LobbyManagerFactory.Create(_clock);
         _clients.Group(Arg.Any<string>()).Returns(_groupProxy);
         _clients.OthersInGroup(Arg.Any<string>()).Returns(_othersInGroupProxy);
+
+        // The resolver has tests of its own; here every guest simply keeps the name they asked for.
+        _playerIdentityResolver.ResolveAsync(Arg.Any<ClaimsPrincipal?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns(call => new PlayerIdentity(call.ArgAt<string?>(1)?.Trim() ?? "Guest", null));
     }
 
     [Fact]
@@ -43,43 +49,28 @@ public class RaceHubTests
     }
 
     [Fact]
-    public async Task CreateLobby_BlankUserName_DefaultsToGuest()
-    {
-        using var hub = CreateHub("host-1");
-
-        var lobby = await hub.CreateLobby("   ");
-
-        Assert.Equal("Guest", lobby.HostUserName);
-    }
-
-    [Fact]
-    public async Task CreateLobby_TooLongUserName_ThrowsHubException()
-    {
-        using var hub = CreateHub("host-1");
-        var oversizedName = new string('a', RaceHub.MaxUserNameLength + 1);
-
-        await Assert.ThrowsAsync<HubException>(() => hub.CreateLobby(oversizedName));
-    }
-
-    [Fact]
-    public async Task CreateLobby_AuthenticatedUser_UsesNameAndUserIdFromToken()
+    public async Task CreateLobby_UsesTheIdentityTheResolverGives()
     {
         var userId = Guid.NewGuid();
         var principal = CreateAuthenticatedPrincipal("RealAlice", userId);
+        _playerIdentityResolver.ResolveAsync(principal, "FakeBob", Arg.Any<CancellationToken>())
+            .Returns(new PlayerIdentity("RealAlice", userId));
         using var hub = CreateHub("host-1", user: principal);
 
         var lobby = await hub.CreateLobby("FakeBob");
 
         Assert.Equal("RealAlice", lobby.HostUserName);
         Assert.Equal(userId, Assert.Single(lobby.Players).UserId);
-        await _userRepository.DidNotReceiveWithAnyArgs().UserNameExistsAsync(default!, default);
     }
 
     [Fact]
     public async Task JoinLobby_AuthenticatedAndGuestPlayers_SetsUserIdOnlyForAuthenticatedPlayer()
     {
         var hostId = Guid.NewGuid();
-        using var hostHub = CreateHub("host-1", user: CreateAuthenticatedPrincipal("Alice", hostId));
+        var host = CreateAuthenticatedPrincipal("Alice", hostId);
+        _playerIdentityResolver.ResolveAsync(host, Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns(new PlayerIdentity("Alice", hostId));
+        using var hostHub = CreateHub("host-1", user: host);
         var created = await hostHub.CreateLobby("Alice");
 
         using var guestHub = CreateHub("guest-1");
@@ -90,12 +81,15 @@ public class RaceHubTests
     }
 
     [Fact]
-    public async Task CreateLobby_GuestUsingRegisteredUserName_ThrowsHubException()
+    public async Task CreateLobby_RejectedName_TellsThePlayerWhyAndCreatesNoLobby()
     {
-        _userRepository.UserNameExistsAsync("Alice", Arg.Any<CancellationToken>()).Returns(true);
+        _playerIdentityResolver.ResolveAsync(Arg.Any<ClaimsPrincipal?>(), "Alice", Arg.Any<CancellationToken>())
+            .ThrowsAsync(new PlayerNameRejectedException("Name taken."));
         using var hub = CreateHub("host-1");
 
-        await Assert.ThrowsAsync<HubException>(() => hub.CreateLobby("Alice"));
+        var exception = await Assert.ThrowsAsync<HubException>(() => hub.CreateLobby("Alice"));
+
+        Assert.Equal("Name taken.", exception.Message);
         Assert.Null(_lobbyManager.GetLobbyByConnectionId("host-1"));
     }
 
@@ -173,10 +167,15 @@ public class RaceHubTests
     }
 
     [Fact]
-    public async Task StartGame_ByHost_BroadcastsGameStartedWithSnippet()
+    public async Task StartGame_ByHost_SendsGameStartedWithSnippetToEveryPlayer()
     {
         using var hostHub = CreateHub("host-1");
         var created = await hostHub.CreateLobby("Alice");
+        using var guestHub = CreateHub("guest-1");
+        await guestHub.JoinLobby(created.Id, "Bob");
+        var playersProxy = Substitute.For<IClientProxy>();
+        _clients.Clients(Arg.Is<IReadOnlyList<string>>(ids => ids.Order().SequenceEqual(new[] { "guest-1", "host-1" })))
+            .Returns(playersProxy);
         var snippet = new CodeSnippet
         {
             Id = Guid.NewGuid(),
@@ -189,7 +188,7 @@ public class RaceHubTests
 
         await hostHub.StartGame(created.Id, snippet.Id);
 
-        await _groupProxy.Received(1).SendCoreAsync(
+        await playersProxy.Received(1).SendCoreAsync(
             RaceHubEvents.GameStarted,
             Arg.Is<object?[]>(args =>
                 args.Length == 1 &&
@@ -382,8 +381,26 @@ public class RaceHubTests
         await Assert.ThrowsAsync<HubException>(() => guestHub.JoinLobby("NOPE00", "Bob"));
 
         await _groups.DidNotReceive().RemoveFromGroupAsync("guest-1", first.Id, Arg.Any<CancellationToken>());
-        await _groups.Received(1).RemoveFromGroupAsync("guest-1", "NOPE00", CancellationToken.None);
         Assert.Equal(2, _lobbyManager.GetLobby(first.Id)!.Players.Count);
+    }
+
+    // A refused player must never be in the lobby's SignalR group, not even for a moment, or they would
+    // receive its events.
+    [Fact]
+    public async Task JoinLobby_Refused_NeverJoinsTheLobbysGroup()
+    {
+        using var hostHub = CreateHub("host-1");
+        var lobby = await hostHub.CreateLobby("Alice");
+        for (var i = 1; i < LobbyRoom.MaxPlayers; i++)
+        {
+            using var playerHub = CreateHub($"player-{i}");
+            await playerHub.JoinLobby(lobby.Id, $"Player{i}");
+        }
+
+        using var lateHub = CreateHub("late");
+        await Assert.ThrowsAsync<HubException>(() => lateHub.JoinLobby(lobby.Id, "Late"));
+
+        await _groups.DidNotReceive().AddToGroupAsync("late", Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -510,7 +527,7 @@ public class RaceHubTests
         context.ConnectionAborted.Returns(connectionAborted);
         context.User.Returns(user);
 
-        return new RaceHub(_lobbyManager, _snippetProvider, _userRepository, _lobbyChat)
+        return new RaceHub(_lobbyManager, _snippetProvider, _playerIdentityResolver, _lobbyChat)
         {
             Context = context,
             Clients = _clients,

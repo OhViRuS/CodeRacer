@@ -9,19 +9,19 @@ namespace CodeRacer.Server.Services;
 /// nobody can write in another player's name.
 /// </summary>
 public sealed class LobbyChat(
-    ILobbyManager lobbyManager,
+    ILobbyLookup lobbies,
     IChatRateLimiter rateLimiter,
     IChatCensor censor,
     TimeProvider timeProvider) : ILobbyChat
 {
-    private readonly ILobbyManager _lobbyManager = lobbyManager;
+    private readonly ILobbyLookup _lobbies = lobbies;
     private readonly IChatRateLimiter _rateLimiter = rateLimiter;
     private readonly IChatCensor _censor = censor;
     private readonly TimeProvider _timeProvider = timeProvider;
 
     public SendChatMessageResult CreateMessage(string connectionId, string? text)
     {
-        var room = _lobbyManager.GetLobbyByConnectionId(connectionId);
+        var room = _lobbies.GetLobbyByConnectionId(connectionId);
         if (room is null || !room.TryToDto(out var lobby))
         {
             return new SendChatMessageResult(SendChatMessageStatus.NotInLobby);

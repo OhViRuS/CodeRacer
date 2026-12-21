@@ -27,7 +27,8 @@ public class CodeRacerWebApplicationFactory : WebApplicationFactory<Program>, IA
             _postgres = new PostgreSqlBuilder("postgres:16-alpine")
                 .WithDatabase("coderacer_test")
                 .WithUsername("coderacer_test")
-                .WithPassword("coderacer_test")
+                // A throwaway container, so a new random password each run.
+                .WithPassword(Guid.NewGuid().ToString("N"))
                 .Build();
             await _postgres.StartAsync();
         }
