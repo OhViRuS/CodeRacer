@@ -1,27 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { sendChatMessage as sendChatMessageApi } from '../api/raceHubApi';
+import getHubErrorMessage from '../utils/getHubErrorMessage';
 
 export const CHAT_MAX_LENGTH = 200;
 export const CHAT_MAX_VISIBLE_MESSAGES = 100;
-
-function getHubErrorMessage(error, fallback) {
-    const message = error instanceof Error ? error.message : '';
-
-    if (!message) {
-        return fallback;
-    }
-
-    const marker = 'HubException:';
-    const markerIndex = message.lastIndexOf(marker);
-
-    if (markerIndex >= 0) {
-        const serverMessage = message.slice(markerIndex + marker.length).trim();
-
-        return serverMessage || fallback;
-    }
-
-    return message;
-}
 
 export default function useLobbyChat(connection, lobbyId) {
     const [messages, setMessages] = useState([]);

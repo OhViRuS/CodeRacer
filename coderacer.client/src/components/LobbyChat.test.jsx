@@ -145,6 +145,72 @@ describe('LobbyChat', () => {
         expect(screen.getByText('200/200')).toBeInTheDocument();
     });
 
+    it('shows unread message count while closed and clears it when opened', () => {
+        const connection = createFakeHubConnection();
+        connection.connectionId = 'me';
+
+        render(<LobbyChat connection={connection} lobbyId="ABC123" isConnected={true} />);
+
+        act(() => {
+            connection.emit(
+                'ChatMessageReceived',
+                createMessage({
+                    id: 'message-1'
+                })
+            );
+
+            connection.emit(
+                'ChatMessageReceived',
+                createMessage({
+                    id: 'message-2',
+                    text: 'Hello again',
+                    censoredText: 'Hello again'
+                })
+            );
+        });
+
+        expect(screen.getByLabelText('2 unread messages')).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: /Chat/ }));
+
+        expect(screen.queryByLabelText('2 unread messages')).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Close chat' }));
+
+        act(() => {
+            connection.emit(
+                'ChatMessageReceived',
+                createMessage({
+                    id: 'message-3',
+                    text: 'New message',
+                    censoredText: 'New message'
+                })
+            );
+        });
+
+        expect(screen.getByLabelText('1 unread message')).toBeInTheDocument();
+    });
+
+    it('does not count own messages as unread while closed', () => {
+        const connection = createFakeHubConnection();
+        connection.connectionId = 'me';
+
+        render(<LobbyChat connection={connection} lobbyId="ABC123" isConnected={true} />);
+
+        act(() => {
+            connection.emit(
+                'ChatMessageReceived',
+                createMessage({
+                    id: 'message-own',
+                    connectionId: 'me',
+                    userName: 'Ana'
+                })
+            );
+        });
+
+        expect(screen.queryByText(/unread/i)).not.toBeInTheDocument();
+    });
+
     it('opens and closes the chat', () => {
         const connection = createFakeHubConnection();
         connection.connectionId = 'me';

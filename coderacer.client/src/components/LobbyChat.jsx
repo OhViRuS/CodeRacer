@@ -23,8 +23,19 @@ function LobbyChat({ connection, lobbyId, isConnected }) {
 
     const [draft, setDraft] = useState('');
     const [censorEnabled, setCensorEnabled] = useState(true);
-    const messagesRef = useRef(null);
     const [isOpen, setIsOpen] = useState(false);
+    const [lastReadMessageId, setLastReadMessageId] = useState(null);
+    const messagesRef = useRef(null);
+
+    const lastReadIndex = lastReadMessageId
+        ? messages.findIndex(message => message.id === lastReadMessageId)
+        : -1;
+
+    const unreadCount = isOpen
+        ? 0
+        : messages
+              .slice(lastReadIndex + 1)
+              .filter(message => message.connectionId !== connection?.connectionId).length;
 
     useEffect(() => {
         const container = messagesRef.current;
@@ -33,6 +44,20 @@ function LobbyChat({ connection, lobbyId, isConnected }) {
             container.scrollTop = container.scrollHeight;
         }
     }, [messages, isOpen]);
+
+    function markMessagesRead() {
+        setLastReadMessageId(messages.at(-1)?.id ?? null);
+    }
+
+    function handleOpen() {
+        markMessagesRead();
+        setIsOpen(true);
+    }
+
+    function handleClose() {
+        markMessagesRead();
+        setIsOpen(false);
+    }
 
     async function handleSubmit(event) {
         event.preventDefault();
@@ -50,8 +75,16 @@ function LobbyChat({ connection, lobbyId, isConnected }) {
 
     if (!isOpen) {
         return (
-            <button type="button" className="lobby-chat-toggle" onClick={() => setIsOpen(true)}>
+            <button type="button" className="lobby-chat-toggle" onClick={handleOpen}>
                 Chat
+                {unreadCount > 0 && (
+                    <span
+                        className="lobby-chat-unread"
+                        aria-label={`${unreadCount} unread ${unreadCount === 1 ? 'message' : 'messages'}`}
+                    >
+                        {unreadCount}
+                    </span>
+                )}
             </button>
         );
     }
@@ -80,7 +113,7 @@ function LobbyChat({ connection, lobbyId, isConnected }) {
                 type="button"
                 className="lobby-chat-close"
                 aria-label="Close chat"
-                onClick={() => setIsOpen(false)}
+                onClick={handleClose}
             >
                 ×
             </button>
