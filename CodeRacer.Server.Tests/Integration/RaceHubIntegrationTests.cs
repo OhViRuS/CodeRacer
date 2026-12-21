@@ -1,7 +1,10 @@
 using CodeRacer.Server.Dtos;
 using CodeRacer.Server.Hubs;
+using CodeRacer.Server.Interfaces;
 using CodeRacer.Server.Models;
 using CodeRacer.Server.Models.Multiplayer;
+using CodeRacer.Server.Services;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CodeRacer.Server.Tests.Integration;
 
@@ -73,8 +76,8 @@ public class RaceHubIntegrationTests(CodeRacerWebApplicationFactory factory)
         await using var guest = await ConnectAsync();
 
         await RaceHubTestClient.AssertRejectedAsync(
-            () => guest.CreateLobbyAsync(new string('a', RaceHub.MaxUserNameLength + 1)),
-            $"User name must be at most {RaceHub.MaxUserNameLength} characters.");
+            () => guest.CreateLobbyAsync(new string('a', PlayerIdentityResolver.MaxUserNameLength + 1)),
+            $"User name must be at most {PlayerIdentityResolver.MaxUserNameLength} characters.");
     }
 
     // --- Joining ---
@@ -454,6 +457,19 @@ public class RaceHubIntegrationTests(CodeRacerWebApplicationFactory factory)
             () => guest.CloseLobbyAsync(lobby.Id),
             "Only the host can close the lobby.");
         await host.AssertNoEventAsync(RaceHubEvents.LobbyClosed);
+    }
+
+    // The chat only reads lobbies through ILobbyLookup; it must see the same lobbies the hub changes.
+    [Fact]
+    public async Task LobbyLookup_IsTheSameLobbyListThatTheHubChanges()
+    {
+        await using var host = await ConnectAsync();
+        var lobby = await host.CreateLobbyAsync("Alice");
+
+        var found = factory.Services.GetRequiredService<ILobbyLookup>().GetLobbyByConnectionId(host.ConnectionId);
+
+        Assert.Equal(lobby.Id, found?.Id);
+        Assert.Same(factory.Services.GetRequiredService<ILobbyManager>(), factory.Services.GetRequiredService<ILobbyLookup>());
     }
 
     private async Task<CodeSnippet> StartRaceAsync(RaceHubTestClient host, RaceHubTestClient? guest = null)

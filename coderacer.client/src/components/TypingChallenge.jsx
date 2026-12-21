@@ -1,50 +1,21 @@
-import { useEffect, useRef } from 'react';
-import RaceResults from './RaceResults';
 import StatCard from './StatCard';
-import SaveStatus from './SaveStatus';
+import ChallengeResults from './ChallengeResults';
+import ResultActions from './ResultActions';
 import MultiplayerStandings from './MultiplayerStandings';
 import TypingProgressBar from './TypingProgressBar';
 import useChallengeSnippet from '../hooks/useChallengeSnippet';
+import useCodeScroll from '../hooks/useCodeScroll';
 import useMultiplayerResult from '../hooks/useMultiplayerResult';
 import useRaceProgressSender from '../hooks/useRaceProgressSender';
 import useSaveRaceResult from '../hooks/useSaveRaceResult';
 import useTypingChallenge from '../hooks/useTypingChallenge';
 
-// Measures the current character's Y offset inside the scrollable <pre>, accounting for
-// pre-wrap line wrapping. Returns null when layout rects are unavailable (e.g. jsdom).
-function measureCharacterOffsetTop(display, charIndex) {
-    const textNode = display.firstChild;
-    if (!textNode || textNode.nodeType !== Node.TEXT_NODE || textNode.length === 0) {
-        return null;
-    }
-
-    let index = Math.min(charIndex, textNode.length - 1);
-    if (textNode.data[index] === '\n' && index > 0) {
-        index -= 1;
-    }
-
-    const range = document.createRange();
-    if (typeof range.getBoundingClientRect !== 'function') {
-        return null;
-    }
-
-    range.setStart(textNode, index);
-    range.setEnd(textNode, index + 1);
-
-    const charRect = range.getBoundingClientRect();
-    const displayRect = display.getBoundingClientRect();
-    if (charRect.height === 0 && charRect.top === 0 && displayRect.height === 0) {
-        return null;
-    }
-
-    return charRect.top - displayRect.top + display.scrollTop;
-}
-
 // One typing challenge: single player, imported code, a recommended snippet or a multiplayer race.
 // This component only puts the screen together. Each rule lives in its own hook:
 // which snippet to type (useChallengeSnippet), typing and scoring (useTypingChallenge),
 // sending multiplayer progress (useRaceProgressSender), the multiplayer standings and when to
-// save (useMultiplayerResult), and saving the result (useSaveRaceResult).
+// save (useMultiplayerResult), saving the result (useSaveRaceResult) and keeping the code in view
+// (useCodeScroll). The results screen is ChallengeResults.
 function TypingChallenge({
     language,
     difficulty = null,
@@ -66,8 +37,6 @@ function TypingChallenge({
     onResultSaved
 }) {
     const isMultiplayer = Boolean(multiplayerSnippet);
-    const codeDisplayRef = useRef(null);
-    const typingInputRef = useRef(null);
 
     const { snippet, error } = useChallengeSnippet({
         language,
@@ -94,46 +63,12 @@ function TypingChallenge({
 
     const snippetKey = snippet ? (snippet.id ?? normalizedSnippetText) : null;
 
-    useEffect(() => {
-        if (snippetKey !== null && !isCompleted) {
-            document.documentElement.scrollTop = 0;
-            document.body.scrollTop = 0;
-            if (codeDisplayRef.current) {
-                codeDisplayRef.current.scrollTop = 0;
-            }
-            typingInputRef.current?.focus({ preventScroll: true });
-        }
-    }, [snippetKey, isCompleted]);
-
-    useEffect(() => {
-        const display = codeDisplayRef.current;
-        if (!display || !normalizedSnippetText || isCompleted) {
-            return;
-        }
-
-        const maxScrollTop = display.scrollHeight - display.clientHeight;
-        if (maxScrollTop <= 0) {
-            return;
-        }
-
-        const measuredTop = measureCharacterOffsetTop(display, correctCharacters);
-        let currentLineTop = measuredTop;
-
-        if (currentLineTop === null) {
-            const totalLines = normalizedSnippetText.split('\n').length;
-            const currentLine =
-                normalizedSnippetText.slice(0, correctCharacters).split('\n').length - 1;
-            const computedStyle = window.getComputedStyle(display);
-            const paddingTop = parseFloat(computedStyle.paddingTop) || 0;
-            const paddingBottom = parseFloat(computedStyle.paddingBottom) || 0;
-            const contentHeight = Math.max(0, display.scrollHeight - paddingTop - paddingBottom);
-            currentLineTop = paddingTop + currentLine * (contentHeight / totalLines);
-        }
-
-        const targetScrollTop = Math.max(0, currentLineTop - display.clientHeight * 0.3);
-
-        display.scrollTop = Math.min(targetScrollTop, maxScrollTop);
-    }, [correctCharacters, normalizedSnippetText, isCompleted]);
+    const { codeDisplayRef, typingInputRef } = useCodeScroll({
+        snippetKey,
+        text: normalizedSnippetText,
+        correctCharacters,
+        isCompleted
+    });
 
     const sendProgress = useRaceProgressSender(
         isMultiplayer ? raceConnection : null,
@@ -193,60 +128,22 @@ function TypingChallenge({
 
     if (isCompleted) {
         return (
-            <div key="results" className="typing-challenge results-screen">
-                <h2 className="challenge-title">Race Complete</h2>
-
-                <RaceResults
-                    time={elapsedTime}
-                    wpm={displayedWpm}
-                    accuracy={accuracy}
-                    mistakes={mistakes}
+            <ChallengeResults
+                key="results"
+                stats={{ time: elapsedTime, wpm: displayedWpm, accuracy, mistakes }}
+                standings={isMultiplayer ? standings : null}
+                isFinalStandings={Boolean(multiplayerFinishedLobby)}
+                saveResult={saveResult}
+            >
+                <ResultActions
+                    canGoToNextSnippet={Boolean(importedSnippet && hasNextSnippet)}
+                    isWaitingForPlayers={isMultiplayer && !multiplayerFinishedLobby}
+                    error={multiplayerError}
+                    onNextSnippet={handleNextSnippet}
+                    onExit={onExit}
+                    onLeaveMultiplayer={onLeaveMultiplayer}
                 />
-
-                {isMultiplayer && (
-                    <MultiplayerStandings
-                        title={multiplayerFinishedLobby ? 'Final Standings' : 'Players'}
-                        players={standings}
-                        showPositions={Boolean(multiplayerFinishedLobby)}
-                    />
-                )}
-
-                <SaveStatus
-                    status={saveResult.status}
-                    sessionExpired={saveResult.sessionExpired}
-                    message={saveResult.message}
-                    canRetry={saveResult.canRetry}
-                    onRetry={saveResult.retry}
-                />
-
-                {importedSnippet && hasNextSnippet ? (
-                    <>
-                        <button className="primary-btn" onClick={handleNextSnippet}>
-                            Next Snippet
-                        </button>
-
-                        <button type="button" className="secondary-btn" onClick={onExit}>
-                            Back to Lobby
-                        </button>
-                    </>
-                ) : isMultiplayer && !multiplayerFinishedLobby ? (
-                    <>
-                        <p className="waiting-for-players">
-                            Waiting for other players to finish...
-                        </p>
-
-                        {multiplayerError && <p className="auth-error">{multiplayerError}</p>}
-
-                        <button className="secondary-btn" onClick={onLeaveMultiplayer}>
-                            Leave Lobby
-                        </button>
-                    </>
-                ) : (
-                    <button className="primary-btn" onClick={onExit}>
-                        Back to Lobby
-                    </button>
-                )}
-            </div>
+            </ChallengeResults>
         );
     }
 
