@@ -49,6 +49,10 @@ function Lobby({
 
     if (lobby) {
         const isHost = lobby.hostConnectionId === raceConnection?.connectionId;
+        const currentPlayer = lobby.players.find(
+            player => player.connectionId === raceConnection?.connectionId
+        );
+        const currentUserName = user?.userName ?? currentPlayer?.userName ?? null;
 
         return (
             <>
@@ -70,6 +74,7 @@ function Lobby({
                         connection={raceConnection}
                         lobbyId={lobby.id}
                         isConnected={isRaceConnected}
+                        currentUserName={currentUserName}
                     />
                 </div>
 

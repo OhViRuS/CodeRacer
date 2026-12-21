@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import useLobbyChat, { CHAT_MAX_LENGTH } from '../hooks/useLobbyChat';
+import useLobbyChatUi from '../hooks/useLobbyChatUi';
 import '../styles/LobbyChat.css';
 
 function formatTime(value) {
@@ -15,49 +16,30 @@ function formatTime(value) {
     });
 }
 
-function LobbyChat({ connection, lobbyId, isConnected }) {
+function LobbyChat({ connection, lobbyId, isConnected, currentUserName }) {
     const { messages, error, isSending, sendMessage, clearError } = useLobbyChat(
         connection,
         lobbyId
     );
 
+    const {
+        isOpen,
+        unreadCount,
+        messagesRef,
+        inputRef,
+        toggleRef,
+        isOwnMessage,
+        handleOpen,
+        handleClose,
+        handleMessagesScroll
+    } = useLobbyChatUi({
+        messages,
+        connection,
+        currentUserName
+    });
+
     const [draft, setDraft] = useState('');
     const [censorEnabled, setCensorEnabled] = useState(true);
-    const [isOpen, setIsOpen] = useState(false);
-    const [lastReadMessageId, setLastReadMessageId] = useState(null);
-    const messagesRef = useRef(null);
-
-    const lastReadIndex = lastReadMessageId
-        ? messages.findIndex(message => message.id === lastReadMessageId)
-        : -1;
-
-    const unreadCount = isOpen
-        ? 0
-        : messages
-              .slice(lastReadIndex + 1)
-              .filter(message => message.connectionId !== connection?.connectionId).length;
-
-    useEffect(() => {
-        const container = messagesRef.current;
-
-        if (container) {
-            container.scrollTop = container.scrollHeight;
-        }
-    }, [messages, isOpen]);
-
-    function markMessagesRead() {
-        setLastReadMessageId(messages.at(-1)?.id ?? null);
-    }
-
-    function handleOpen() {
-        markMessagesRead();
-        setIsOpen(true);
-    }
-
-    function handleClose() {
-        markMessagesRead();
-        setIsOpen(false);
-    }
 
     async function handleSubmit(event) {
         event.preventDefault();
@@ -75,12 +57,21 @@ function LobbyChat({ connection, lobbyId, isConnected }) {
 
     if (!isOpen) {
         return (
-            <button type="button" className="lobby-chat-toggle" onClick={handleOpen}>
+            <button
+                ref={toggleRef}
+                type="button"
+                className="lobby-chat-toggle"
+                aria-expanded="false"
+                aria-controls="lobby-chat-panel"
+                onClick={handleOpen}
+            >
                 Chat
                 {unreadCount > 0 && (
                     <span
                         className="lobby-chat-unread"
-                        aria-label={`${unreadCount} unread ${unreadCount === 1 ? 'message' : 'messages'}`}
+                        aria-label={`${unreadCount} unread ${
+                            unreadCount === 1 ? 'message' : 'messages'
+                        }`}
                     >
                         {unreadCount}
                     </span>
@@ -90,7 +81,7 @@ function LobbyChat({ connection, lobbyId, isConnected }) {
     }
 
     return (
-        <section className="lobby-chat" aria-label="Lobby chat">
+        <section id="lobby-chat-panel" className="lobby-chat" aria-label="Lobby chat">
             <div className="lobby-chat-header">
                 <div>
                     <h3>Lobby Chat</h3>
@@ -124,12 +115,13 @@ function LobbyChat({ connection, lobbyId, isConnected }) {
                 role="log"
                 aria-live="polite"
                 aria-relevant="additions"
+                onScroll={handleMessagesScroll}
             >
                 {messages.length === 0 ? (
                     <p className="lobby-chat-empty">No messages yet. Say hello!</p>
                 ) : (
                     messages.map(message => {
-                        const isOwnMessage = message.connectionId === connection?.connectionId;
+                        const ownMessage = isOwnMessage(message);
                         const displayedText = censorEnabled
                             ? (message.censoredText ?? message.text)
                             : message.text;
@@ -138,7 +130,7 @@ function LobbyChat({ connection, lobbyId, isConnected }) {
                             <div
                                 key={message.id}
                                 className={
-                                    isOwnMessage
+                                    ownMessage
                                         ? 'lobby-chat-message lobby-chat-message-own'
                                         : 'lobby-chat-message'
                                 }
@@ -146,7 +138,7 @@ function LobbyChat({ connection, lobbyId, isConnected }) {
                                 <div className="lobby-chat-message-meta">
                                     <strong>{message.userName}</strong>
 
-                                    {isOwnMessage && (
+                                    {ownMessage && (
                                         <span className="lobby-chat-you-label">You</span>
                                     )}
 
@@ -171,6 +163,7 @@ function LobbyChat({ connection, lobbyId, isConnected }) {
             <form className="lobby-chat-form" onSubmit={handleSubmit}>
                 <div className="lobby-chat-input-wrap">
                     <input
+                        ref={inputRef}
                         type="text"
                         value={draft}
                         maxLength={CHAT_MAX_LENGTH}

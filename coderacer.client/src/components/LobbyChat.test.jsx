@@ -225,4 +225,107 @@ describe('LobbyChat', () => {
 
         expect(screen.queryByRole('heading', { name: 'Lobby Chat' })).not.toBeInTheDocument();
     });
+
+    it('does not auto-scroll when the user is reading older messages', () => {
+        const connection = renderChat();
+        const messages = screen.getByRole('log');
+
+        Object.defineProperty(messages, 'scrollHeight', {
+            value: 500,
+            configurable: true
+        });
+        Object.defineProperty(messages, 'clientHeight', {
+            value: 160,
+            configurable: true
+        });
+
+        messages.scrollTop = 100;
+        fireEvent.scroll(messages);
+
+        act(() => {
+            connection.emit(
+                'ChatMessageReceived',
+                createMessage({
+                    id: 'message-new'
+                })
+            );
+        });
+
+        expect(messages.scrollTop).toBe(100);
+    });
+
+    it('auto-scrolls when the user is already near the bottom', () => {
+        const connection = renderChat();
+        const messages = screen.getByRole('log');
+
+        Object.defineProperty(messages, 'scrollHeight', {
+            value: 500,
+            configurable: true
+        });
+        Object.defineProperty(messages, 'clientHeight', {
+            value: 160,
+            configurable: true
+        });
+
+        messages.scrollTop = 320;
+        fireEvent.scroll(messages);
+
+        act(() => {
+            connection.emit(
+                'ChatMessageReceived',
+                createMessage({
+                    id: 'message-new'
+                })
+            );
+        });
+
+        expect(messages.scrollTop).toBe(500);
+    });
+
+    it('keeps own messages marked after the connection id changes', () => {
+        const connection = createFakeHubConnection();
+        connection.connectionId = 'new-connection';
+
+        render(
+            <LobbyChat
+                connection={connection}
+                lobbyId="ABC123"
+                isConnected={true}
+                currentUserName="Ana"
+            />
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Chat' }));
+
+        act(() => {
+            connection.emit(
+                'ChatMessageReceived',
+                createMessage({
+                    connectionId: 'old-connection',
+                    userName: 'Ana'
+                })
+            );
+        });
+
+        expect(screen.getByText('You')).toBeInTheDocument();
+    });
+
+    it('moves focus into the chat and restores it when closed', () => {
+        const connection = createFakeHubConnection();
+        connection.connectionId = 'me';
+
+        render(<LobbyChat connection={connection} lobbyId="ABC123" isConnected={true} />);
+
+        const toggle = screen.getByRole('button', { name: 'Chat' });
+
+        expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+        fireEvent.click(toggle);
+
+        expect(screen.getByRole('textbox', { name: 'Chat message' })).toHaveFocus();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Close chat' }));
+
+        expect(screen.getByRole('button', { name: 'Chat' })).toHaveFocus();
+    });
 });
