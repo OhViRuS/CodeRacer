@@ -6,7 +6,12 @@ export const CHAT_MAX_LENGTH = 200;
 export const CHAT_MAX_VISIBLE_MESSAGES = 100;
 
 export default function useLobbyChat(connection, lobbyId) {
-    const [messages, setMessages] = useState([]);
+    const [messageState, setMessageState] = useState({
+        lobbyId: null,
+        messages: []
+    });
+
+    const messages = messageState.lobbyId === lobbyId ? messageState.messages : [];
     const [error, setError] = useState(null);
     const [isSending, setIsSending] = useState(false);
 
@@ -22,8 +27,10 @@ export default function useLobbyChat(connection, lobbyId) {
                 return;
             }
 
-            setMessages(current => {
-                if (current.some(existing => existing.id === message.id)) {
+            setMessageState(current => {
+                const currentMessages = current.lobbyId === lobbyId ? current.messages : [];
+
+                if (currentMessages.some(existing => existing.id === message.id)) {
                     return current;
                 }
 
@@ -32,7 +39,12 @@ export default function useLobbyChat(connection, lobbyId) {
                     isOwn: message.connectionId === connection.connectionId
                 };
 
-                return [...current, receivedMessage].slice(-CHAT_MAX_VISIBLE_MESSAGES);
+                return {
+                    lobbyId,
+                    messages: [...currentMessages, receivedMessage].slice(
+                        -CHAT_MAX_VISIBLE_MESSAGES
+                    )
+                };
             });
         }
 

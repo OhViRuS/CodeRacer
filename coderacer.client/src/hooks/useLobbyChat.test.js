@@ -147,4 +147,55 @@ describe('useLobbyChat', () => {
 
         expect(connection.handlerCount('ChatMessageReceived')).toBe(0);
     });
+
+    it('clears messages when the lobby changes', () => {
+        const connection = createFakeHubConnection();
+
+        const { result, rerender } = renderHook(
+            ({ lobbyId }) => useLobbyChat(connection, lobbyId),
+            {
+                initialProps: {
+                    lobbyId: 'AAA111'
+                }
+            }
+        );
+
+        act(() => {
+            connection.emit('ChatMessageReceived', {
+                ...message,
+                lobbyId: 'AAA111'
+            });
+        });
+
+        expect(result.current.messages).toHaveLength(1);
+
+        rerender({
+            lobbyId: undefined
+        });
+
+        expect(result.current.messages).toEqual([]);
+
+        rerender({
+            lobbyId: 'BBB222'
+        });
+
+        expect(result.current.messages).toEqual([]);
+
+        act(() => {
+            connection.emit('ChatMessageReceived', {
+                ...message,
+                id: 'message-b',
+                lobbyId: 'BBB222'
+            });
+        });
+
+        expect(result.current.messages).toEqual([
+            {
+                ...message,
+                id: 'message-b',
+                lobbyId: 'BBB222',
+                isOwn: false
+            }
+        ]);
+    });
 });

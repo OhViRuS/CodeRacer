@@ -1,8 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 
-export default function useLobbyChatUi({ messages }) {
+const EMPTY_MESSAGE_IDS = new Set();
+
+export default function useLobbyChatUi({ messages, lobbyId }) {
     const [isOpen, setIsOpen] = useState(false);
-    const [readMessageIds, setReadMessageIds] = useState(() => new Set());
+    const [readState, setReadState] = useState({
+        lobbyId: null,
+        messageIds: new Set()
+    });
+
+    const readMessageIds = readState.lobbyId === lobbyId ? readState.messageIds : EMPTY_MESSAGE_IDS;
 
     const messagesRef = useRef(null);
     const inputRef = useRef(null);
@@ -31,7 +38,10 @@ export default function useLobbyChatUi({ messages }) {
     }, [isOpen]);
 
     function markMessagesRead() {
-        setReadMessageIds(new Set(messages.map(message => message.id)));
+        setReadState({
+            lobbyId,
+            messageIds: new Set(messages.map(message => message.id))
+        });
     }
 
     function handleOpen() {

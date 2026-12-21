@@ -42,12 +42,7 @@ function App() {
 
     const lobbyChatSession = useLobbyChatSession({
         connection: raceConnection,
-        lobbyId: lobbyState.lobby?.id,
-        isVisible:
-            Boolean(lobbyState.lobby) &&
-            !gameStarted &&
-            !recommendedChallenge.isActive &&
-            !importedChallenge.isActive
+        lobbyId: lobbyState.lobby?.id
     });
 
     const handleResultSaved = useCallback(() => {

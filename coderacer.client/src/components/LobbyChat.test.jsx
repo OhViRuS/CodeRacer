@@ -32,8 +32,7 @@ function renderChat(overrides = {}) {
 function TestLobbyChat({ connection, lobbyId = 'ABC123', isConnected = true }) {
     const session = useLobbyChatSession({
         connection,
-        lobbyId,
-        isVisible: true
+        lobbyId
     });
 
     return <LobbyChat isConnected={isConnected} session={session} />;
@@ -237,6 +236,40 @@ describe('LobbyChat', () => {
         });
 
         expect(screen.getByLabelText('5 unread messages')).toBeInTheDocument();
+    });
+
+    it('does not carry read message ids between lobbies', () => {
+        const connection = createFakeHubConnection();
+        connection.connectionId = 'me';
+
+        const { rerender } = render(<TestLobbyChat connection={connection} lobbyId="AAA111" />);
+
+        act(() => {
+            connection.emit(
+                'ChatMessageReceived',
+                createMessage({
+                    id: 'shared-message',
+                    lobbyId: 'AAA111'
+                })
+            );
+        });
+
+        fireEvent.click(screen.getByRole('button', { name: /Chat/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'Close chat' }));
+
+        rerender(<TestLobbyChat connection={connection} lobbyId="BBB222" />);
+
+        act(() => {
+            connection.emit(
+                'ChatMessageReceived',
+                createMessage({
+                    id: 'shared-message',
+                    lobbyId: 'BBB222'
+                })
+            );
+        });
+
+        expect(screen.getByLabelText('1 unread message')).toBeInTheDocument();
     });
 
     it('does not count own messages as unread while closed', () => {
