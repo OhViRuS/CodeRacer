@@ -84,10 +84,15 @@ function AuthPanel({ user, isLoading, onLogin, onRegister, onLogout }) {
                         setNotice('Your password was changed.');
                         setMode('login');
                     }}
-                    onRequestNewLink={() => {
-                        setResetToken(null);
-                        setMode('forgot');
-                    }}
+                    // Hidden when no email could arrive, like "Forgot password?" on the login form.
+                    onRequestNewLink={
+                        canResetPassword
+                            ? () => {
+                                  setResetToken(null);
+                                  setMode('forgot');
+                              }
+                            : undefined
+                    }
                 />
             )}
 

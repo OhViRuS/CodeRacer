@@ -8,7 +8,8 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace CodeRacer.Server.Controllers;
 
 /// <summary>
-/// Forgotten password endpoints. Both are anonymous, so both are rate limited.
+/// Forgotten password endpoints, all anonymous. Asking for and using a reset link are rate limited;
+/// checking whether email can be sent is not, because it only reads a setting.
 /// Shares the api/users route with <see cref="UsersController"/>.
 /// </summary>
 [ApiController]
@@ -28,17 +29,17 @@ public class PasswordResetController(IPasswordResetService passwordResetService)
     private readonly IPasswordResetService _passwordResetService = passwordResetService;
 
     /// <summary>
-    /// Emails a password reset link when the address belongs to an account.
-    /// Always returns 202 (Accepted) with the same message, so the response does not reveal which
-    /// addresses are registered. Returns 400 (Bad Request) only for text that is not an email address.
-    /// </summary>
-    /// <summary>
     /// Tells the website whether reset emails can arrive, so it only offers "Forgot password?" when they can.
     /// </summary>
     [HttpGet("forgot-password/available")]
     public ActionResult<PasswordResetAvailabilityResponse> GetAvailability([FromServices] IEmailDeliveryStatus emailDelivery) =>
         Ok(new PasswordResetAvailabilityResponse(emailDelivery.CanSendEmail));
 
+    /// <summary>
+    /// Emails a password reset link when the address belongs to an account.
+    /// Always returns 202 (Accepted) with the same message, so the response does not reveal which
+    /// addresses are registered. Returns 400 (Bad Request) only for text that is not an email address.
+    /// </summary>
     [HttpPost("forgot-password")]
     [EnableRateLimiting(RateLimitingOptions.PasswordResetPolicy)]
     public async Task<IActionResult> ForgotPassword(
