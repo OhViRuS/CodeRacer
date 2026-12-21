@@ -10,4 +10,8 @@ public class MetricsOptions
     /// address asks for no login; the Development and Testing settings turn it on.
     /// </summary>
     public bool Enabled { get; set; }
+
+    /// <summary>Reads <see cref="Enabled"/> while the app is still being set up, before options can be injected.</summary>
+    public static bool IsEnabled(IConfiguration configuration) =>
+        configuration.GetSection(SectionName).Get<MetricsOptions>()?.Enabled == true;
 }

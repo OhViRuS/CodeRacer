@@ -57,11 +57,13 @@ The planned development of CodeRacer, including the Alpha, Beta, and Final versi
 CodeRacer stores all its data (users, code snippets, race results) in PostgreSQL through Entity Framework Core.
 
 1. Install PostgreSQL and make sure it is running.
-2. Give the server a connection string named `CodeRacer`. Do not commit your password; set it as an environment variable instead (PowerShell, in the terminal you start the server from):
+2. Give the server a connection string named `CodeRacer`, once per computer. The repository contains no connection string, so the password stays on your machine (`dotnet user-secrets` stores it in your user profile, outside the project):
 
    ```pwsh
-   $env:ConnectionStrings__CodeRacer = "Host=localhost;Port=5432;Database=coderacer;Username=postgres;Password=<your password>"
+   dotnet user-secrets set "ConnectionStrings:CodeRacer" "Host=localhost;Port=5432;Database=coderacer;Username=postgres;Password=<your password>" --project CodeRacer.Server
    ```
+
+   An environment variable works too: `$env:ConnectionStrings__CodeRacer = "..."` in the terminal you start the server from. Without either, the server stops at startup with a message that says what to run.
 
 3. Start the server (see below). On startup it creates or updates the database by applying all pending EF Core migrations and then adds any starter snippets from `Data/snippets.json` that are missing. There is no separate `dotnet ef database update` step.
 
@@ -98,7 +100,7 @@ npm run build
 
 ## Configuration, Health Checks, Metrics & Testing
 
-- **JWT secret:** `Jwt:SecretKey` (minimum 32 characters) is validated on startup via `JwtOptions`. Outside Development/Testing, provide it via the `Jwt__SecretKey` environment variable or `dotnet user-secrets set "Jwt:SecretKey" "<at least 32 characters>"`.
+- **JWT secret:** `Jwt:SecretKey` (minimum 32 characters) is validated on startup via `JwtOptions`. No key is stored in the repository: in Development and the tests the app creates a random key at startup, so logins end when the server restarts. Every other environment must provide its own key with the `Jwt__SecretKey` environment variable, or the app does not start.
 - **Password reset email:** "Forgot password?" emails a single-use link that expires after 30 minutes (`PasswordReset:TokenLifetimeMinutes`). Only a hash of the token is stored. Set `PasswordReset:PublicBaseUrl` to the address of the web app, because the link points to it; it has no default, so outside Development and tests the app does not start without it. To really send mail, configure an SMTP server in the `Email` section (`Email:Host`, `Email:Port`, `Email:UseTls`, `Email:FromAddress`, which is required once a host is set, and `Email:TimeoutSeconds`, default 20); keep the credentials out of committed files, for example `dotnet user-secrets set "Email:UserName" "<user>"` and `dotnet user-secrets set "Email:Password" "<password>"`, or the `Email__UserName` and `Email__Password` environment variables. Without `Email:Host` nothing is sent: in Development the email, including the reset link, is written to the server log so the flow can be tried without a mail server; in other environments only a warning is logged. An email that cannot be sent gives its link back, so failed emails do not use up the limit. Reset requests are limited per IP (`RateLimiting:PasswordReset`) and per account (at most 3 active links at a time).
 - **Health checks:**
   - `GET /health/live` — liveness probe (confirms the process is running).

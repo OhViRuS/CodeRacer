@@ -335,4 +335,40 @@ public class RaceResultsControllerIntegrationTests
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
+
+    [Fact]
+    public async Task DeleteRaceResult_OtherUsersResult_Returns404AndKeepsIt()
+    {
+        var (owner, _) = await CreateAuthenticatedClientAsync();
+        var (other, _) = await CreateAuthenticatedClientAsync();
+        var saved = await (await owner.PostAsJsonAsync("/api/raceresults", await CreateRequestAsync()))
+            .Content.ReadFromJsonAsync<RaceResultDto>();
+
+        var delete = await other.DeleteAsync($"/api/raceresults/{saved!.Id}");
+
+        Assert.Equal(HttpStatusCode.NotFound, delete.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync($"/api/raceresults/{saved.Id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task DeleteRaceResult_NoAuth_Returns401()
+    {
+        var response = await _factory.CreateClient().DeleteAsync($"/api/raceresults/{Guid.NewGuid()}");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetRecentRaceResults_ReturnsTheNewestFirst()
+    {
+        var (client, _) = await CreateAuthenticatedClientAsync();
+        foreach (var speed in new[] { 70.0, 80.0, 90.0 })
+        {
+            (await client.PostAsJsonAsync("/api/raceresults", await CreateRequestAsync(speed))).EnsureSuccessStatusCode();
+        }
+
+        var recent = await client.GetFromJsonAsync<List<RaceResultDto>>("/api/raceresults/recent?count=2");
+
+        Assert.Equal([90.0, 80.0], recent!.Select(result => result.TypingSpeed));
+    }
 }

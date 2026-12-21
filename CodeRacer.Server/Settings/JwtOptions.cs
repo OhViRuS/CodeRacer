@@ -16,7 +16,7 @@ public class JwtOptions
     public const string SectionName = "Jwt";
 
     public const string MissingSecretKeyMessage =
-        "Jwt:SecretKey is missing or shorter than 32 characters. It is only set for Development and Testing; "
+        "Jwt:SecretKey is missing or shorter than 32 characters. Development and the tests create a random one; "
         + "for any other environment supply it with the Jwt__SecretKey environment variable or "
         + "'dotnet user-secrets set \"Jwt:SecretKey\" \"<at least 32 characters>\"'.";
 

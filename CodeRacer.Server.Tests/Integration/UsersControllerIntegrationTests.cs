@@ -498,4 +498,61 @@ public class UsersControllerIntegrationTests
         Assert.Equal(HttpStatusCode.OK, (await limitedClient.GetAsync("/api/users/search?query=a")).StatusCode);
         Assert.Equal(HttpStatusCode.TooManyRequests, (await limitedClient.GetAsync("/api/users/search?query=a")).StatusCode);
     }
+
+    [Fact]
+    public async Task Login_WithEmailInsteadOfUserName_Returns200()
+    {
+        var account = await IntegrationTestData.RegisterAsync(_client, "emaillogin");
+
+        var response = await _client.PostAsJsonAsync(
+            "/api/users/login",
+            new LoginRequest(account.User.Email, IntegrationTestData.Password));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var result = await response.Content.ReadFromJsonAsync<AuthenticationResponse>();
+        Assert.Equal(account.User.Id, result!.User.Id);
+    }
+
+    [Fact]
+    public async Task Login_UnknownUser_Returns401()
+    {
+        var response = await _client.PostAsJsonAsync(
+            "/api/users/login",
+            new LoginRequest("nobody" + Guid.NewGuid().ToString("N")[..8], IntegrationTestData.Password));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Register_PasswordsDoNotMatch_Returns400AndCreatesNoAccount()
+    {
+        var userName = "mismatch" + Guid.NewGuid().ToString("N")[..8];
+
+        var response = await _client.PostAsJsonAsync(
+            "/api/users/register",
+            new RegisterUserRequest(userName, userName + "@example.com", IntegrationTestData.Password, "Different123!"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var login = await _client.PostAsJsonAsync("/api/users/login", new LoginRequest(userName, IntegrationTestData.Password));
+        Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetStatistics_UnknownUser_Returns404()
+    {
+        var response = await _client.GetAsync($"/api/users/{Guid.NewGuid()}/statistics");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task SearchProfiles_BlankQuery_ReturnsNoProfiles(string query)
+    {
+        var results = await _client.GetFromJsonAsync<List<PublicUserDto>>($"/api/users/search?query={Uri.EscapeDataString(query)}");
+
+        Assert.NotNull(results);
+        Assert.Empty(results);
+    }
 }

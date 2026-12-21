@@ -4,30 +4,14 @@ using CodeRacer.Server.Models.Multiplayer;
 namespace CodeRacer.Server.Interfaces;
 
 /// <summary>
-/// Active multiplayer lobbies kept in memory and shared by all SignalR connections.
+/// Active multiplayer lobbies kept in memory and shared by all SignalR connections. Finding a lobby is
+/// in <see cref="ILobbyLookup"/>, so code that only reads lobbies does not depend on the changes here.
 /// </summary>
-public interface ILobbyManager
+public interface ILobbyManager : ILobbyLookup
 {
     /// <summary>Creates a lobby with the caller as host, leaving any lobby the caller was in.</summary>
     /// <exception cref="InvalidOperationException">No usable lobby code could be generated.</exception>
     LobbyRoom CreateLobby(string hostConnectionId, string hostUserName, Guid? hostUserId);
-
-    /// <summary>Finds a lobby by its code (case-insensitive).</summary>
-    LobbyRoom? GetLobby(string lobbyId);
-
-    /// <summary>Finds the lobby the given connection is in.</summary>
-    LobbyRoom? GetLobbyByConnectionId(string connectionId);
-
-    /// <summary>
-    /// Adds a player to a lobby that is not currently racing and not full.
-    /// The caller leaves their previous lobby only when joining the new one succeeds.
-    /// </summary>
-    JoinLobbyResult JoinLobby(
-        string lobbyId,
-        string connectionId,
-        string userName,
-        Guid? userId,
-        out LobbyRoom? room);
 
     /// <summary>
     /// Adds a player to a lobby that is not currently racing and not full.

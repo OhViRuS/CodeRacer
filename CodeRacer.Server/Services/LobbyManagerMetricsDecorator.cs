@@ -36,14 +36,6 @@ public sealed class LobbyManagerMetricsDecorator(ILobbyManager inner, ICodeRacer
         string connectionId,
         string userName,
         Guid? userId,
-        out LobbyRoom? room) =>
-        JoinLobby(lobbyId, connectionId, userName, userId, out room, out _);
-
-    public JoinLobbyResult JoinLobby(
-        string lobbyId,
-        string connectionId,
-        string userName,
-        Guid? userId,
         out LobbyRoom? room,
         out LeaveLobbyResult? leftPreviousLobby)
     {

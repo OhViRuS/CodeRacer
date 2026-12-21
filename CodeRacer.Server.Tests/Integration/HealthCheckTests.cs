@@ -25,7 +25,7 @@ public class HealthCheckTests(CodeRacerWebApplicationFactory factory)
 
     // Port 1 is never a PostgreSQL server, so the connection is refused straight away.
     private const string UnreachableConnectionString =
-        "Host=127.0.0.1;Port=1;Database=coderacer;Username=coderacer;Password=coderacer;Timeout=2";
+        "Host=127.0.0.1;Port=1;Database=coderacer;Username=nobody;Password=not-used;Timeout=2";
 
     [Fact]
     public async Task Live_ReturnsHealthy()

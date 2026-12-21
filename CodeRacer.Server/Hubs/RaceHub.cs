@@ -1,8 +1,6 @@
-using System.Security.Claims;
 using CodeRacer.Server.Dtos;
-using CodeRacer.Server.Extensions;
+using CodeRacer.Server.Exceptions;
 using CodeRacer.Server.Interfaces;
-using CodeRacer.Server.Models;
 using CodeRacer.Server.Models.Multiplayer;
 using Microsoft.AspNetCore.SignalR;
 
@@ -16,29 +14,23 @@ namespace CodeRacer.Server.Hubs;
 public class RaceHub(
     ILobbyManager lobbyManager,
     ICodeSnippetProvider snippetProvider,
-    IUserRepository userRepository,
+    IPlayerIdentityResolver playerIdentityResolver,
     ILobbyChat lobbyChat) : Hub
 {
-    /// <summary>Same limit as a registered user name (see User).</summary>
-    public const int MaxUserNameLength = 50;
-
-    private const string DefaultUserName = GuestAccount.UserName;
-
     private readonly ILobbyManager _lobbyManager = lobbyManager;
     private readonly ICodeSnippetProvider _snippetProvider = snippetProvider;
-    private readonly IUserRepository _userRepository = userRepository;
+    private readonly IPlayerIdentityResolver _playerIdentityResolver = playerIdentityResolver;
     private readonly ILobbyChat _lobbyChat = lobbyChat;
 
     /// <summary>Creates a lobby with the caller as host and returns it.</summary>
     public async Task<LobbyRoomDto> CreateLobby(string? userName)
     {
-        var resolvedUserName = await ResolveUserNameAsync(userName);
-        var resolvedUserId = ResolveUserId();
+        var player = await ResolvePlayerAsync(userName);
 
         // Leave any previous lobby first so its remaining players and SignalR group are updated.
         await HandleLeaveAsync();
 
-        var room = _lobbyManager.CreateLobby(Context.ConnectionId, resolvedUserName, resolvedUserId);
+        var room = _lobbyManager.CreateLobby(Context.ConnectionId, player.UserName, player.UserId);
         await Groups.AddToGroupAsync(Context.ConnectionId, room.Id, CancellationToken.None);
 
         if (Context.ConnectionAborted.IsCancellationRequested)
@@ -54,33 +46,18 @@ public class RaceHub(
     public async Task<LobbyRoomDto> JoinLobby(string? lobbyId, string? userName)
     {
         var normalizedLobbyId = NormalizeLobbyId(lobbyId);
-        var resolvedUserName = await ResolveUserNameAsync(userName);
-        var resolvedUserId = ResolveUserId();
-
-        var alreadyInTargetGroup = !string.IsNullOrEmpty(normalizedLobbyId)
-            && string.Equals(_lobbyManager.GetLobbyByConnectionId(Context.ConnectionId)?.Id, normalizedLobbyId, StringComparison.OrdinalIgnoreCase);
-
-        // Join the SignalR group before entering the lobby so a concurrent StartGame broadcast is never missed.
-        if (!alreadyInTargetGroup && !string.IsNullOrEmpty(normalizedLobbyId))
-        {
-            await Groups.AddToGroupAsync(Context.ConnectionId, normalizedLobbyId, CancellationToken.None);
-        }
+        var player = await ResolvePlayerAsync(userName);
 
         var result = _lobbyManager.JoinLobby(
             normalizedLobbyId,
             Context.ConnectionId,
-            resolvedUserName,
-            resolvedUserId,
+            player.UserName,
+            player.UserId,
             out var room,
             out var leftPreviousLobby);
 
         if (result != JoinLobbyResult.Joined || room is null)
         {
-            if (!alreadyInTargetGroup && !string.IsNullOrEmpty(normalizedLobbyId))
-            {
-                await Groups.RemoveFromGroupAsync(Context.ConnectionId, normalizedLobbyId, CancellationToken.None);
-            }
-
             throw new HubException(result switch
             {
                 JoinLobbyResult.AlreadyStarted => "This race has already started.",
@@ -93,6 +70,10 @@ public class RaceHub(
         {
             await NotifyLeaveAsync(leftPreviousLobby);
         }
+
+        // Only after joining, so a refused player never receives this lobby's events. Nothing is missed in
+        // between: the lobby returned below is read after this, so it already has every earlier change.
+        await Groups.AddToGroupAsync(Context.ConnectionId, room.Id, CancellationToken.None);
 
         if (Context.ConnectionAborted.IsCancellationRequested)
         {
@@ -147,9 +128,11 @@ public class RaceHub(
         }
 
         // Once lobby state has changed, notify all players even if the caller's own connection drops.
+        // Sent to the players themselves, not the SignalR group: JoinLobby adds a connection to the group
+        // before knowing that it may join. Nobody can join a running race, so this list is complete.
         if (room.TryToDto(out var startedLobby))
         {
-            await Clients.Group(room.Id).SendAsync(
+            await Clients.Clients(startedLobby.Players.Select(player => player.ConnectionId).ToList()).SendAsync(
                 RaceHubEvents.GameStarted,
                 new GameStartedDto(snippet, startedLobby),
                 CancellationToken.None);
@@ -271,45 +254,16 @@ public class RaceHub(
     private static string NormalizeLobbyId(string? lobbyId) =>
         lobbyId?.Trim().ToUpperInvariant() ?? string.Empty;
 
-    private Guid? ResolveUserId()
+    // Shared by CreateLobby and JoinLobby: a rejected guest name is shown to the player as it is.
+    private async Task<PlayerIdentity> ResolvePlayerAsync(string? requestedName)
     {
-        if (Context.User?.Identity?.IsAuthenticated == true
-            && Context.User.TryGetUserId(out var userId)
-            && userId != GuestAccount.Id)
+        try
         {
-            return userId;
+            return await _playerIdentityResolver.ResolveAsync(Context.User, requestedName, Context.ConnectionAborted);
         }
-
-        return null;
-    }
-
-    private async Task<string> ResolveUserNameAsync(string? userName)
-    {
-        if (Context.User?.Identity?.IsAuthenticated == true)
+        catch (PlayerNameRejectedException exception)
         {
-            var tokenName = Context.User.FindFirst(ClaimTypes.Name)?.Value?.Trim();
-            if (!string.IsNullOrEmpty(tokenName))
-            {
-                return tokenName;
-            }
+            throw new HubException(exception.Message);
         }
-
-        var trimmed = userName?.Trim();
-        if (string.IsNullOrEmpty(trimmed) || GuestAccount.IsReservedUserName(trimmed))
-        {
-            return DefaultUserName;
-        }
-
-        if (trimmed.Length > MaxUserNameLength)
-        {
-            throw new HubException($"User name must be at most {MaxUserNameLength} characters.");
-        }
-
-        if (await _userRepository.UserNameExistsAsync(trimmed, Context.ConnectionAborted))
-        {
-            throw new HubException($"User name '{trimmed}' belongs to a registered user. Please sign in to use it.");
-        }
-
-        return trimmed;
     }
 }
