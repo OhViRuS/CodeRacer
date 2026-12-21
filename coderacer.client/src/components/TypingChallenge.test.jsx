@@ -486,4 +486,36 @@ describe('TypingChallenge (multiplayer)', () => {
         expect(handleFailure).toHaveBeenCalledTimes(1);
         expect(screen.getByRole('heading', { name: 'Race Complete' })).toBeInTheDocument();
     });
+
+    it('lets the player return to the lobby while typing imported code', () => {
+        const { onExit } = renderChallenge({
+            importedSnippet: { code: 'abcde' },
+            hasNextSnippet: true
+        });
+
+        const backToLobby = screen.getByRole('button', { name: 'Back to Lobby' });
+
+        expect(backToLobby).toBeInTheDocument();
+
+        fireEvent.click(backToLobby);
+
+        expect(onExit).toHaveBeenCalledTimes(1);
+    });
+
+    it('offers next snippet and back to lobby after finishing imported code', async () => {
+        const { onExit } = renderChallenge({
+            importedSnippet: { code: 'abcde' },
+            hasNextSnippet: true
+        });
+
+        finishInSixSeconds();
+        await flush();
+
+        expect(screen.getByRole('button', { name: 'Next Snippet' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Back to Lobby' })).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Back to Lobby' }));
+
+        expect(onExit).toHaveBeenCalledTimes(1);
+    });
 });

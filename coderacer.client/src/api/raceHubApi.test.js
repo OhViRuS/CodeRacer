@@ -21,6 +21,7 @@ import {
     createRaceHubConnection,
     joinLobby,
     leaveLobby,
+    sendChatMessage,
     startGame,
     updateProgress
 } from './raceHubApi';
@@ -67,7 +68,12 @@ describe('hub methods', () => {
             () => startGame(connection, 'ABC123', 'snippet-1'),
             ['StartGame', 'ABC123', 'snippet-1']
         ],
-        ['updateProgress', () => updateProgress(connection, 'int x'), ['UpdateProgress', 'int x']]
+        ['updateProgress', () => updateProgress(connection, 'int x'), ['UpdateProgress', 'int x']],
+        [
+            'sendChatMessage',
+            () => sendChatMessage(connection, 'Hello lobby'),
+            ['SendChatMessage', 'Hello lobby']
+        ]
     ])('%s invokes the matching hub method', async (_name, call, expectedArgs) => {
         await expect(call()).resolves.toBe('result');
         expect(connection.invoke).toHaveBeenCalledWith(...expectedArgs);

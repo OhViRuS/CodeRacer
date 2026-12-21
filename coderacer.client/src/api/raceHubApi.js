@@ -39,3 +39,7 @@ export async function startGame(connection, lobbyId, snippetId) {
 export async function updateProgress(connection, typedText) {
     return connection.invoke('UpdateProgress', typedText);
 }
+
+export function sendChatMessage(connection, text) {
+    return connection.invoke('SendChatMessage', text);
+}
