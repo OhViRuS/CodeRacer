@@ -6,6 +6,7 @@ import {
     leaveLobby as leaveLobbyRequest,
     startGame as startGameRequest
 } from '../api/raceHubApi';
+import getHubErrorMessage from '../utils/getHubErrorMessage';
 
 const NOT_CONNECTED_MESSAGE = 'Not connected to the race server.';
 
@@ -13,23 +14,6 @@ const NOT_CONNECTED_MESSAGE = 'Not connected to the race server.';
 // request fails, so a lobby that a server event changed or closed meanwhile is not overwritten
 // with the state from before the request.
 const KEEP_LOBBY = Symbol('keep lobby');
-
-function getHubErrorMessage(error, fallback) {
-    const message = error?.message;
-
-    if (!message) {
-        return fallback;
-    }
-
-    const hubExceptionPrefix = 'HubException: ';
-    const prefixIndex = message.indexOf(hubExceptionPrefix);
-
-    if (prefixIndex >= 0) {
-        return message.slice(prefixIndex + hubExceptionPrefix.length);
-    }
-
-    return message;
-}
 
 // The lobby the player is in, kept in step with the race hub's lobby events, plus the actions
 // that change it. Every action runs through runHubAction, so they all handle success, failure

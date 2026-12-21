@@ -13,6 +13,7 @@ import useRecommendedChallenge from './hooks/useRecommendedChallenge';
 import ProfilePanel from './components/ProfilePanel';
 import LeaderboardSection from './components/LeaderboardSection';
 import PlayerSearch from './components/PlayerSearch';
+import useLobbyChatSession from './hooks/useLobbyChatSession';
 
 // Connects the app's state and picks the screen. A multiplayer race always wins; otherwise a
 // recommended challenge, then an imported one, then the lobby. Each kind of challenge keeps its
@@ -38,6 +39,11 @@ function App() {
 
     const importedChallenge = useImportedChallenge();
     const recommendedChallenge = useRecommendedChallenge();
+
+    const lobbyChatSession = useLobbyChatSession({
+        connection: raceConnection,
+        lobbyId: lobbyState.lobby?.id
+    });
 
     const handleResultSaved = useCallback(() => {
         setRecommendationsVersion(version => version + 1);
@@ -171,6 +177,7 @@ function App() {
                 connectionError={connectionError}
                 onReconnectRaceHub={reconnectRaceHub}
                 lobbyState={lobbyState}
+                lobbyChatSession={lobbyChatSession}
                 onSelectPlayer={handleSelectPlayer}
             />
             {viewedProfile && (
