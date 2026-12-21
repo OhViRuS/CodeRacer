@@ -26,6 +26,7 @@ function Lobby({
     connectionError,
     onReconnectRaceHub,
     lobbyState,
+    lobbyChatSession,
     onSelectPlayer
 }) {
     const { lobby, error, createLobby, joinLobby, closeLobby, leaveLobby, startGame, clearError } =
@@ -67,9 +68,8 @@ function Lobby({
 
                     <LobbyChat
                         key={lobby.id}
-                        connection={raceConnection}
-                        lobbyId={lobby.id}
                         isConnected={isRaceConnected}
+                        session={lobbyChatSession}
                     />
                 </div>
 

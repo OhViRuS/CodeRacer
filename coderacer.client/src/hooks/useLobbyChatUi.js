@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 export default function useLobbyChatUi({ messages }) {
     const [isOpen, setIsOpen] = useState(false);
-    const [lastReadMessageId, setLastReadMessageId] = useState(null);
+    const [readMessageIds, setReadMessageIds] = useState(() => new Set());
 
     const messagesRef = useRef(null);
     const inputRef = useRef(null);
@@ -10,13 +10,9 @@ export default function useLobbyChatUi({ messages }) {
     const shouldAutoScrollRef = useRef(true);
     const hasOpenedRef = useRef(false);
 
-    const lastReadIndex = lastReadMessageId
-        ? messages.findIndex(message => message.id === lastReadMessageId)
-        : -1;
-
     const unreadCount = isOpen
         ? 0
-        : messages.slice(lastReadIndex + 1).filter(message => !message.isOwn).length;
+        : messages.filter(message => !message.isOwn && !readMessageIds.has(message.id)).length;
 
     useEffect(() => {
         const container = messagesRef.current;
@@ -35,7 +31,7 @@ export default function useLobbyChatUi({ messages }) {
     }, [isOpen]);
 
     function markMessagesRead() {
-        setLastReadMessageId(messages.at(-1)?.id ?? null);
+        setReadMessageIds(new Set(messages.map(message => message.id)));
     }
 
     function handleOpen() {

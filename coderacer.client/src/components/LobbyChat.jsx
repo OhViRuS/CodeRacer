@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import useLobbyChat, { CHAT_MAX_LENGTH } from '../hooks/useLobbyChat';
-import useLobbyChatUi from '../hooks/useLobbyChatUi';
+import { CHAT_MAX_LENGTH } from '../hooks/useLobbyChat';
 import '../styles/LobbyChat.css';
 
 function formatTime(value) {
@@ -16,24 +15,20 @@ function formatTime(value) {
     });
 }
 
-function LobbyChat({ connection, lobbyId, isConnected }) {
-    const { messages, error, isSending, sendMessage, clearError } = useLobbyChat(
-        connection,
-        lobbyId
-    );
-
+function LobbyChat({ isConnected, session }) {
     const {
-        isOpen,
-        unreadCount,
-        messagesRef,
-        inputRef,
-        toggleRef,
-        handleOpen,
-        handleClose,
-        handleMessagesScroll
-    } = useLobbyChatUi({
-        messages
-    });
+        chat: { messages, error, isSending, sendMessage, clearError },
+        ui: {
+            isOpen,
+            unreadCount,
+            messagesRef,
+            inputRef,
+            toggleRef,
+            handleOpen,
+            handleClose,
+            handleMessagesScroll
+        }
+    } = session;
 
     const [draft, setDraft] = useState('');
     const [censorEnabled, setCensorEnabled] = useState(true);

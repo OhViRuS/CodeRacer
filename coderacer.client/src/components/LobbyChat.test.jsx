@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest';
 import LobbyChat from './LobbyChat';
 import { createFakeHubConnection } from '../test/fakeHubConnection';
+import useLobbyChatSession from '../hooks/useLobbyChatSession';
 
 function createMessage(overrides = {}) {
     return {
@@ -21,13 +22,21 @@ function renderChat(overrides = {}) {
     connection.connectionId = 'me';
     connection.invoke.mockResolvedValue(undefined);
 
-    render(
-        <LobbyChat connection={connection} lobbyId="ABC123" isConnected={true} {...overrides} />
-    );
+    render(<TestLobbyChat connection={connection} isConnected={true} {...overrides} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Chat' }));
 
     return connection;
+}
+
+function TestLobbyChat({ connection, lobbyId = 'ABC123', isConnected = true }) {
+    const session = useLobbyChatSession({
+        connection,
+        lobbyId,
+        isVisible: true
+    });
+
+    return <LobbyChat isConnected={isConnected} session={session} />;
 }
 
 describe('LobbyChat', () => {
@@ -124,7 +133,7 @@ describe('LobbyChat', () => {
         const connection = createFakeHubConnection();
         connection.connectionId = 'me';
 
-        render(<LobbyChat connection={connection} lobbyId="ABC123" isConnected={false} />);
+        render(<TestLobbyChat connection={connection} isConnected={false} />);
 
         fireEvent.click(screen.getByRole('button', { name: 'Chat' }));
 
@@ -149,7 +158,7 @@ describe('LobbyChat', () => {
         const connection = createFakeHubConnection();
         connection.connectionId = 'me';
 
-        render(<LobbyChat connection={connection} lobbyId="ABC123" isConnected={true} />);
+        render(<TestLobbyChat connection={connection} />);
 
         act(() => {
             connection.emit(
@@ -191,11 +200,50 @@ describe('LobbyChat', () => {
         expect(screen.getByLabelText('1 unread message')).toBeInTheDocument();
     });
 
+    it('keeps unread count correct when old messages are trimmed', () => {
+        const connection = createFakeHubConnection();
+        connection.connectionId = 'me';
+
+        render(<TestLobbyChat connection={connection} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Chat' }));
+
+        act(() => {
+            for (let index = 1; index <= 100; index += 1) {
+                connection.emit(
+                    'ChatMessageReceived',
+                    createMessage({
+                        id: `message-${index}`,
+                        text: `Message ${index}`,
+                        censoredText: `Message ${index}`
+                    })
+                );
+            }
+        });
+
+        fireEvent.click(screen.getByRole('button', { name: 'Close chat' }));
+
+        act(() => {
+            for (let index = 101; index <= 105; index += 1) {
+                connection.emit(
+                    'ChatMessageReceived',
+                    createMessage({
+                        id: `message-${index}`,
+                        text: `Message ${index}`,
+                        censoredText: `Message ${index}`
+                    })
+                );
+            }
+        });
+
+        expect(screen.getByLabelText('5 unread messages')).toBeInTheDocument();
+    });
+
     it('does not count own messages as unread while closed', () => {
         const connection = createFakeHubConnection();
         connection.connectionId = 'me';
 
-        render(<LobbyChat connection={connection} lobbyId="ABC123" isConnected={true} />);
+        render(<TestLobbyChat connection={connection} />);
 
         act(() => {
             connection.emit(
@@ -215,7 +263,7 @@ describe('LobbyChat', () => {
         const connection = createFakeHubConnection();
         connection.connectionId = 'me';
 
-        render(<LobbyChat connection={connection} lobbyId="ABC123" isConnected={true} />);
+        render(<TestLobbyChat connection={connection} />);
 
         fireEvent.click(screen.getByRole('button', { name: 'Chat' }));
 
@@ -286,7 +334,7 @@ describe('LobbyChat', () => {
         const connection = createFakeHubConnection();
         connection.connectionId = 'old-connection';
 
-        render(<LobbyChat connection={connection} lobbyId="ABC123" isConnected={true} />);
+        render(<TestLobbyChat connection={connection} />);
 
         fireEvent.click(screen.getByRole('button', { name: 'Chat' }));
 
@@ -313,7 +361,7 @@ describe('LobbyChat', () => {
         const connection = createFakeHubConnection();
         connection.connectionId = 'me';
 
-        render(<LobbyChat connection={connection} lobbyId="ABC123" isConnected={true} />);
+        render(<TestLobbyChat connection={connection} />);
 
         fireEvent.click(screen.getByRole('button', { name: 'Chat' }));
 
@@ -336,7 +384,7 @@ describe('LobbyChat', () => {
         const connection = createFakeHubConnection();
         connection.connectionId = 'me';
 
-        render(<LobbyChat connection={connection} lobbyId="ABC123" isConnected={true} />);
+        render(<TestLobbyChat connection={connection} />);
 
         const toggle = screen.getByRole('button', { name: 'Chat' });
 
