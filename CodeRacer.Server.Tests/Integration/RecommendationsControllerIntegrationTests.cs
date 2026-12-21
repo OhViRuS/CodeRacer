@@ -207,4 +207,14 @@ public class RecommendationsControllerIntegrationTests(CodeRacerWebApplicationFa
         var response = await client.PostAsJsonAsync("/api/raceresults", request);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
+
+    [Fact]
+    public async Task Get_WithLimitOfOne_ReturnsOnlyOneRecommendation()
+    {
+        var (client, _) = await CreatePlayerAsync();
+
+        var recommendations = await client.GetFromJsonAsync<List<ChallengeRecommendationDto>>("/api/recommendations?limit=1");
+
+        Assert.Single(recommendations!);
+    }
 }

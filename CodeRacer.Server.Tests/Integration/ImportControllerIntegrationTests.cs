@@ -72,4 +72,66 @@ public class ImportControllerIntegrationTests(CodeRacerWebApplicationFactory fac
         form.Add(fileContent, "file", fileName);
         return form;
     }
+
+    [Theory]
+    [InlineData("Calculator.cs", "public class Calculator\n{\n    public int Add(int a, int b)\n    {\n        return a + b;\n    }\n}\n", ProgrammingLanguage.CSharp)]
+    [InlineData("math.cpp", "int add(int a, int b)\n{\n    return a + b;\n}\n", ProgrammingLanguage.Cpp)]
+    [InlineData("math.js", "function add(a, b) {\n    return a + b;\n}\n", ProgrammingLanguage.JavaScript)]
+    public async Task Import_EachSupportedLanguage_IsDetectedFromTheExtension(
+            string fileName,
+            string source,
+            ProgrammingLanguage expected)
+    {
+        using var content = CreateMultipartContent(fileName, source);
+
+        var response = await _client.PostAsync("/api/import", content);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var result = await response.Content.ReadFromJsonAsync<ImportedSourceFileResult>();
+        Assert.Equal(expected, result!.Language);
+        Assert.NotEmpty(result.Snippets);
+    }
+
+    [Fact]
+    public async Task Import_FileLargerThanTheLimit_Returns413()
+    {
+        using var content = CreateMultipartContent("big.py", new string('a', (int)SourceFileImporter.MaxFileSizeBytes + 1));
+
+        var response = await _client.PostAsync("/api/import", content);
+
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Import_FormWithoutAFile_Returns400()
+    {
+        using var content = new MultipartFormDataContent { { new StringContent("not a file"), "note" } };
+
+        var response = await _client.PostAsync("/api/import", content);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Import_BinaryFileWithASourceExtension_Returns400()
+    {
+        using var content = new MultipartFormDataContent();
+        content.Add(new ByteArrayContent([0x4D, 0x5A, 0x00, 0x00, 0x90]), "file", "program.cs");
+
+        var response = await _client.PostAsync("/api/import", content);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Import_FileNameWithAFolderPath_KeepsOnlyTheFileName()
+    {
+        using var content = CreateMultipartContent("C:\\Users\\someone\\project\\sample.py", "def double(x):\n    return x * 2\n");
+
+        var response = await _client.PostAsync("/api/import", content);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var result = await response.Content.ReadFromJsonAsync<ImportedSourceFileResult>();
+        Assert.Equal("sample.py", result!.FileName);
+    }
 }
