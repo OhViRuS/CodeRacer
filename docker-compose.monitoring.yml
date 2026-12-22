@@ -1,5 +1,5 @@
 # Local observability stack for CodeRacer: app + PostgreSQL + Prometheus + Blackbox Exporter + Grafana.
-#   echo "POSTGRES_PASSWORD=<choose a local password>" > .env   # .env is gitignored
+#   Set-Content -Path .env -Value 'POSTGRES_PASSWORD=<choose a local password>'   # .env is gitignored
 #   docker compose -f docker-compose.monitoring.yml up --build -d
 #   App:        http://127.0.0.1:10000
 #   Prometheus: http://127.0.0.1:9090  (Metrics & Alerts tab)
