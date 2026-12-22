@@ -1,0 +1,79 @@
+# Local observability stack for CodeRacer: app + PostgreSQL + Prometheus + Blackbox Exporter + Grafana.
+#   Set-Content -Path .env -Value 'POSTGRES_PASSWORD=<choose a local password>'   # .env is gitignored
+#   docker compose -f docker-compose.monitoring.yml up --build -d
+#   App:        http://127.0.0.1:10000
+#   Prometheus: http://127.0.0.1:9090  (Metrics & Alerts tab)
+#   Grafana:    http://127.0.0.1:3000  (Dashboards -> CodeRacer Observability)
+#   Stop/clean: docker compose -f docker-compose.monitoring.yml down -v
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: coderacer
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env or your shell before starting monitoring}
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d coderacer']
+      interval: 2s
+      timeout: 3s
+      retries: 15
+    volumes:
+      - monitoring-db-data:/var/lib/postgresql/data
+
+  app:
+    build: .
+    image: coderacer-monitoring
+    environment:
+      # Development auto-generates an ephemeral JWT signing key on startup, so no secret lives in this file.
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__CodeRacer: Host=db;Port=5432;Database=coderacer;Username=postgres;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env or your shell before starting monitoring}
+      PasswordReset__PublicBaseUrl: http://localhost:10000
+      Metrics__Enabled: 'true'
+    ports:
+      - '127.0.0.1:${APP_PORT:-10000}:10000'
+    depends_on:
+      db:
+        condition: service_healthy
+
+  blackbox:
+    image: prom/blackbox-exporter:v0.26.0
+    command:
+      - --config.file=/etc/blackbox_exporter/config.yml
+    volumes:
+      - ./monitoring/blackbox/blackbox.yml:/etc/blackbox_exporter/config.yml:ro
+
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=24h
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports:
+      - '127.0.0.1:9090:9090'
+    depends_on:
+      - app
+      - blackbox
+
+  grafana:
+    image: grafana/grafana:11.5.2
+    environment:
+      # Local demo only: open http://localhost:3000 without logging in. Never use anonymous admin in production.
+      GF_AUTH_ANONYMOUS_ENABLED: 'true'
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: 'true'
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/coderacer.json
+      GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+    volumes:
+      - ./monitoring/grafana/provisioning/datasources/prometheus.yml:/etc/grafana/provisioning/datasources/prometheus.yml:ro
+      - ./monitoring/grafana/provisioning/dashboards/dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - '127.0.0.1:3000:3000'
+    depends_on:
+      - prometheus
+
+volumes:
+  monitoring-db-data:
