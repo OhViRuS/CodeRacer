@@ -21,6 +21,7 @@ builder.Services
     .AddCodeRacerMonitoring(metricsEnabled);
 
 builder.Services.AddControllers();
+builder.Services.AddProblemDetails();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
@@ -41,6 +42,9 @@ using (var scope = app.Services.CreateScope())
 
 // First, so that everything after it sees the visitor's address instead of the proxy's.
 app.UseForwardedHeaders();
+
+// Turns unhandled exceptions into RFC 7807 ProblemDetails JSON without leaking stack traces.
+app.UseExceptionHandler();
 
 app.UseDefaultFiles();
 app.MapStaticAssets();

@@ -22,9 +22,9 @@ public class PasswordResetController(IPasswordResetService passwordResetService)
 
     public const string InvalidTokenMessage = "This password reset link is invalid or has expired.";
 
-    // Not const: the minimum length comes from PasswordRules, so the text cannot drift from the rule.
+    // Not const: the length bounds come from PasswordRules, so the text cannot drift from the rule.
     public static readonly string InvalidPasswordMessage =
-        $"The password must be at least {PasswordRules.MinimumLength} characters, and both password fields must match.";
+        $"The password must be at least {PasswordRules.MinimumLength} characters and at most {PasswordRules.MaximumBytes} bytes, and both password fields must match.";
 
     private readonly IPasswordResetService _passwordResetService = passwordResetService;
 

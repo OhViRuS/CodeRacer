@@ -555,4 +555,52 @@ public class UsersControllerIntegrationTests
         Assert.NotNull(results);
         Assert.Empty(results);
     }
+
+    [Theory]
+    [InlineData('A', 73)]
+    [InlineData('ą', 40)] // 40 chars = 80 UTF-8 bytes
+    public async Task Register_PasswordExceedingMaxBytes_Returns400(char character, int length)
+    {
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var tooLong = new string(character, length);
+
+        var response = await _client.PostAsJsonAsync(
+            "/api/users/register",
+            new RegisterUserRequest("longpw" + suffix, "longpw" + suffix + "@example.com", tooLong, tooLong));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.Contains("Password", body);
+        Assert.Contains(PasswordRules.LengthErrorMessage, body);
+    }
+
+    [Fact]
+    public async Task Login_LegacyPasswordOverMaxBytes_StillReturns200()
+    {
+        var legacyPassword = new string('P', 80);
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var userName = "legacypw" + suffix;
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<IUserRepository>();
+            await users.AddAsync(
+                new User
+                {
+                    Id = Guid.NewGuid(),
+                    UserName = userName,
+                    Email = userName + "@example.com",
+                    PasswordHash = BCrypt.Net.BCrypt.HashPassword(legacyPassword),
+                    CreatedAt = DateTime.UtcNow
+                },
+                CancellationToken.None);
+        }
+
+        // Accounts registered before the 72-byte limit must still be able to sign in.
+        var login = await _client.PostAsJsonAsync(
+            "/api/users/login",
+            new LoginRequest(userName, legacyPassword));
+
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+    }
 }

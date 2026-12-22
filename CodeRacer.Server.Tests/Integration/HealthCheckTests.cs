@@ -1,7 +1,10 @@
 using System.Net;
+using System.Net.Http.Json;
 using CodeRacer.Server.Data;
 using CodeRacer.Server.Interfaces;
 using CodeRacer.Server.Migrations;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -132,6 +135,54 @@ public class HealthCheckTests(CodeRacerWebApplicationFactory factory)
         var ready = await app.CreateClient().GetAsync(ReadyPath);
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, ready.StatusCode);
+    }
+
+    [Fact]
+    public void DatabaseModel_HasNoPendingModelChanges()
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<CodeRacerDbContext>();
+        if (!db.Database.IsRelational())
+        {
+            return;
+        }
+
+        Assert.False(db.Database.HasPendingModelChanges());
+    }
+
+    [Theory]
+    [InlineData("Testing")]
+    [InlineData("Development")]
+    public async Task UnhandledException_Returns500ProblemDetailsWithoutStackTrace(string environment)
+    {
+        const string secretFailure = "Sensitive internal failure detail";
+        var failingRepository = Substitute.For<ICodeSnippetRepository>();
+        failingRepository
+            .GetSnippetsAsync(default, default, default, default)
+            .ReturnsForAnyArgs(Task.FromException<IReadOnlyList<CodeRacer.Server.Models.CodeSnippet>>(
+                new InvalidOperationException(secretFailure)));
+
+        await using var app = factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment(environment);
+            builder.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<ICodeSnippetRepository>();
+                services.AddSingleton(failingRepository);
+            });
+        });
+
+        var response = await app.CreateClient().GetAsync("/api/codesnippets");
+        var body = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.DoesNotContain(secretFailure, body, StringComparison.Ordinal);
+        Assert.DoesNotContain("InvalidOperationException", body, StringComparison.Ordinal);
+
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.NotNull(problem);
+        Assert.Equal(500, problem.Status);
     }
 
     /// <summary>

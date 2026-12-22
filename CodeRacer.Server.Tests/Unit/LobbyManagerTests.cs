@@ -484,6 +484,78 @@ public class LobbyManagerTests
         }
     }
 
+    [Theory]
+    [InlineData("Bob", "Bob")]
+    [InlineData("Bob", "bob")]
+    [InlineData("Bob", "  Bob  ")]
+    [InlineData("Bob", "Bob\u200B")]
+    [InlineData("Bob", "\uFF22\uFF4F\uFF42")]
+    [InlineData("Bob Smith", "Bob  Smith")]
+    public void JoinLobby_DuplicateName_ReturnsNameTakenAndLeavesLobbyUnchanged(string existingName, string duplicateName)
+    {
+        var room = _lobbyManager.CreateLobby("host", "Alice", null);
+        Assert.Equal(JoinLobbyResult.Joined, _lobbyManager.JoinLobby(room.Id, "first", existingName, null, out _));
+
+        var result = _lobbyManager.JoinLobby(room.Id, "second", duplicateName, null, out var joined);
+
+        Assert.Equal(JoinLobbyResult.NameTaken, result);
+        Assert.Null(joined);
+        Assert.Equal(["Alice", existingName], room.ToDto().Players.Select(player => player.UserName));
+    }
+
+    [Fact]
+    public void JoinLobby_SameSignedInAccountInSecondTab_ReturnsAlreadyInLobby()
+    {
+        var accountId = Guid.NewGuid();
+        var room = _lobbyManager.CreateLobby("tab1", "Alice", accountId);
+
+        var result = _lobbyManager.JoinLobby(room.Id, "tab2", "Alice", accountId, out var joined);
+
+        Assert.Equal(JoinLobbyResult.AlreadyInLobby, result);
+        Assert.Null(joined);
+        Assert.Single(room.ToDto().Players);
+    }
+
+    [Fact]
+    public void JoinLobby_UnnamedGuests_AreNumberedSequentially()
+    {
+        var room = _lobbyManager.CreateLobby("host", GuestAccount.UserName, null);
+
+        Assert.Equal(JoinLobbyResult.Joined, _lobbyManager.JoinLobby(room.Id, "second", GuestAccount.UserName, null, out _));
+        Assert.Equal(JoinLobbyResult.Joined, _lobbyManager.JoinLobby(room.Id, "third", "   ", null, out _));
+
+        Assert.Equal(
+            [GuestAccount.UserName, $"{GuestAccount.UserName} 2", $"{GuestAccount.UserName} 3"],
+            room.ToDto().Players.Select(player => player.UserName));
+    }
+
+    [Fact]
+    public void JoinLobby_UnnamedGuest_SkipsNumbersAlreadyTaken()
+    {
+        var room = _lobbyManager.CreateLobby("host", "Alice", null);
+        Assert.Equal(JoinLobbyResult.Joined, _lobbyManager.JoinLobby(room.Id, "named", "Guest 2", null, out _));
+        Assert.Equal(JoinLobbyResult.Joined, _lobbyManager.JoinLobby(room.Id, "g1", GuestAccount.UserName, null, out _));
+        Assert.Equal(JoinLobbyResult.Joined, _lobbyManager.JoinLobby(room.Id, "g2", GuestAccount.UserName, null, out _));
+
+        Assert.Equal(
+            ["Alice", "Guest 2", GuestAccount.UserName, $"{GuestAccount.UserName} 3"],
+            room.ToDto().Players.Select(player => player.UserName));
+    }
+
+    [Fact]
+    public void JoinLobby_NameTaken_KeepsCallerInPreviousLobby()
+    {
+        var first = _lobbyManager.CreateLobby("caller", "Bob", null);
+        var second = _lobbyManager.CreateLobby("otherHost", "Bob", null);
+
+        var result = _lobbyManager.JoinLobby(second.Id, "caller", "bob", null, out var joined, out var left);
+
+        Assert.Equal(JoinLobbyResult.NameTaken, result);
+        Assert.Null(joined);
+        Assert.Null(left);
+        Assert.Same(first, _lobbyManager.GetLobbyByConnectionId("caller"));
+    }
+
     private static CodeSnippet CreateSnippet(string codeText = "print('hello')") => new()
     {
         Id = Guid.NewGuid(),

@@ -11,7 +11,7 @@ namespace CodeRacer.Server.Dtos;
 public record RegisterUserRequest(
     [Required, StringLength(50, MinimumLength = 1), RegularExpression("^[^@]+$", ErrorMessage = "Username cannot contain '@'.")] string UserName,
     [Required, EmailAddress, StringLength(320)] string Email,
-    [Required, MinLength(PasswordRules.MinimumLength)] string Password,
+    [Required, MinLength(PasswordRules.MinimumLength, ErrorMessage = PasswordRules.LengthErrorMessage), MaxUtf8Bytes(PasswordRules.MaximumBytes, ErrorMessage = PasswordRules.LengthErrorMessage)] string Password,
     [Required] string ConfirmPassword
 );
 
@@ -114,6 +114,6 @@ public record PasswordResetAvailabilityResponse(bool Available);
 /// </summary>
 public record ResetPasswordRequest(
     [Required] string Token,
-    [Required, MinLength(PasswordRules.MinimumLength)] string NewPassword,
+    [Required, MinLength(PasswordRules.MinimumLength, ErrorMessage = PasswordRules.LengthErrorMessage), MaxUtf8Bytes(PasswordRules.MaximumBytes, ErrorMessage = PasswordRules.LengthErrorMessage)] string NewPassword,
     [Required] string ConfirmPassword
 );

@@ -1,5 +1,6 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Text;
 using CodeRacer.Server.Interfaces;
 using CodeRacer.Server.Models;
 using CodeRacer.Server.Settings;
@@ -30,6 +31,13 @@ public class AuthenticationService(IOptions<JwtOptions> jwtOptions, TimeProvider
         if (string.IsNullOrWhiteSpace(password))
         {
             throw new ArgumentException("Password cannot be empty", nameof(password));
+        }
+
+        if (Encoding.UTF8.GetByteCount(password) > PasswordRules.MaximumBytes)
+        {
+            throw new ArgumentException(
+                $"Password must be at most {PasswordRules.MaximumBytes} UTF-8 bytes",
+                nameof(password));
         }
 
         return BCrypt.Net.BCrypt.HashPassword(password, BcryptWorkFactor);
