@@ -43,6 +43,22 @@ $bytes = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Cr
 
 The app does not start without the key and the public address; the log then says which one is missing.
 
+### Password reset emails (optional)
+
+Render's free plan blocks the mail ports, so emails go through [Brevo's web API](https://developers.brevo.com/docs/send-a-transactional-email) over HTTPS instead. Without it the app works, but the login form does not offer "Forgot password?".
+
+1. Create a free account at [brevo.com](https://www.brevo.com).
+2. Add and verify a **sender**: the address the emails come from. Without a domain of your own, use an address whose inbox you can open, because Brevo sends it a confirmation.
+3. Create an **API key** in Brevo's settings (an API key, not an SMTP key). It is shown once; copy it straight into Render.
+4. Add these environment variables in Render:
+
+| Key | Value |
+| --- | --- |
+| `Email__ApiKey` | The Brevo API key |
+| `Email__FromAddress` | The verified sender address |
+
+Check it by asking for a reset link for your own account. Look in the spam folder too: without a domain of your own, emails land there more often. If nothing arrives, the Render log shows "Sending an email failed." with Brevo's status code (for example 401 for a wrong key).
+
 ### Why the proxy settings matter
 
 Login, registration, search and password reset are limited per IP address. Behind Render every request comes from Render's proxy, so without these settings all players would share one limit. Render's sites are behind Cloudflare, which puts the visitor's address in `CF-Connecting-IP`. Turn `ReverseProxy__Enabled` on only behind such a proxy: otherwise visitors could send the header themselves and get around the limits.
@@ -64,7 +80,7 @@ Every merge to `main` is deployed after the CI checks pass, and new migrations a
 
 - **Sleeping:** Render's free plan stops the app after 15 minutes without traffic, and the next visit waits up to about a minute. Open the site before a presentation.
 - **Multiplayer:** lobbies are kept in memory, so a deploy, restart or sleep ends the races that are running. For the same reason, run only one instance.
-- **Password reset emails:** the free plan blocks SMTP, so no reset emails are sent for now.
+- **Password reset emails:** the free plan blocks SMTP, so they need Brevo (see above). Without it, "Forgot password?" is not shown.
 - **Metrics:** `/metrics` is off. `Metrics__Enabled=true` turns it on, but then anyone can read it.
 
 ## Try the image locally

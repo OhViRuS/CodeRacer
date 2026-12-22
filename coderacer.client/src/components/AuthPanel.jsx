@@ -4,6 +4,7 @@ import LoginForm from './LoginForm';
 import RegisterForm from './RegisterForm';
 import ResetPasswordForm from './ResetPasswordForm';
 import { clearPasswordResetTokenFromUrl, getPasswordResetToken } from '../utils/passwordResetLink';
+import usePasswordResetAvailability from '../hooks/usePasswordResetAvailability';
 
 // Switches between login, registration and the forgotten password steps. A reset link from an
 // email (?reset=TOKEN) opens the "Set new password" form; its token is kept here and taken out of
@@ -12,6 +13,7 @@ function AuthPanel({ user, isLoading, onLogin, onRegister, onLogout }) {
     const [resetToken, setResetToken] = useState(() => getPasswordResetToken());
     const [mode, setMode] = useState(resetToken ? 'reset' : 'login');
     const [notice, setNotice] = useState('');
+    const canResetPassword = usePasswordResetAvailability();
 
     useEffect(() => {
         if (resetToken) {
@@ -82,10 +84,15 @@ function AuthPanel({ user, isLoading, onLogin, onRegister, onLogout }) {
                         setNotice('Your password was changed.');
                         setMode('login');
                     }}
-                    onRequestNewLink={() => {
-                        setResetToken(null);
-                        setMode('forgot');
-                    }}
+                    // Hidden when no email could arrive, like "Forgot password?" on the login form.
+                    onRequestNewLink={
+                        canResetPassword
+                            ? () => {
+                                  setResetToken(null);
+                                  setMode('forgot');
+                              }
+                            : undefined
+                    }
                 />
             )}
 
@@ -93,10 +100,15 @@ function AuthPanel({ user, isLoading, onLogin, onRegister, onLogout }) {
                 <LoginForm
                     onLogin={onLogin}
                     notice={notice}
-                    onForgotPassword={() => {
-                        setNotice('');
-                        setMode('forgot');
-                    }}
+                    // Hidden when no email could arrive, for example without a mail service.
+                    onForgotPassword={
+                        canResetPassword
+                            ? () => {
+                                  setNotice('');
+                                  setMode('forgot');
+                              }
+                            : undefined
+                    }
                     onSwitchToRegister={() => {
                         setNotice('');
                         setMode('register');
