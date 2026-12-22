@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using CodeRacer.Server.Models;
 using CodeRacer.Server.Models.Multiplayer;
 
@@ -10,7 +12,7 @@ namespace CodeRacer.Server.Services;
 internal static class LobbyPlayerNames
 {
     public static string NormalizeHostName(string hostUserName) =>
-        string.IsNullOrWhiteSpace(hostUserName) ? GuestAccount.UserName : hostUserName.Trim();
+        NormalizeForComparison(hostUserName).Length == 0 ? GuestAccount.UserName : hostUserName.Trim();
 
     public static bool TryResolveForJoin(
         IReadOnlyCollection<LobbyPlayer> existingPlayers,
@@ -18,23 +20,62 @@ internal static class LobbyPlayerNames
         Guid? userId,
         out string resolvedUserName)
     {
-        var trimmed = userName.Trim();
+        var comparisonKey = NormalizeForComparison(userName);
 
         // Unnamed guests are numbered instead of refused, so several guests can play together.
-        if (userId is null && (trimmed.Length == 0 || GuestAccount.IsReservedUserName(trimmed)))
+        if (userId is null && (comparisonKey.Length == 0 || GuestAccount.IsReservedUserName(comparisonKey)))
         {
             resolvedUserName = PickNextGuestName(existingPlayers);
             return true;
         }
 
-        if (IsTaken(existingPlayers, trimmed))
+        if (IsTaken(existingPlayers, comparisonKey))
         {
             resolvedUserName = string.Empty;
             return false;
         }
 
-        resolvedUserName = trimmed;
+        resolvedUserName = userName.Trim();
         return true;
+    }
+
+    /// <summary>
+    /// Applies NFKC, strips zero-width/formatting characters and collapses inner whitespace so
+    /// visually identical names compare equal.
+    /// </summary>
+    internal static string NormalizeForComparison(string name)
+    {
+        var normalized = name.Normalize(NormalizationForm.FormKC);
+        var builder = new StringBuilder(normalized.Length);
+        var previousWasSpace = false;
+
+        foreach (var rune in normalized.EnumerateRunes())
+        {
+            if (Rune.GetUnicodeCategory(rune) == UnicodeCategory.Format)
+            {
+                continue;
+            }
+
+            if (Rune.IsWhiteSpace(rune))
+            {
+                if (builder.Length > 0)
+                {
+                    previousWasSpace = true;
+                }
+
+                continue;
+            }
+
+            if (previousWasSpace)
+            {
+                builder.Append(' ');
+                previousWasSpace = false;
+            }
+
+            builder.Append(rune);
+        }
+
+        return builder.ToString();
     }
 
     private static string PickNextGuestName(IReadOnlyCollection<LobbyPlayer> existingPlayers)
@@ -53,7 +94,7 @@ internal static class LobbyPlayerNames
         return $"{GuestAccount.UserName} {suffix}";
     }
 
-    private static bool IsTaken(IReadOnlyCollection<LobbyPlayer> existingPlayers, string candidate) =>
+    private static bool IsTaken(IReadOnlyCollection<LobbyPlayer> existingPlayers, string comparisonKey) =>
         existingPlayers.Any(existing =>
-            string.Equals(existing.UserName.Trim(), candidate, StringComparison.OrdinalIgnoreCase));
+            string.Equals(NormalizeForComparison(existing.UserName), comparisonKey, StringComparison.OrdinalIgnoreCase));
 }

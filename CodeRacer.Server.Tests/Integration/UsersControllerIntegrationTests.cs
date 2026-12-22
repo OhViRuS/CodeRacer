@@ -556,17 +556,22 @@ public class UsersControllerIntegrationTests
         Assert.Empty(results);
     }
 
-    [Fact]
-    public async Task Register_PasswordExceedingMaxBytes_Returns400()
+    [Theory]
+    [InlineData('A', 73)]
+    [InlineData('ą', 40)] // 40 chars = 80 UTF-8 bytes
+    public async Task Register_PasswordExceedingMaxBytes_Returns400(char character, int length)
     {
         var suffix = Guid.NewGuid().ToString("N")[..8];
-        var tooLong = new string('A', PasswordRules.MaximumBytes + 1);
+        var tooLong = new string(character, length);
 
         var response = await _client.PostAsJsonAsync(
             "/api/users/register",
             new RegisterUserRequest("longpw" + suffix, "longpw" + suffix + "@example.com", tooLong, tooLong));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.Contains("Password", body);
+        Assert.Contains(PasswordRules.LengthErrorMessage, body);
     }
 
     [Fact]

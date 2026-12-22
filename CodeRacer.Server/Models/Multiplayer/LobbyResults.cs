@@ -6,7 +6,8 @@ public enum JoinLobbyResult
     NotFound,
     AlreadyStarted,
     Full,
-    NameTaken
+    NameTaken,
+    AlreadyInLobby
 }
 
 public enum StartRaceResult

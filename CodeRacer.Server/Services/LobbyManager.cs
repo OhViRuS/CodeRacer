@@ -120,6 +120,12 @@ public sealed class LobbyManager(
                 return JoinLobbyResult.Joined;
             }
 
+            if (userId is not null && room.Players.Values.Any(existing => existing.UserId == userId))
+            {
+                room = null;
+                return JoinLobbyResult.AlreadyInLobby;
+            }
+
             if (room.Players.Count >= LobbyRoom.MaxPlayers)
             {
                 room = null;

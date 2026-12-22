@@ -191,16 +191,21 @@ public class RaceHubIntegrationTests(CodeRacerWebApplicationFactory factory)
     }
 
     [Theory]
-    [InlineData("Bob", "Bob")]
-    [InlineData("bob", "bob")]
-    [InlineData("  Bob  ", "Bob")]
-    public async Task JoinLobby_DuplicateName_IsRejectedWithReadableMessage(string attemptedName, string displayedName)
+    [InlineData("Bob", "Bob", "Bob")]
+    [InlineData("Bob", "bob", "bob")]
+    [InlineData("Bob", "  Bob  ", "Bob")]
+    [InlineData("Bob", "Bob\u200B", "Bob\u200B")]
+    [InlineData("Bob Smith", "Bob  Smith", "Bob  Smith")]
+    public async Task JoinLobby_DuplicateName_IsRejectedWithReadableMessage(
+        string existingName,
+        string attemptedName,
+        string displayedName)
     {
         await using var host = await ConnectAsync();
         await using var firstGuest = await ConnectAsync();
         await using var secondGuest = await ConnectAsync();
         var lobby = await host.CreateLobbyAsync("Alice");
-        await firstGuest.JoinLobbyAsync(lobby.Id, "Bob");
+        await firstGuest.JoinLobbyAsync(lobby.Id, existingName);
         await host.NextAsync<LobbyRoomDto>(RaceHubEvents.LobbyUpdated);
 
         await RaceHubTestClient.AssertRejectedAsync(
@@ -219,7 +224,7 @@ public class RaceHubIntegrationTests(CodeRacerWebApplicationFactory factory)
 
         await RaceHubTestClient.AssertRejectedAsync(
             () => secondTab.JoinLobbyAsync(lobby.Id, null),
-            $"Someone in this lobby is already called '{account.User.UserName}'. Choose another name.");
+            "You are already in this lobby.");
     }
 
     [Fact]

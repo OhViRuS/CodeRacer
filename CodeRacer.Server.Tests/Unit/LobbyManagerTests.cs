@@ -485,30 +485,33 @@ public class LobbyManagerTests
     }
 
     [Theory]
-    [InlineData("Bob")]
-    [InlineData("bob")]
-    [InlineData("  Bob  ")]
-    public void JoinLobby_DuplicateName_ReturnsNameTakenAndLeavesLobbyUnchanged(string duplicateName)
+    [InlineData("Bob", "Bob")]
+    [InlineData("Bob", "bob")]
+    [InlineData("Bob", "  Bob  ")]
+    [InlineData("Bob", "Bob\u200B")]
+    [InlineData("Bob", "\uFF22\uFF4F\uFF42")]
+    [InlineData("Bob Smith", "Bob  Smith")]
+    public void JoinLobby_DuplicateName_ReturnsNameTakenAndLeavesLobbyUnchanged(string existingName, string duplicateName)
     {
         var room = _lobbyManager.CreateLobby("host", "Alice", null);
-        Assert.Equal(JoinLobbyResult.Joined, _lobbyManager.JoinLobby(room.Id, "first", "Bob", null, out _));
+        Assert.Equal(JoinLobbyResult.Joined, _lobbyManager.JoinLobby(room.Id, "first", existingName, null, out _));
 
         var result = _lobbyManager.JoinLobby(room.Id, "second", duplicateName, null, out var joined);
 
         Assert.Equal(JoinLobbyResult.NameTaken, result);
         Assert.Null(joined);
-        Assert.Equal(["Alice", "Bob"], room.ToDto().Players.Select(player => player.UserName));
+        Assert.Equal(["Alice", existingName], room.ToDto().Players.Select(player => player.UserName));
     }
 
     [Fact]
-    public void JoinLobby_SameSignedInAccountInSecondTab_ReturnsNameTaken()
+    public void JoinLobby_SameSignedInAccountInSecondTab_ReturnsAlreadyInLobby()
     {
         var accountId = Guid.NewGuid();
         var room = _lobbyManager.CreateLobby("tab1", "Alice", accountId);
 
         var result = _lobbyManager.JoinLobby(room.Id, "tab2", "Alice", accountId, out var joined);
 
-        Assert.Equal(JoinLobbyResult.NameTaken, result);
+        Assert.Equal(JoinLobbyResult.AlreadyInLobby, result);
         Assert.Null(joined);
         Assert.Single(room.ToDto().Players);
     }

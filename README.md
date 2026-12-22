@@ -106,6 +106,7 @@ npm run build
   - `GET /health/live` — liveness probe (confirms the process is running).
   - `GET /health/ready` — readiness probe (verifies PostgreSQL connectivity, no pending EF Core migrations, and core tables).
 - **Live metrics:** `GET /metrics` exposes Prometheus metrics (ASP.NET Core, SignalR, EF Core, runtime, and custom CodeRacer lobby/race/result counters). It asks for no login, so it is only on when `Metrics:Enabled` is `true`, as in Development.
+- **Error responses:** `app.UseExceptionHandler()` turns unhandled exceptions into RFC 7807 `ProblemDetails` JSON in every environment, including Development (replacing ASP.NET Core's developer exception page so stack traces are never sent to clients; full exceptions are still written to the server log).
 - **Deployment:** [docs/deployment.md](docs/deployment.md) explains how to host the app on Render with a Neon database.
 - **Tests and coverage:** Run `.\scripts\coverage.ps1` from the repository root to run the backend unit and PostgreSQL integration tests and the front-end tests with one combined coverage gate (see [coverage.md](coverage.md)). The lower of the combined line and branch coverage must be at least 80%, both in the script and in CI. Back-end line coverage must additionally stay at or above 80% at all times.
 

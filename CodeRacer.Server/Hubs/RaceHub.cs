@@ -62,6 +62,7 @@ public class RaceHub(
             {
                 JoinLobbyResult.AlreadyStarted => "This race has already started.",
                 JoinLobbyResult.Full => $"This lobby is full (maximum {LobbyRoom.MaxPlayers} players).",
+                JoinLobbyResult.AlreadyInLobby => "You are already in this lobby.",
                 JoinLobbyResult.NameTaken => $"Someone in this lobby is already called '{player.UserName}'. Choose another name.",
                 _ => $"Lobby '{normalizedLobbyId}' was not found."
             });
