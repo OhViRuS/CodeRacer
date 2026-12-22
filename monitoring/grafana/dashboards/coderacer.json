@@ -149,7 +149,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(http_server_request_duration_seconds_count{job=\"coderacer\", http_route!=\"/metrics\"}[1m])) or vector(0)",
+          "expr": "sum(rate(http_server_request_duration_seconds_count{job=\"coderacer\", http_route!~\"/metrics|/health/.*|/hubs/.*\"}[1m])) or vector(0)",
           "refId": "A"
         }
       ],
@@ -216,7 +216,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{job=\"coderacer\", http_route!=\"/metrics\"}[1m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{job=\"coderacer\", http_route!~\"/metrics|/health/.*|/hubs/.*\"}[1m])))",
           "refId": "A"
         }
       ],
@@ -283,7 +283,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "(100 * (sum(rate(http_server_request_duration_seconds_count{job=\"coderacer\", http_route!=\"/metrics\", http_response_status_code=~\"5..\"}[1m])) or vector(0)) / clamp_min(sum(rate(http_server_request_duration_seconds_count{job=\"coderacer\", http_route!=\"/metrics\"}[1m])), 0.0001))",
+          "expr": "(100 * (sum(rate(http_server_request_duration_seconds_count{job=\"coderacer\", http_route!~\"/metrics|/health/.*|/hubs/.*\", http_response_status_code=~\"5..\"}[1m])) or vector(0)) / clamp_min(sum(rate(http_server_request_duration_seconds_count{job=\"coderacer\", http_route!~\"/metrics|/health/.*|/hubs/.*\"}[1m])), 0.0001))",
           "refId": "A"
         }
       ],
@@ -341,7 +341,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "coderacer_lobbies_active or vector(0)",
+          "expr": "sum(coderacer_lobbies_active) or vector(0)",
           "refId": "A"
         }
       ],
@@ -399,7 +399,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "coderacer_race_results_saved_total or vector(0)",
+          "expr": "sum(coderacer_race_results_saved_total) or vector(0)",
           "refId": "A"
         }
       ],
@@ -447,7 +447,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (http_route, http_response_status_code) (rate(http_server_request_duration_seconds_count{job=\"coderacer\", http_route!=\"/metrics\"}[1m]))",
+          "expr": "sum by (http_route, http_response_status_code) (rate(http_server_request_duration_seconds_count{job=\"coderacer\", http_route!~\"/metrics|/health/.*|/hubs/.*\"}[1m]))",
           "legendFormat": "{{http_route}} ({{http_response_status_code}})",
           "refId": "A"
         }
@@ -496,7 +496,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.50, sum by (le) (rate(http_server_request_duration_seconds_bucket{job=\"coderacer\", http_route!=\"/metrics\"}[1m])))",
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(http_server_request_duration_seconds_bucket{job=\"coderacer\", http_route!~\"/metrics|/health/.*|/hubs/.*\"}[1m])))",
           "legendFormat": "p50",
           "refId": "A"
         },
@@ -505,7 +505,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{job=\"coderacer\", http_route!=\"/metrics\"}[1m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{job=\"coderacer\", http_route!~\"/metrics|/health/.*|/hubs/.*\"}[1m])))",
           "legendFormat": "p95",
           "refId": "B"
         }
