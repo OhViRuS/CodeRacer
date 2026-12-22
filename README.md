@@ -2,7 +2,10 @@
 
 CodeRacer is a programming-focused typing and practice platform where users improve their familiarity with programming syntax by completing code-based typing challenges.
 
-Unlike traditional typing games that use normal words or sentences, CodeRacer uses real programming code. Challenges can be categorized by programming language, difficulty, and programming concept. Users will also be able to import their own source code files and practice using snippets extracted from their own code.
+Unlike traditional typing games that use normal words or sentences, CodeRacer uses real programming code. Challenges can be categorized by programming language, difficulty, and programming concept. Users can also import their own source code files and practice using snippets extracted from their own code.
+
+- **Live application:** https://coderacer-wzah.onrender.com/ *(hosted on Render's free plan — the first visit after 15 minutes of inactivity may take up to a minute to wake up)*
+- **Demo video (YouTube):** https://youtu.be/EKYRa4cLET8
 
 ## Team Members
 
@@ -22,7 +25,7 @@ Programmers, especially beginners, may also want a more engaging way to become f
 
 CodeRacer provides programming-specific typing challenges using both predefined challenges and user-provided source code.
 
-Users will be able to:
+Users can:
 
 * Choose a programming language (e.g., C#, C++, Python, JavaScript).
 * Complete code typing challenges.
