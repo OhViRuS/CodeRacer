@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import '../styles/InlineCodeEditor.css';
 
 const CARET_NAVIGATION_KEYS = new Set([
@@ -37,6 +37,7 @@ function InlineCodeEditor({
     onChange
 }) {
     const [isFocused, setIsFocused] = useState(false);
+    const codeDisplayId = useId();
 
     const typedLength = typedText.length;
     const correctPart = text.slice(0, correctCharacters);
@@ -58,6 +59,10 @@ function InlineCodeEditor({
     }
 
     function handleKeyDown(event) {
+        if (event.nativeEvent?.isComposing) {
+            return;
+        }
+
         if (CARET_NAVIGATION_KEYS.has(event.key)) {
             event.preventDefault();
             moveCaretToEnd(event.currentTarget);
@@ -71,11 +76,15 @@ function InlineCodeEditor({
 
     function handleChange(event) {
         onChange(event);
-        moveCaretToEnd(event.currentTarget);
+        if (!event.nativeEvent?.isComposing) {
+            moveCaretToEnd(event.currentTarget);
+        }
     }
 
     function handleSelect(event) {
-        moveCaretToEnd(event.currentTarget);
+        if (!event.nativeEvent?.isComposing) {
+            moveCaretToEnd(event.currentTarget);
+        }
     }
 
     const editorClassName = [
@@ -90,8 +99,10 @@ function InlineCodeEditor({
         <div className={editorClassName} onClick={focusInput}>
             <textarea
                 ref={typingInputRef}
-                className={`inline-code-input typing-input${!isCorrectSoFar ? ' typing-input-error' : ''}`}
+                className="inline-code-input"
                 aria-label="Code typing input"
+                aria-describedby={codeDisplayId}
+                aria-invalid={!isCorrectSoFar}
                 placeholder="Start typing here..."
                 value={typedText}
                 onChange={handleChange}
@@ -107,7 +118,11 @@ function InlineCodeEditor({
                 autoComplete="off"
             />
 
-            <pre ref={codeDisplayRef} className="code-display inline-code-display">
+            <pre
+                id={codeDisplayId}
+                ref={codeDisplayRef}
+                className="code-display inline-code-display"
+            >
                 {correctPart && <span className="code-char-correct">{correctPart}</span>}
                 {wrongExpectedPart && <span className="code-char-wrong">{wrongExpectedPart}</span>}
                 {extraTypedPart && <span className="code-char-extra">{extraTypedPart}</span>}

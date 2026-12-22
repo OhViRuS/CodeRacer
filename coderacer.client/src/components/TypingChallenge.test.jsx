@@ -128,7 +128,8 @@ describe('TypingChallenge (single player)', () => {
 
         typeValue('abx');
         expect(screen.getByText(/Incorrect character/)).toBeInTheDocument();
-        expect(input()).toHaveClass('typing-input-error');
+        expect(input()).toHaveAttribute('aria-invalid', 'true');
+        expect(document.querySelector('.inline-code-editor')).toHaveClass('is-error');
     });
 
     it('blocks pasting into the input', () => {

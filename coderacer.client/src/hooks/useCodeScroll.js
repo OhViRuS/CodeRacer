@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-function findTextPosition(display, charIndex) {
+export function findTextPosition(display, charIndex) {
     const walker = document.createTreeWalker(display, NodeFilter.SHOW_TEXT);
     let remaining = charIndex;
     let lastNode = null;

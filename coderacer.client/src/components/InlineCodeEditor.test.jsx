@@ -25,7 +25,12 @@ describe('InlineCodeEditor', () => {
         const { container } = renderEditor({ text: 'abcde' });
 
         const display = container.querySelector('.code-display');
+        const textarea = screen.getByLabelText('Code typing input');
         expect(display).toHaveTextContent('abcde');
+        expect(display.id).toBeTruthy();
+        expect(textarea).toHaveAttribute('aria-describedby', display.id);
+        expect(textarea).toHaveClass('inline-code-input');
+        expect(textarea).not.toHaveClass('typing-input');
         expect(container.querySelector('.code-char-correct')).toBeNull();
         expect(container.querySelector('.code-char-wrong')).toBeNull();
         expect(container.querySelector('.code-char-extra')).toBeNull();
@@ -61,7 +66,9 @@ describe('InlineCodeEditor', () => {
         expect(container.querySelector('.code-char-current')).toHaveTextContent('d');
         expect(container.querySelector('.code-char-remaining')).toHaveTextContent('e');
         expect(container.querySelector('.inline-code-editor')).toHaveClass('is-error');
-        expect(screen.getByLabelText('Code typing input')).toHaveClass('typing-input-error');
+        const textarea = screen.getByLabelText('Code typing input');
+        expect(textarea).toHaveAttribute('aria-invalid', 'true');
+        expect(textarea).not.toHaveClass('typing-input-error');
     });
 
     it('shows extra typed characters and an end caret when input exceeds the snippet length', () => {
@@ -211,5 +218,51 @@ describe('InlineCodeEditor', () => {
         });
         expect(textarea.selectionStart).toBe(5);
         expect(textarea.selectionEnd).toBe(5);
+    });
+
+    it('skips caret pinning during IME composition', () => {
+        function ControlledEditor() {
+            const [typedText, setTypedText] = useState('abcd');
+            return (
+                <InlineCodeEditor
+                    text="abcdef"
+                    typedText={typedText}
+                    correctCharacters={typedText.length}
+                    isCorrectSoFar={true}
+                    isCompleted={false}
+                    codeDisplayRef={createRef()}
+                    typingInputRef={createRef()}
+                    onChange={event => setTypedText(event.target.value)}
+                />
+            );
+        }
+
+        render(<ControlledEditor />);
+        const textarea = screen.getByLabelText('Code typing input');
+
+        textarea.setSelectionRange(1, 1);
+        const keyDownEvent = new KeyboardEvent('keydown', {
+            key: 'ArrowLeft',
+            bubbles: true,
+            cancelable: true,
+            isComposing: true
+        });
+        expect(fireEvent(textarea, keyDownEvent)).toBe(true);
+        expect(textarea.selectionStart).toBe(1);
+
+        const selectEvent = new Event('select', { bubbles: true });
+        Object.defineProperty(selectEvent, 'isComposing', { value: true });
+        fireEvent(textarea, selectEvent);
+        expect(textarea.selectionStart).toBe(1);
+
+        const changeEvent = new InputEvent('input', {
+            bubbles: true,
+            isComposing: true
+        });
+        const descriptor = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+        descriptor.set.call(textarea, 'abcde');
+        textarea.setSelectionRange(2, 2);
+        fireEvent(textarea, changeEvent);
+        expect(textarea.selectionStart).toBe(2);
     });
 });
