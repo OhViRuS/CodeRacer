@@ -1,14 +1,35 @@
 import { useEffect, useRef } from 'react';
 
+export function findTextPosition(display, charIndex) {
+    const walker = document.createTreeWalker(display, NodeFilter.SHOW_TEXT);
+    let remaining = charIndex;
+    let lastNode = null;
+
+    while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (node.length === 0) {
+            continue;
+        }
+
+        lastNode = node;
+        if (remaining < node.length) {
+            return { node, offset: remaining };
+        }
+        remaining -= node.length;
+    }
+
+    return lastNode ? { node: lastNode, offset: lastNode.length - 1 } : null;
+}
+
 // Measures the current character's Y offset inside the scrollable <pre>, accounting for
-// pre-wrap line wrapping. Returns null when layout rects are unavailable (e.g. jsdom).
+// pre-wrap line wrapping and inline span segments. Returns null when layout rects are unavailable.
 function measureCharacterOffsetTop(display, charIndex) {
-    const textNode = display.firstChild;
-    if (!textNode || textNode.nodeType !== Node.TEXT_NODE || textNode.length === 0) {
+    const position = findTextPosition(display, charIndex);
+    if (!position) {
         return null;
     }
 
-    let index = Math.min(charIndex, textNode.length - 1);
+    let { node: textNode, offset: index } = position;
     if (textNode.data[index] === '\n' && index > 0) {
         index -= 1;
     }

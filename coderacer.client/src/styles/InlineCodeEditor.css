@@ -1,0 +1,116 @@
+.inline-code-editor {
+    position: relative;
+    width: 100%;
+    cursor: text;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--bg);
+    transition:
+        border-color 0.15s ease,
+        box-shadow 0.15s ease;
+}
+
+.inline-code-editor.is-focused,
+.inline-code-editor:focus-within {
+    border-color: var(--accent);
+    box-shadow: var(--focus-ring);
+}
+
+.inline-code-editor.is-error,
+.inline-code-editor.is-error:focus-within {
+    border-color: var(--red);
+    box-shadow: 0 0 0 3px rgba(248, 81, 73, 0.25);
+}
+
+.inline-code-input {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    font-size: 16px;
+    opacity: 0;
+    resize: none;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.inline-code-display {
+    max-height: clamp(220px, 46vh, 460px);
+    min-height: 140px;
+    border: 0;
+    background: transparent;
+    color: var(--text-dim);
+    user-select: none;
+}
+
+.code-char-correct {
+    color: var(--text-h);
+}
+
+.code-char-wrong,
+.code-char-extra {
+    color: var(--red);
+    background: rgba(248, 81, 73, 0.24);
+    border-radius: 2px;
+    text-decoration: underline wavy var(--red);
+    text-underline-offset: 3px;
+}
+
+.code-char-remaining {
+    color: var(--text-dim);
+    opacity: 0.55;
+}
+
+.code-char-current {
+    color: var(--text-dim);
+    color: color-mix(in srgb, var(--text-dim) 55%, transparent);
+    box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.inline-code-editor.is-focused .code-char-current {
+    animation: inline-code-caret 1s step-end infinite;
+}
+
+.code-char-newline::before {
+    content: '↵';
+    color: var(--accent);
+    opacity: 0.8;
+    margin-right: 1px;
+}
+
+.code-caret-end {
+    display: inline-block;
+    width: 2px;
+    height: 1.1em;
+    vertical-align: text-bottom;
+    background: var(--red);
+}
+
+.inline-code-focus-hint {
+    position: absolute;
+    right: 12px;
+    bottom: 10px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    color: var(--text-dim);
+    font-size: 12px;
+    pointer-events: none;
+}
+
+@keyframes inline-code-caret {
+    0%,
+    100% {
+        box-shadow: inset 2px 0 0 var(--accent);
+    }
+
+    50% {
+        box-shadow: inset 2px 0 0 transparent;
+    }
+}

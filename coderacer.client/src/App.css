@@ -460,44 +460,6 @@ td {
     overflow-y: auto;
 }
 
-.typing-input {
-    width: 100%;
-    min-height: 120px;
-    padding: 18px 20px;
-    box-sizing: border-box;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    color: var(--text-h);
-    font-family: var(--mono);
-    font-variant-ligatures: none;
-    font-feature-settings:
-        'liga' 0,
-        'calt' 0;
-    font-size: 17px;
-    line-height: 1.65;
-    resize: vertical;
-    transition:
-        border-color 0.15s ease,
-        box-shadow 0.15s ease;
-}
-
-.typing-input:focus {
-    outline: none;
-    border-color: var(--accent);
-    box-shadow: var(--focus-ring);
-}
-
-.typing-input::placeholder {
-    color: var(--text-dim);
-}
-
-.typing-input-error,
-.typing-input-error:focus {
-    border-color: var(--red);
-    box-shadow: 0 0 0 3px rgba(248, 81, 73, 0.25);
-}
-
 /* Your own progress bar */
 .progress-section {
     margin: 14px 0 6px;

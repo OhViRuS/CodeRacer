@@ -25,6 +25,10 @@ function input() {
     return screen.getByPlaceholderText('Start typing here...');
 }
 
+function codeDisplay() {
+    return document.querySelector('.code-display');
+}
+
 function typeValue(value) {
     fireEvent.change(input(), { target: { value } });
 }
@@ -86,7 +90,7 @@ describe('TypingChallenge (single player)', () => {
         await flush();
 
         expect(fetchCodeSnippet).toHaveBeenCalledWith('Python', 'Easy', 'Loops');
-        expect(screen.getByText('abcde')).toBeInTheDocument();
+        expect(codeDisplay()).toHaveTextContent('abcde');
         expect(screen.getByText('0%')).toBeInTheDocument();
     });
 
@@ -108,7 +112,7 @@ describe('TypingChallenge (single player)', () => {
         renderChallenge({ codeSnippet: snippet });
 
         expect(fetchCodeSnippet).not.toHaveBeenCalled();
-        expect(screen.getByText('abcde')).toBeInTheDocument();
+        expect(codeDisplay()).toHaveTextContent('abcde');
         expect(input()).toHaveFocus();
         expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
         expect(document.documentElement.scrollTop).toBe(0);
@@ -124,7 +128,8 @@ describe('TypingChallenge (single player)', () => {
 
         typeValue('abx');
         expect(screen.getByText(/Incorrect character/)).toBeInTheDocument();
-        expect(input()).toHaveClass('typing-input-error');
+        expect(input()).toHaveAttribute('aria-invalid', 'true');
+        expect(document.querySelector('.inline-code-editor')).toHaveClass('is-error');
     });
 
     it('blocks pasting into the input', () => {
@@ -280,7 +285,7 @@ describe('TypingChallenge (imported code)', () => {
             />
         );
 
-        expect(screen.getByText('xyz')).toBeInTheDocument();
+        expect(codeDisplay()).toHaveTextContent('xyz');
         expect(input()).toHaveValue('');
         expect(input()).toHaveFocus();
     });

@@ -1,5 +1,6 @@
 import StatCard from './StatCard';
 import ChallengeResults from './ChallengeResults';
+import InlineCodeEditor from './InlineCodeEditor';
 import ResultActions from './ResultActions';
 import MultiplayerStandings from './MultiplayerStandings';
 import TypingProgressBar from './TypingProgressBar';
@@ -154,11 +155,18 @@ function TypingChallenge({
             {isMultiplayer && <MultiplayerStandings title="Players" players={standings} />}
 
             <div className="code-area">
-                <p className="section-label">CODE TO TYPE</p>
+                <p className="section-label">TYPE THE CODE</p>
 
-                <pre ref={codeDisplayRef} className="code-display">
-                    {normalizedSnippetText}
-                </pre>
+                <InlineCodeEditor
+                    text={normalizedSnippetText}
+                    typedText={typedText}
+                    correctCharacters={correctCharacters}
+                    isCorrectSoFar={isCorrectSoFar}
+                    isCompleted={isCompleted}
+                    codeDisplayRef={codeDisplayRef}
+                    typingInputRef={typingInputRef}
+                    onChange={handleChallengeTyping}
+                />
 
                 <TypingProgressBar
                     correctCharacters={correctCharacters}
@@ -168,23 +176,6 @@ function TypingChallenge({
                 <div className="typing-warning-container">
                     {!isCorrectSoFar && <div className="typing-warning">✕ Incorrect character</div>}
                 </div>
-
-                <p className="section-label">YOUR INPUT</p>
-
-                <textarea
-                    ref={typingInputRef}
-                    className={`typing-input ${!isCorrectSoFar ? 'typing-input-error' : ''}`}
-                    value={typedText}
-                    onChange={handleChallengeTyping}
-                    onPaste={event => event.preventDefault()}
-                    placeholder="Start typing here..."
-                    rows={5}
-                    disabled={isCompleted}
-                    spellCheck={false}
-                    autoCorrect="off"
-                    autoCapitalize="off"
-                    autoComplete="off"
-                />
             </div>
 
             <div className="race-hud">
