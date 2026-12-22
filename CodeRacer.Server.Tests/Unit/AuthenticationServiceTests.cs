@@ -69,6 +69,14 @@ public class AuthenticationServiceTests
         Assert.Throws<ArgumentException>(() => _authenticationService.HashPassword(""));
     }
 
+    [Fact]
+    public void HashPassword_PasswordExceedingMaxUtf8Bytes_Throws()
+    {
+        var tooLong = new string('a', 73);
+
+        Assert.Throws<ArgumentException>(() => _authenticationService.HashPassword(tooLong));
+    }
+
     #endregion
 
     #region Password Verification Tests
@@ -100,6 +108,15 @@ public class AuthenticationServiceTests
 
         // Assert
         Assert.False(result);
+    }
+
+    [Fact]
+    public void VerifyPassword_LegacyPasswordOverMaxBytes_StillVerifiesExistingHash()
+    {
+        var legacyPassword = new string('a', 80);
+        var legacyHash = BCrypt.Net.BCrypt.HashPassword(legacyPassword);
+
+        Assert.True(_authenticationService.VerifyPassword(legacyPassword, legacyHash));
     }
 
     [Fact]

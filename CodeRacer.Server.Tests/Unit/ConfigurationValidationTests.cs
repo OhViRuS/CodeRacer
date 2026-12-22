@@ -66,4 +66,17 @@ public class ConfigurationValidationTests
     {
         Assert.Equal(expected, PasswordRules.IsAcceptable(password, confirmation));
     }
+
+    [Fact]
+    public void PasswordRules_RejectPasswordsExceedingBcryptByteLimit()
+    {
+        var maxAscii = new string('a', PasswordRules.MaximumBytes);
+        var tooLongAscii = new string('a', PasswordRules.MaximumBytes + 1);
+        // 37 two-byte UTF-8 characters = 74 bytes (> 72), even though .Length is only 37.
+        var tooManyUtf8Bytes = new string('ą', 37);
+
+        Assert.True(PasswordRules.IsAcceptable(maxAscii, maxAscii));
+        Assert.False(PasswordRules.IsAcceptable(tooLongAscii, tooLongAscii));
+        Assert.False(PasswordRules.IsAcceptable(tooManyUtf8Bytes, tooManyUtf8Bytes));
+    }
 }

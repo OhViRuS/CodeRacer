@@ -266,6 +266,25 @@ public class PasswordResetIntegrationTests
         Assert.Contains("NewPassword", await response.Content.ReadAsStringAsync());
     }
 
+    [Theory]
+    [InlineData('X', 73)]
+    [InlineData('ą', 40)] // 40 chars = 80 UTF-8 bytes
+    public async Task ResetPassword_TooLongPassword_Returns400AndKeepsTokenUsable(char character, int length)
+    {
+        var user = await RegisterUserAsync();
+        var token = await RequestTokenAsync(user.Email);
+        var tooLong = new string(character, length);
+
+        var rejected = await ResetPasswordAsync(token, tooLong);
+        var retry = await ResetPasswordAsync(token, NewPassword);
+
+        Assert.Equal(HttpStatusCode.BadRequest, rejected.StatusCode);
+        var body = await rejected.Content.ReadAsStringAsync();
+        Assert.Contains("NewPassword", body);
+        Assert.Contains(PasswordRules.LengthErrorMessage, body);
+        Assert.Equal(HttpStatusCode.NoContent, retry.StatusCode);
+    }
+
     [Fact]
     public async Task ResetPassword_Success_SendsAPasswordChangedNotice()
     {

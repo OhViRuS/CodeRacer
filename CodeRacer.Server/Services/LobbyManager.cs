@@ -62,7 +62,8 @@ public sealed class LobbyManager(
 
             lock (room.SyncRoot)
             {
-                room.Players[hostConnectionId] = CreatePlayer(room, hostConnectionId, hostUserName, hostUserId, isHost: true);
+                var normalizedHostName = LobbyPlayerNames.NormalizeHostName(hostUserName);
+                room.Players[hostConnectionId] = CreatePlayer(room, hostConnectionId, normalizedHostName, hostUserId, isHost: true);
 
                 // TryAdd instead of a separate "contains" check, so two lobbies can never get the same code.
                 if (_lobbies.TryAdd(room.Id, room))
@@ -119,13 +120,25 @@ public sealed class LobbyManager(
                 return JoinLobbyResult.Joined;
             }
 
+            if (userId is not null && room.Players.Values.Any(existing => existing.UserId == userId))
+            {
+                room = null;
+                return JoinLobbyResult.AlreadyInLobby;
+            }
+
             if (room.Players.Count >= LobbyRoom.MaxPlayers)
             {
                 room = null;
                 return JoinLobbyResult.Full;
             }
 
-            room.Players[connectionId] = CreatePlayer(room, connectionId, userName, userId, isHost: false);
+            if (!LobbyPlayerNames.TryResolveForJoin(room.Players.Values, userName, userId, out var resolvedUserName))
+            {
+                room = null;
+                return JoinLobbyResult.NameTaken;
+            }
+
+            room.Players[connectionId] = CreatePlayer(room, connectionId, resolvedUserName, userId, isHost: false);
             _connectionToLobbyId.TryGetValue(connectionId, out previousLobbyId);
             _connectionToLobbyId[connectionId] = room.Id;
         }
