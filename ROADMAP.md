@@ -88,5 +88,5 @@ settings such as programming language and difficulty.
 - [x] CI pipeline gating pull requests.
 - [x] Automated tests and an additional CI quality gate.
 - [x] Live application metrics/monitoring.
-- [ ] Stable application.
-- [ ] 4-6 minute demonstration video.
+- [x] Stable application.
+- [x] 4-6 minute demonstration video.

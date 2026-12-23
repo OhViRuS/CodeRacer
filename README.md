@@ -174,4 +174,4 @@ main
 
 ## Current Status
 
-Alpha and Beta milestones are complete, and the Final milestone is in active completion: user accounts, PostgreSQL persistence with automatic EF Core migrations, source file import, global leaderboards, SignalR real-time multiplayer rooms, advanced statistics and skill profiles, health checks, Prometheus metrics, and CI-gated pull requests (with a combined back-end and front-end coverage gate, targeting 80%) are implemented. See [ROADMAP.md](ROADMAP.md) for remaining Final items.
+The Alpha, Beta and Final milestones are complete: user accounts, PostgreSQL persistence with automatic EF Core migrations, source file import, global leaderboards, SignalR real-time multiplayer rooms, advanced statistics and skill profiles, health checks, Prometheus metrics, and CI-gated pull requests (with a combined back-end and front-end coverage gate of at least 80%) are implemented. See [ROADMAP.md](ROADMAP.md) for the full milestone list.
